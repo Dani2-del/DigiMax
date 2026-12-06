@@ -1,6 +1,6 @@
 # Orquestador Digitrans
 
-Orquestador presenta el panel local de control en el puerto `8087`. Al iniciar la aplicación, únicamente se inicia Orquestador; los otros siete módulos quedan detenidos hasta que se solicite su inicio desde el panel.
+Orquestador presenta el panel local de control en el puerto `8087`. Al iniciar la aplicación, únicamente se inicia Orquestador; los otros ocho módulos quedan detenidos hasta que se solicite su inicio desde el panel.
 
 ## Iniciar
 
@@ -19,7 +19,7 @@ También puedes iniciar el módulo y preparar el perfil Atlas desde la raíz del
 - **Reiniciar** y **Parar** permiten controlar cada módulo por separado.
 - La supervisión periódica reinicia automáticamente servicios que fallen. Un módulo detenido manualmente permanece detenido.
 
-Los módulos configurados son Acceso (8080), Transporte (8081), Billetera (8082), RecargasMovil (8083), Correo (8084), Pagos (8085) y Lector (8086). Sus logs se guardan en `Orquestador/logs/`.
+Los módulos configurados son Acceso (8080), Transporte (8081), Billetera (8082), RecargasMovil (8083), Correo (8084), Pagos (8085), Lector (8086) y Seguridad (8088). Sus logs se guardan en `Orquestador/logs/`.
 
 ## API
 

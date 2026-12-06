@@ -28,17 +28,32 @@ public class JwtService {
     }
 
     public String generateToken(UserDetails userDetails) {
+        return generateToken(userDetails, null);
+    }
+
+    public String generateSessionToken(UserDetails userDetails, String sessionId) {
+        if (sessionId == null || sessionId.isBlank()) {
+            throw new IllegalArgumentException("Se requiere un identificador de sesión.");
+        }
+        return generateToken(userDetails, sessionId);
+    }
+
+    private String generateToken(UserDetails userDetails, String sessionId) {
         Date issuedAt = new Date();
         List<String> roles = userDetails.getAuthorities().stream()
                 .map(GrantedAuthority::getAuthority)
                 .toList();
-        return Jwts.builder()
+        var builder = Jwts.builder()
                 .subject(userDetails.getUsername())
                 .claim("roles", roles)
                 .issuedAt(issuedAt)
-                .expiration(new Date(issuedAt.getTime() + expirationMillis))
-                .signWith(key)
-                .compact();
+                .expiration(new Date(issuedAt.getTime() + expirationMillis));
+        if (sessionId != null) {
+            builder.id(sessionId);
+        } else {
+            builder.claim("tokenUse", "SERVICE");
+        }
+        return builder.signWith(key).compact();
     }
 
     public String extractUsername(String token) {
@@ -47,8 +62,19 @@ public class JwtService {
 
     public boolean isTokenValid(String token, UserDetails userDetails) {
         Claims claims = claims(token);
-        return userDetails.getUsername().equals(claims.getSubject())
+        boolean recognizedToken = claims.getId() != null
+                || "SERVICE".equals(claims.get("tokenUse", String.class));
+        return recognizedToken
+                && userDetails.getUsername().equals(claims.getSubject())
                 && claims.getExpiration().after(new Date());
+    }
+
+    public String extractSessionId(String token) {
+        return claims(token).getId();
+    }
+
+    public Date extractExpiration(String token) {
+        return claims(token).getExpiration();
     }
 
     private Claims claims(String token) {

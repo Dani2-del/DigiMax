@@ -62,6 +62,13 @@ $services = @(
         MainClass = 'com.Servicio.Correo.CorreoApplication'
         Folder = 'Correo'
         Command = '.\gradlew.bat --no-daemon bootRun'
+    },
+    @{
+        Name = 'Seguridad'
+        Port = 8088
+        MainClass = 'com.seguridad.seguridad.SeguridadApplication'
+        Folder = 'Seguridad/seguridad'
+        Command = '.\gradlew.bat --no-daemon bootRun'
     }
 )
 
@@ -256,7 +263,7 @@ try {
         Write-Warning "No se encontró publicar_predicciones.py en $carpetaModelo. Se omite el modelo predictivo."
     }
 
-    Write-Host "Los siete módulos están iniciados usando MongoDB $DatabaseProfile."
+    Write-Host "Los ocho módulos están iniciados usando MongoDB $DatabaseProfile."
 }
 catch {
     Write-Error $_

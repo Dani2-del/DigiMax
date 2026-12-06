@@ -17,7 +17,8 @@ public class ModulosConfig {
             new ModuloConfig("Transporte",    "Transporte",    ".\\mvnw.cmd spring-boot:run",         8081),
             new ModuloConfig("Billetera",     "Billetera",     ".\\gradlew.bat --no-daemon bootRun", 8082),
             new ModuloConfig("RecargasMovil", "RecargasMovil", ".\\gradlew.bat --no-daemon bootRun", 8083),
-            new ModuloConfig("Lector",        "Lector",        ".\\gradlew.bat --no-daemon bootRun", 8086)
+            new ModuloConfig("Lector",        "Lector",        ".\\gradlew.bat --no-daemon bootRun", 8086),
+            new ModuloConfig("Seguridad",     "Seguridad/seguridad", ".\\gradlew.bat --no-daemon bootRun", 8088)
     );
 
     public List<ModuloConfig> todos() {

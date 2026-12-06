@@ -15,6 +15,7 @@ import org.springframework.stereotype.Component;
 import com.Servicio.Acceso.model.Usuario;
 import com.Servicio.Acceso.repository.UsuarioRepository;
 import com.Servicio.Acceso.service.LoginNotificationService;
+import com.Servicio.Acceso.service.UserSessionService;
 
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -24,17 +25,18 @@ import jakarta.servlet.http.HttpServletResponse;
 public class OAuth2AuthenticationSuccessHandler implements AuthenticationSuccessHandler {
 
     private final UsuarioRepository usuarios;
-    private final JwtService jwtService;
     private final JwtCookieService jwtCookieService;
     private final LoginNotificationService loginNotificationService;
+    private final UserSessionService userSessions;
 
-    public OAuth2AuthenticationSuccessHandler(UsuarioRepository usuarios, JwtService jwtService,
+    public OAuth2AuthenticationSuccessHandler(UsuarioRepository usuarios,
             JwtCookieService jwtCookieService,
-            LoginNotificationService loginNotificationService) {
+            LoginNotificationService loginNotificationService,
+            UserSessionService userSessions) {
         this.usuarios = usuarios;
-        this.jwtService = jwtService;
         this.jwtCookieService = jwtCookieService;
         this.loginNotificationService = loginNotificationService;
+        this.userSessions = userSessions;
     }
 
     @Override
@@ -62,7 +64,7 @@ public class OAuth2AuthenticationSuccessHandler implements AuthenticationSuccess
                 principal, null, principal.getAuthorities());
         SecurityContextHolder.getContext().setAuthentication(accessToken);
         loginNotificationService.notifyLogin(usuario.getCorreo());
-        jwtCookieService.addJwtCookie(response, jwtService.generateToken(principal));
+        jwtCookieService.addJwtCookie(response, userSessions.createSessionToken(principal, request));
         response.sendRedirect("/servicios");
     }
 }

@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sesiones cerradas | DigiMAX</title>
+  <link rel="stylesheet" th:href="@{/css/security.css}">
+</head>
+<body>
+  <header class="topbar"><a class="brand" href="/"><span class="brand-mark">D</span><span>Digi<span>MAX</span></span></a></header>
+  <main class="page-shell">
+    <section class="panel empty-state signed-out">
+      <span class="empty-icon" aria-hidden="true">✓</span>
+      <p class="eyebrow">Cuenta protegida</p>
+      <h1>Sesiones cerradas</h1>
+      <p>Por seguridad, cerramos los accesos seleccionados. Inicia sesión nuevamente para continuar.</p>
+      <a class="button button-primary" th:href="${accesoUrl + '/login'}">Ir a iniciar sesión</a>
+    </section>
+  </main>
+</body>
+</html>

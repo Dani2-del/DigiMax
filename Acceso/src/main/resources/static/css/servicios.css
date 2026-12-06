@@ -277,6 +277,11 @@ body.login-page .services-page-shell {
   --service-tint: #e4f3f3;
 }
 
+.service-choice-security {
+  --service-color: #2865c7;
+  --service-tint: #eaf1ff;
+}
+
 .service-choice-streaming {
   --service-color: #d34b85;
   --service-tint: #fdebf3;

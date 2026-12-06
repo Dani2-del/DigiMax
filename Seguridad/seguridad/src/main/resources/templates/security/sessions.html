@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#081522">
+  <title>Seguridad de la cuenta | DigiMAX</title>
+  <link rel="stylesheet" th:href="@{/css/security.css}">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" th:href="${accesoUrl + '/servicios'}" aria-label="Volver a servicios">
+      <span class="brand-mark">D</span><span>Digi<span>MAX</span></span>
+    </a>
+    <a class="back-link" th:href="${accesoUrl + '/servicios'}">Volver a servicios</a>
+    <form class="logout-form" th:action="@{/logout}" method="post">
+      <input type="hidden" th:name="${csrf.parameterName}" th:value="${csrf.token}">
+      <button class="back-link logout-button" type="submit">Cerrar sesión</button>
+    </form>
+  </header>
+
+  <main class="page-shell">
+    <section class="intro">
+      <div class="intro-icon" aria-hidden="true">盾</div>
+      <p class="eyebrow">Centro de seguridad</p>
+      <h1>Protege tu cuenta</h1>
+      <p class="intro-copy">Hola, <strong th:text="${identity.name()}">usuario</strong>. Aquí puedes revisar dónde has iniciado sesión y cerrar los accesos que no reconozcas.</p>
+    </section>
+
+    <div class="notice success" th:if="${message}" role="status" th:text="${message}"></div>
+    <div class="notice error" th:if="${error}" role="alert" th:text="${error}"></div>
+    <div class="notice error" th:if="${accessUnavailable}" role="alert">
+      No pudimos consultar las sesiones en este momento. Por favor, inténtalo de nuevo más tarde.
+    </div>
+
+    <section class="panel" aria-labelledby="sessions-title">
+      <div class="panel-heading">
+        <div>
+          <p class="eyebrow">Tu cuenta · <span th:text="${identity.email()}">correo</span></p>
+          <h2 id="sessions-title">Sesiones activas</h2>
+          <p class="muted">Cada sesión corresponde a un acceso de DigiMAX en un navegador o dispositivo.</p>
+        </div>
+        <span class="count-pill" th:text="${#lists.size(sessions)} + ' activas'">0 activas</span>
+      </div>
+
+      <div class="empty-state" th:if="${#lists.isEmpty(sessions) and !accessUnavailable}">
+        <span class="empty-icon" aria-hidden="true">✓</span>
+        <h3>No hay sesiones registradas</h3>
+        <p>Vuelve a iniciar sesión para que podamos mostrar este dispositivo.</p>
+      </div>
+
+      <div class="session-list" th:if="${!#lists.isEmpty(sessions)}">
+        <article class="session-item" th:each="session : ${sessions}">
+          <div class="device-icon" aria-hidden="true">▣</div>
+          <div class="session-info">
+            <div class="session-title-row">
+              <h3 th:text="${session.deviceLabel()}">Navegador y dispositivo</h3>
+              <span class="current-badge" th:if="${session.current()}">Este dispositivo</span>
+            </div>
+            <p>Inicio: <time th:datetime="${session.createdAt()}" th:text="${#temporals.format(session.createdAt(), 'dd/MM/yyyy HH:mm')}">fecha</time></p>
+            <p>Última actividad: <time th:datetime="${session.lastActivityAt()}" th:text="${#temporals.format(session.lastActivityAt(), 'dd/MM/yyyy HH:mm')}">fecha</time></p>
+          </div>
+          <form th:if="${!session.current()}" th:action="@{/sessions/{id}/close(id=${session.id()})}" method="post">
+            <input type="hidden" th:name="${csrf.parameterName}" th:value="${csrf.token}">
+            <button class="button button-secondary" type="submit">Cerrar sesión</button>
+          </form>
+        </article>
+      </div>
+
+      <div class="panel-actions" th:if="${!#lists.isEmpty(sessions)}">
+        <form th:if="${#lists.size(sessions) > 1}" th:action="@{/sessions/close-others}" method="post" onsubmit="return confirm('¿Quieres cerrar las sesiones de los otros dispositivos?');">
+          <input type="hidden" th:name="${csrf.parameterName}" th:value="${csrf.token}">
+          <button class="button button-secondary" type="submit">Cerrar las otras sesiones</button>
+        </form>
+        <form th:action="@{/sessions/close-all}" method="post" onsubmit="return confirm('Se cerrarán todas las sesiones y tendrás que iniciar sesión nuevamente. ¿Deseas continuar?');">
+          <input type="hidden" th:name="${csrf.parameterName}" th:value="${csrf.token}">
+          <button class="button button-danger" type="submit">Cerrar todas las sesiones</button>
+        </form>
+      </div>
+    </section>
+
+    <p class="privacy-note">Por tu seguridad, esta página solo muestra las sesiones vinculadas a tu propia cuenta.</p>
+  </main>
+</body>
+</html>

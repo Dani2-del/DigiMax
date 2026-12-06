@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#f4f7fb">
   <title>Servicios — Digitrans</title>
   <link rel="stylesheet" th:href="@{/css/usuario.css}">
-  <link rel="stylesheet" th:href="@{/css/servicios.css(v=20261105-5)}">
+  <link rel="stylesheet" th:href="@{/css/servicios.css(v=20261205-1)}">
   <th:block th:replace="~{fragments/loading-indicator :: styles}"></th:block>
 </head>
 <body class="login-page services-page">
@@ -85,6 +85,22 @@
             </span>
             <span class="service-card-arrow" aria-hidden="true">↗</span>
           </a>
+
+          <a class="service-choice service-choice-security" th:href="${seguridadUrl}">
+            <span class="service-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none">
+                <path d="M12 3 19 6v5c0 4.7-2.9 8-7 10-4.1-2-7-5.3-7-10V6l7-3Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+                <path d="m9 12 2 2 4-4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </span>
+            <span class="service-card-copy">
+              <span class="service-card-kicker">PROTECCIÓN DE CUENTA</span>
+              <strong>Seguridad</strong>
+              <span>Revisa y administra tus sesiones activas</span>
+            </span>
+            <span class="service-card-arrow" aria-hidden="true">↗</span>
+          </a>
+
           <div class="service-choice service-choice-streaming service-choice-upcoming" aria-disabled="true">
             <span class="service-icon" aria-hidden="true">
               <svg viewBox="0 0 24 24" fill="none">

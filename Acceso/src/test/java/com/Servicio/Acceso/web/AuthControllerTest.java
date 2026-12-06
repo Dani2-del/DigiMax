@@ -24,8 +24,8 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributesModelMap;
 
 import com.Servicio.Acceso.model.Usuario;
 import com.Servicio.Acceso.security.JwtCookieService;
-import com.Servicio.Acceso.security.JwtService;
 import com.Servicio.Acceso.service.AccountService;
+import com.Servicio.Acceso.service.UserSessionService;
 
 @ExtendWith(MockitoExtension.class)
 class AuthControllerTest {
@@ -37,10 +37,10 @@ class AuthControllerTest {
     private UserDetailsService userDetailsService;
 
     @Mock
-    private JwtService jwtService;
+    private JwtCookieService jwtCookieService;
 
     @Mock
-    private JwtCookieService jwtCookieService;
+    private UserSessionService userSessions;
 
     private AuthController controller;
 
@@ -48,7 +48,7 @@ class AuthControllerTest {
     void setUp() {
         SecurityContextHolder.clearContext();
         controller = new AuthController(
-                accountService, userDetailsService, jwtService, jwtCookieService, false);
+                accountService, userDetailsService, jwtCookieService, false, userSessions);
     }
 
     @AfterEach
@@ -63,9 +63,9 @@ class AuthControllerTest {
         when(accountService.verifyAccount("persona@example.com", "123456"))
                 .thenReturn(AccountService.VerificationResult.VERIFIED);
         when(userDetailsService.loadUserByUsername("persona@example.com")).thenReturn(user);
-        when(jwtService.generateToken(user)).thenReturn("signed-jwt");
         MockHttpServletRequest request = new MockHttpServletRequest();
         MockHttpServletResponse response = new MockHttpServletResponse();
+        when(userSessions.createSessionToken(user, request)).thenReturn("signed-jwt");
 
         String result = controller.verificarOtp(
                 "persona@example.com", "123456", new ExtendedModelMap(),
@@ -77,6 +77,7 @@ class AuthControllerTest {
         assertThat(SecurityContextHolder.getContext().getAuthentication().getName())
                 .isEqualTo("persona@example.com");
         verify(jwtCookieService).addJwtCookie(response, "signed-jwt");
+        verify(userSessions).createSessionToken(user, request);
         verify(userDetailsService).loadUserByUsername("persona@example.com");
     }
 

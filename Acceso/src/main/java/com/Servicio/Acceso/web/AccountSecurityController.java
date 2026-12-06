@@ -11,8 +11,11 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import com.Servicio.Acceso.service.AccountService;
 import com.Servicio.Acceso.service.MailDeliveryException;
+import com.Servicio.Acceso.service.UserSessionService;
+import com.Servicio.Acceso.security.JwtAuthenticationFilter;
 
 import jakarta.servlet.http.HttpSession;
+import org.springframework.web.bind.annotation.RequestAttribute;
 
 @Controller
 public class AccountSecurityController {
@@ -20,9 +23,11 @@ public class AccountSecurityController {
     private static final String PENDING_PASSWORD_EMAIL = "pendingPasswordEmail";
 
     private final AccountService accountService;
+    private final UserSessionService userSessions;
 
-    public AccountSecurityController(AccountService accountService) {
+    public AccountSecurityController(AccountService accountService, UserSessionService userSessions) {
         this.accountService = accountService;
+        this.userSessions = userSessions;
     }
 
     @GetMapping("/cuenta/seguridad")
@@ -71,6 +76,8 @@ public class AccountSecurityController {
     @PostMapping("/cuenta/seguridad/verificar")
     public String confirmarCambio(@AuthenticationPrincipal UserDetails user,
             @RequestParam String codigo,
+            @RequestAttribute(name = JwtAuthenticationFilter.SESSION_ID_ATTRIBUTE, required = false)
+                    String currentSessionId,
             HttpSession session,
             RedirectAttributes redirectAttributes) {
         String email = (String) session.getAttribute(PENDING_PASSWORD_EMAIL);
@@ -79,6 +86,7 @@ public class AccountSecurityController {
             redirectAttributes.addFlashAttribute("error", "El código es incorrecto o venció.");
             return "redirect:/cuenta/seguridad/verificar";
         }
+        userSessions.revokeAllExceptEmail(user.getUsername(), currentSessionId);
         session.removeAttribute(PENDING_PASSWORD_EMAIL);
         redirectAttributes.addFlashAttribute("mensaje", "Contraseña actualizada correctamente.");
         return "redirect:/cuenta/seguridad";

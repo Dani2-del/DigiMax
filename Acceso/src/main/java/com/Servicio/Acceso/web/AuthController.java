@@ -21,9 +21,9 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import org.springframework.dao.DuplicateKeyException;
 
 import com.Servicio.Acceso.security.JwtCookieService;
-import com.Servicio.Acceso.security.JwtService;
 import com.Servicio.Acceso.service.AccountService;
 import com.Servicio.Acceso.service.MailDeliveryException;
+import com.Servicio.Acceso.service.UserSessionService;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -35,20 +35,20 @@ public class AuthController {
 
     private final AccountService accountService;
     private final UserDetailsService userDetailsService;
-    private final JwtService jwtService;
     private final JwtCookieService jwtCookieService;
     private final boolean googleOAuthEnabled;
+    private final UserSessionService userSessions;
 
     public AuthController(AccountService accountService,
             UserDetailsService userDetailsService,
-            JwtService jwtService,
             JwtCookieService jwtCookieService,
-            @Value("${app.oauth.google.enabled:false}") boolean googleOAuthEnabled) {
+            @Value("${app.oauth.google.enabled:false}") boolean googleOAuthEnabled,
+            UserSessionService userSessions) {
         this.accountService = accountService;
         this.userDetailsService = userDetailsService;
-        this.jwtService = jwtService;
         this.jwtCookieService = jwtCookieService;
         this.googleOAuthEnabled = googleOAuthEnabled;
+        this.userSessions = userSessions;
     }
 
     @GetMapping("/")
@@ -187,7 +187,7 @@ public class AuthController {
         context.setAuthentication(authentication);
         SecurityContextHolder.setContext(context);
         new HttpSessionSecurityContextRepository().saveContext(context, request, response);
-        jwtCookieService.addJwtCookie(response, jwtService.generateToken(userDetails));
+        jwtCookieService.addJwtCookie(response, userSessions.createSessionToken(userDetails, request));
     }
 
     private boolean isAuthenticated(Authentication authentication) {

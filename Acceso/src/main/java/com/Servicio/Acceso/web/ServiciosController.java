@@ -18,16 +18,19 @@ public class ServiciosController {
     private final String transporteUrl;
     private final String recargasUrl;
     private final String billeteraUrl;
+    private final String seguridadUrl;
     private final UsuarioRepository usuarios;
 
     public ServiciosController(
             @Value("${app.services.transporte-url}") String transporteUrl,
             @Value("${app.services.recargas-url}") String recargasUrl,
             @Value("${app.services.billetera-url}") String billeteraUrl,
+            @Value("${app.services.seguridad-url:http://localhost:8088}") String seguridadUrl,
             UsuarioRepository usuarios) {
         this.transporteUrl = transporteUrl;
         this.recargasUrl = recargasUrl;
         this.billeteraUrl = billeteraUrl;
+        this.seguridadUrl = seguridadUrl;
         this.usuarios = usuarios;
     }
 
@@ -40,6 +43,7 @@ public class ServiciosController {
         model.addAttribute("transporteUrl", transporteUrl);
         model.addAttribute("recargasUrl", recargasUrl);
         model.addAttribute("billeteraUrl", billeteraUrl);
+        model.addAttribute("seguridadUrl", seguridadUrl);
         String nombreCuenta = usuarios.findByCorreoIgnoreCase(authentication.getName())
                 .map(Usuario::getNombre)
                 .filter(StringUtils::hasText)

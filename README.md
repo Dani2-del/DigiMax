@@ -23,9 +23,10 @@ Desarrollado en la **Fundación Universitaria Tecnológico Comfenalco** por:
 | `Correo` | 8084 | API interna para el envío de correo mediante SMTP. |
 | `Pagos` | 8085 | API de prueba para iniciar y consultar pagos simulados en memoria; RecargasMovil la usa como medio de pago. |
 | `Lector` | 8086 | Registra tarjetas Digitrans RFID en inventario y consulta tarjetas vinculadas e historial de titulares. |
+| `Seguridad` | 8088 | Centro de cuenta para consultar y revocar sesiones asociadas a la identidad central de Acceso. |
 | `Orquestador` | 8087 | Panel local para supervisar, detener y reiniciar los demás módulos; escribe logs en `Orquestador/logs/`. |
 
-Acceso centraliza la identidad. Los demás módulos validan la sesión mediante el token JWT; Billetera comparte el saldo con Transporte. Billetera y RecargasMovil se comunican con Pagos por HTTP y guardan el ID y estado del pago en sus movimientos. Las cargas y recargas son **simuladas**: no se conectan a medios de pago ni a operadores móviles reales; el saldo de Billetera solo aumenta cuando Pagos informa `APROBADO`, mientras RecargasMovil no descuenta saldo de Billetera.
+Acceso centraliza la identidad. Los demás módulos validan la sesión mediante el token JWT; Seguridad consulta y revoca sesiones de la cuenta a través de Acceso. Billetera comparte el saldo con Transporte. Billetera y RecargasMovil se comunican con Pagos por HTTP y guardan el ID y estado del pago en sus movimientos. Las cargas y recargas son **simuladas**: no se conectan a medios de pago ni a operadores móviles reales; el saldo de Billetera solo aumenta cuando Pagos informa `APROBADO`, mientras RecargasMovil no descuenta saldo de Billetera.
 
 ## Requisitos
 
@@ -88,13 +89,13 @@ Para alternar las cuatro bases MongoDB al iniciar toda la plataforma, usa uno de
 
 `local` conecta todos los módulos persistentes a `localhost:27017`, aunque las variables Atlas estén configuradas en Windows. `atlas` requiere que las cuatro variables `ACCESO_MONGODB_URI`, `TRANSPORTE_MONGODB_URI`, `BILLETERA_MONGODB_URI` y `RECARGAS_MONGODB_URI` estén disponibles en el proceso o en las variables de usuario. El script de configuración `configurar_mongodb_atlas.py` guarda estas últimas. El lanzador valida la configuración antes de reiniciar los servicios y les aplica el mismo perfil; no copia ni sincroniza datos entre bases.
 
-Las direcciones de los servicios pueden personalizarse con `ACCESO_BASE_URL`, `BILLETERA_BASE_URL`, `PAGOS_BASE_URL`, `TRANSPORTE_URL`, `RECARGAS_URL` y `MAIL_SERVICE_URL`; sus valores locales predeterminados apuntan a los puertos indicados arriba.
+Las direcciones de los servicios pueden personalizarse con `ACCESO_BASE_URL`, `BILLETERA_BASE_URL`, `PAGOS_BASE_URL`, `TRANSPORTE_URL`, `RECARGAS_URL`, `MAIL_SERVICE_URL` y `SEGURIDAD_URL`; sus valores locales predeterminados apuntan a los puertos indicados arriba.
 
 La consola global de Acceso consulta las bases de Transporte, Billetera y Recargas para consolidar transacciones. Usa las URI de MongoDB de cada módulo indicadas en la tabla; si personalizas una base, configura la misma URI en la variable correspondiente para que la consola pueda leer sus datos. El total global consolida operaciones por ID cuando los módulos comparten la misma referencia. Los reportes Excel permiten escoger conjuntos de datos, servicios y fechas.
 
 ## Orquestador local
 
-Orquestador usa el puerto `8087` y administra los siete módulos de aplicación. Al abrirlo solo inicia el panel; los otros servicios permanecen detenidos hasta que pulses **Iniciar todos**. El panel permite iniciar todos los servicios en orden, finalizar los servicios sin apagar Orquestador y controlar módulos uno por uno con **Reiniciar** y **Parar**. Después de iniciarlos, Orquestador consulta su estado y reinicia automáticamente los que fallen. Los registros se guardan por módulo en `Orquestador/logs/`.
+Orquestador usa el puerto `8087` y administra los ocho módulos de aplicación. Al abrirlo solo inicia el panel; los otros servicios permanecen detenidos hasta que pulses **Iniciar todos**. El panel permite iniciar todos los servicios en orden, finalizar los servicios sin apagar Orquestador y controlar módulos uno por uno con **Reiniciar** y **Parar**. Después de iniciarlos, Orquestador consulta su estado y reinicia automáticamente los que fallen. Los registros se guardan por módulo en `Orquestador/logs/`.
 
 Para iniciar Orquestador con las bases de datos de MongoDB Atlas, configura las variables de entorno del proyecto y ejecuta desde la raíz:
 
@@ -112,7 +113,7 @@ Para detener procesos que hayan quedado ocupando los puertos del proyecto, ejecu
 .\Limpiar-Puertos.ps1
 ```
 
-El script muestra los procesos que escuchan en `8080`–`8087`, pide confirmación y verifica si quedaron puertos ocupados. Si detiene el puerto `8087`, también detiene Orquestador.
+El script muestra los procesos que escuchan en `8080`–`8088`, pide confirmación y verifica si quedaron puertos ocupados. Si detiene el puerto `8087`, también detiene Orquestador.
 
 Como alternativa al panel de Orquestador, puedes iniciar todos los módulos en terminales separadas con el lanzador existente:
 
@@ -143,7 +144,7 @@ Con todos los módulos activos, la página principal está en <http://localhost:
 
 ## Ejecutar con Docker
 
-La configuración de Docker ejecuta Acceso, Transporte, Billetera, RecargasMovil, Correo, Pagos, Lector y una instancia propia de MongoDB. Orquestador queda fuera de Compose porque su implementación actual inicia y detiene procesos mediante comandos de Windows; los servicios de la plataforma se administran con Docker Compose.
+La configuración de Docker ejecuta Acceso, Transporte, Billetera, RecargasMovil, Correo, Pagos, Lector, Seguridad y una instancia propia de MongoDB. Orquestador queda fuera de Compose porque su implementación actual inicia y detiene procesos mediante comandos de Windows; los servicios de la plataforma se administran con Docker Compose.
 
 Necesitas Docker Desktop con Docker Compose v2. Desde PowerShell, en la raíz del repositorio:
 
@@ -159,7 +160,7 @@ Luego construye e inicia los servicios:
 docker compose up --build
 ```
 
-Abre Acceso en <http://localhost:8080>. Los demás servicios quedan disponibles en los puertos `8081` a `8086`. Para detenerlos, usa `Ctrl+C`; para iniciarlos después en segundo plano, agrega `-d` al comando. `docker compose down` detiene y elimina los contenedores, pero conserva los datos de MongoDB en el volumen `mongodb-data`. Para borrar también esos datos, Docker requiere `docker compose down -v`.
+Abre Acceso en <http://localhost:8080>. Seguridad queda disponible en <http://localhost:8088>; los demás módulos están en los puertos `8081` a `8086`. Para detenerlos, usa `Ctrl+C`; para iniciarlos después en segundo plano, agrega `-d` al comando. `docker compose down` detiene y elimina los contenedores, pero conserva los datos de MongoDB en el volumen `mongodb-data`. Para borrar también esos datos, Docker requiere `docker compose down -v`.
 
 MongoDB queda disponible en `localhost:27018` para herramientas locales, evitando el puerto `27017` de una instalación MongoDB que ya tengas. Puedes cambiarlo con `MONGO_PORT` en `.env`. La primera ejecución puede tardar mientras Docker descarga imágenes y compila las aplicaciones.
 

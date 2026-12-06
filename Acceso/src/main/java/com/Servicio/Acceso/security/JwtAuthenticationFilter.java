@@ -13,6 +13,8 @@ import org.springframework.security.web.authentication.WebAuthenticationDetailsS
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
+import com.Servicio.Acceso.service.UserSessionService;
+
 import io.jsonwebtoken.JwtException;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -22,17 +24,21 @@ import jakarta.servlet.http.HttpServletResponse;
 @Component
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
+    public static final String SESSION_ID_ATTRIBUTE =
+            "com.Servicio.Acceso.security.JwtAuthenticationFilter.sessionId";
     private static final Logger LOGGER = LoggerFactory.getLogger(JwtAuthenticationFilter.class);
 
     private final JwtService jwtService;
     private final UserDetailsService userDetailsService;
     private final JwtCookieService jwtCookieService;
+    private final UserSessionService userSessions;
 
     public JwtAuthenticationFilter(JwtService jwtService, UserDetailsService userDetailsService,
-            JwtCookieService jwtCookieService) {
+            JwtCookieService jwtCookieService, UserSessionService userSessions) {
         this.jwtService = jwtService;
         this.userDetailsService = userDetailsService;
         this.jwtCookieService = jwtCookieService;
+        this.userSessions = userSessions;
     }
 
     @Override
@@ -42,8 +48,11 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         if (token != null && SecurityContextHolder.getContext().getAuthentication() == null) {
             try {
                 UserDetails userDetails = userDetailsService.loadUserByUsername(jwtService.extractUsername(token));
+                String sessionId = jwtService.extractSessionId(token);
                 if (userDetails.isEnabled() && userDetails.isAccountNonLocked()
-                        && jwtService.isTokenValid(token, userDetails)) {
+                        && jwtService.isTokenValid(token, userDetails)
+                        && userSessions.isActive(sessionId)) {
+                    request.setAttribute(SESSION_ID_ATTRIBUTE, sessionId);
                     UsernamePasswordAuthenticationToken authentication =
                             new UsernamePasswordAuthenticationToken(userDetails, null, userDetails.getAuthorities());
                     authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));

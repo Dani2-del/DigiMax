@@ -62,7 +62,8 @@ public class SecurityConfig {
 
     @Bean
     SecurityFilterChain securityFilterChain(HttpSecurity http,
-            DaoAuthenticationProvider authenticationProvider) throws Exception {
+            DaoAuthenticationProvider authenticationProvider,
+            com.Servicio.Acceso.service.UserSessionService userSessions) throws Exception {
         http
                 .authenticationProvider(authenticationProvider)
                 .csrf(csrf -> csrf.ignoringRequestMatchers(request ->
@@ -112,6 +113,19 @@ public class SecurityConfig {
                         .logoutUrl("/logout")
                         .logoutSuccessUrl("/")
                         .deleteCookies("JSESSIONID")
+                        .addLogoutHandler((request, response, authentication) -> {
+                            String token = request.getHeader(HttpHeaders.AUTHORIZATION);
+                            if (token != null && token.startsWith("Bearer ")) {
+                                token = token.substring("Bearer ".length());
+                            } else {
+                                token = jwtCookieService.getJwtToken(request);
+                            }
+                            try {
+                                userSessions.revokeToken(token);
+                            } catch (RuntimeException exception) {
+                                LOGGER.error("No se pudo revocar la sesión durante el cierre.", exception);
+                            }
+                        })
                         .addLogoutHandler((request, response, authentication) ->
                                 jwtCookieService.clearCookie(response))
                         .invalidateHttpSession(true)

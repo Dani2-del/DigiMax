@@ -34,6 +34,7 @@ import com.Servicio.Acceso.service.MailDeliveryException;
 import com.Servicio.Acceso.service.EmailService;
 import com.Servicio.Acceso.service.TransportSitmClient;
 import com.Servicio.Acceso.service.TransportSitmClient.SitmInfo;
+import com.Servicio.Acceso.service.UserSessionService;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -57,11 +58,13 @@ public class AccountProfileController {
     private final JwtService jwtService;
     private final JwtCookieService jwtCookieService;
     private final TransportSitmClient transportSitmClient;
+    private final UserSessionService userSessions;
 
     public AccountProfileController(AccountService accountService, UsuarioRepository usuarios,
             EmailService emailService, UserDetailsService userDetailsService,
             JwtService jwtService, JwtCookieService jwtCookieService,
-            TransportSitmClient transportSitmClient) {
+            TransportSitmClient transportSitmClient,
+            UserSessionService userSessions) {
         this.accountService = accountService;
         this.usuarios = usuarios;
         this.emailService = emailService;
@@ -69,6 +72,7 @@ public class AccountProfileController {
         this.jwtService = jwtService;
         this.jwtCookieService = jwtCookieService;
         this.transportSitmClient = transportSitmClient;
+        this.userSessions = userSessions;
     }
 
     @GetMapping("/cuenta/perfil")
@@ -250,7 +254,7 @@ public class AccountProfileController {
         SecurityContextHolder.getContext().setAuthentication(authentication);
         new HttpSessionSecurityContextRepository().saveContext(
                 SecurityContextHolder.getContext(), request, response);
-        jwtCookieService.addJwtCookie(response, jwtService.generateToken(updatedPrincipal));
+        jwtCookieService.addJwtCookie(response, userSessions.rotateSessionToken(updatedPrincipal, request));
         redirectAttributes.addFlashAttribute("mensaje", "Los datos de tu cuenta se actualizaron correctamente.");
         return "redirect:/cuenta/perfil";
     }

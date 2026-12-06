@@ -1,0 +1,157 @@
+package com.seguridad.seguridad.web;
+
+import java.util.List;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
+
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.ResponseCookie;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.web.csrf.CsrfToken;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.bind.annotation.RequestAttribute;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+import org.springframework.web.client.RestClientException;
+
+import com.seguridad.seguridad.security.AuthenticatedIdentity;
+import com.seguridad.seguridad.security.RemoteAccessAuthenticationFilter;
+import com.seguridad.seguridad.service.AccessSessionsClient;
+
+import jakarta.servlet.http.HttpServletResponse;
+
+@Controller
+public class SecurityHomeController {
+
+    private final AccessSessionsClient sessionsClient;
+    private final String accessUrl;
+    private final boolean secureCookie;
+
+    public SecurityHomeController(AccessSessionsClient sessionsClient,
+            @Value("${app.acceso.base-url}") String accessUrl,
+            @Value("${app.cookie.secure:false}") boolean secureCookie) {
+        this.sessionsClient = sessionsClient;
+        this.accessUrl = accessUrl;
+        this.secureCookie = secureCookie;
+    }
+
+    @ModelAttribute("accesoUrl")
+    public String accessUrl() {
+        return accessUrl;
+    }
+
+    @GetMapping("/")
+    public String home(
+            @AuthenticationPrincipal AuthenticatedIdentity identity,
+            @RequestAttribute(RemoteAccessAuthenticationFilter.TOKEN_ATTRIBUTE) String token,
+            @RequestAttribute("_csrf") CsrfToken csrf,
+            Model model) {
+        csrf.getToken();
+        model.addAttribute("identity", identity);
+        model.addAttribute("accesoUrl", accessUrl);
+        model.addAttribute("csrf", csrf);
+        try {
+            model.addAttribute("sessions", sessionRows(sessionsClient.activeSessions(token)));
+            model.addAttribute("accessUnavailable", false);
+        } catch (RestClientException | IllegalStateException exception) {
+            model.addAttribute("sessions", List.of());
+            model.addAttribute("accessUnavailable", true);
+        }
+        return "security/sessions";
+    }
+
+    @PostMapping("/sessions/{sessionId}/close")
+    public String closeOne(
+            @RequestAttribute(RemoteAccessAuthenticationFilter.TOKEN_ATTRIBUTE) String token,
+            @PathVariable String sessionId,
+            RedirectAttributes redirect,
+            HttpServletResponse response) {
+        try {
+            AccessSessionsClient.RevokeResult result = sessionsClient.closeOne(token, sessionId);
+            if (result.currentSessionClosed()) {
+                clearCookie(response);
+                return "security/signed-out";
+            }
+            redirect.addFlashAttribute("message", "Cerramos esa sesión.");
+        } catch (RestClientException | IllegalStateException exception) {
+            redirect.addFlashAttribute("error", "No se pudo cerrar la sesión. Inténtalo nuevamente.");
+        }
+        return "redirect:/";
+    }
+
+    @PostMapping("/sessions/close-others")
+    public String closeOthers(
+            @RequestAttribute(RemoteAccessAuthenticationFilter.TOKEN_ATTRIBUTE) String token,
+            RedirectAttributes redirect) {
+        try {
+            int count = sessionsClient.closeOthers(token).closedSessions();
+            redirect.addFlashAttribute("message", "Cerramos " + count + " sesiones en otros dispositivos.");
+        } catch (RestClientException | IllegalStateException exception) {
+            redirect.addFlashAttribute("error", "No se pudieron cerrar las otras sesiones. Inténtalo nuevamente.");
+        }
+        return "redirect:/";
+    }
+
+    @PostMapping("/sessions/close-all")
+    public String closeAll(
+            @RequestAttribute(RemoteAccessAuthenticationFilter.TOKEN_ATTRIBUTE) String token,
+            HttpServletResponse response,
+            RedirectAttributes redirect) {
+        try {
+            sessionsClient.closeAll(token);
+            clearCookie(response);
+            return "security/signed-out";
+        } catch (RestClientException | IllegalStateException exception) {
+            redirect.addFlashAttribute("error", "No se pudieron cerrar las sesiones. Inténtalo nuevamente.");
+            return "redirect:/";
+        }
+    }
+
+    private static List<SessionRow> sessionRows(List<AccessSessionsClient.SessionView> sessions) {
+        if (sessions == null) {
+            return List.of();
+        }
+        ZoneId zone = ZoneId.of("America/Bogota");
+        return sessions.stream()
+                .map(session -> new SessionRow(session.id(), deviceLabel(session.userAgent()),
+                        LocalDateTime.ofInstant(session.createdAt(), zone),
+                        LocalDateTime.ofInstant(session.lastActivityAt(), zone), session.current()))
+                .toList();
+    }
+
+    private static String deviceLabel(String userAgent) {
+        String value = userAgent == null ? "" : userAgent.toLowerCase(java.util.Locale.ROOT);
+        String browser = value.contains("edg/") ? "Microsoft Edge"
+                : value.contains("opr/") || value.contains("opera") ? "Opera"
+                : value.contains("firefox/") ? "Firefox"
+                : value.contains("chrome/") && !value.contains("chromium") ? "Google Chrome"
+                : value.contains("safari/") && !value.contains("chrome/") ? "Safari"
+                : "Navegador";
+        String system = value.contains("android") ? "Android"
+                : value.contains("iphone") || value.contains("ipad") ? "iOS"
+                : value.contains("windows") ? "Windows"
+                : value.contains("mac os") || value.contains("macintosh") ? "macOS"
+                : value.contains("linux") ? "Linux"
+                : "dispositivo desconocido";
+        return browser + " · " + system;
+    }
+
+    private void clearCookie(HttpServletResponse response) {
+        ResponseCookie cookie = ResponseCookie.from("JWT_TOKEN", "")
+                .path("/")
+                .httpOnly(true)
+                .secure(secureCookie)
+                .sameSite("Lax")
+                .maxAge(0)
+                .build();
+        response.addHeader(HttpHeaders.SET_COOKIE, cookie.toString());
+    }
+
+    public record SessionRow(String id, String deviceLabel, LocalDateTime createdAt,
+            LocalDateTime lastActivityAt, boolean current) { }
+}

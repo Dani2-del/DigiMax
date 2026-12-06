@@ -9,6 +9,7 @@ import org.springframework.stereotype.Component;
 
 import com.Servicio.Acceso.repository.UsuarioRepository;
 import com.Servicio.Acceso.service.LoginNotificationService;
+import com.Servicio.Acceso.service.UserSessionService;
 
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -17,18 +18,19 @@ import jakarta.servlet.http.HttpServletResponse;
 @Component
 public class LoginSuccessHandler implements AuthenticationSuccessHandler {
 
-    private final JwtService jwtService;
     private final JwtCookieService jwtCookieService;
     private final LoginNotificationService loginNotificationService;
     private final UsuarioRepository usuarios;
+    private final UserSessionService userSessions;
 
-    public LoginSuccessHandler(JwtService jwtService, JwtCookieService jwtCookieService,
+    public LoginSuccessHandler(JwtCookieService jwtCookieService,
             LoginNotificationService loginNotificationService,
-            UsuarioRepository usuarios) {
-        this.jwtService = jwtService;
+            UsuarioRepository usuarios,
+            UserSessionService userSessions) {
         this.jwtCookieService = jwtCookieService;
         this.loginNotificationService = loginNotificationService;
         this.usuarios = usuarios;
+        this.userSessions = userSessions;
     }
 
     @Override
@@ -38,7 +40,7 @@ public class LoginSuccessHandler implements AuthenticationSuccessHandler {
         var usuario = usuarios.findByCorreoIgnoreCase(userDetails.getUsername())
                 .orElseThrow(() -> new IllegalStateException("No se encontró la cuenta autenticada."));
         loginNotificationService.notifyLogin(userDetails.getUsername());
-        jwtCookieService.addJwtCookie(response, jwtService.generateToken(userDetails));
+        jwtCookieService.addJwtCookie(response, userSessions.createSessionToken(userDetails, request));
         response.sendRedirect("/servicios");
     }
 }
