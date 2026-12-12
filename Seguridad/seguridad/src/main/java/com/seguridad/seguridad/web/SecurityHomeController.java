@@ -22,6 +22,7 @@ import org.springframework.web.client.RestClientException;
 import com.seguridad.seguridad.security.AuthenticatedIdentity;
 import com.seguridad.seguridad.security.RemoteAccessAuthenticationFilter;
 import com.seguridad.seguridad.service.AccessSessionsClient;
+import com.seguridad.seguridad.service.AccountSecurityClient;
 
 import jakarta.servlet.http.HttpServletResponse;
 
@@ -29,13 +30,15 @@ import jakarta.servlet.http.HttpServletResponse;
 public class SecurityHomeController {
 
     private final AccessSessionsClient sessionsClient;
+    private final AccountSecurityClient accountSecurityClient;
     private final String accessUrl;
     private final boolean secureCookie;
 
-    public SecurityHomeController(AccessSessionsClient sessionsClient,
+    public SecurityHomeController(AccessSessionsClient sessionsClient, AccountSecurityClient accountSecurityClient,
             @Value("${app.acceso.base-url}") String accessUrl,
             @Value("${app.cookie.secure:false}") boolean secureCookie) {
         this.sessionsClient = sessionsClient;
+        this.accountSecurityClient = accountSecurityClient;
         this.accessUrl = accessUrl;
         this.secureCookie = secureCookie;
     }
@@ -61,6 +64,20 @@ public class SecurityHomeController {
         } catch (RestClientException | IllegalStateException exception) {
             model.addAttribute("sessions", List.of());
             model.addAttribute("accessUnavailable", true);
+        }
+        try {
+            model.addAttribute("activityEvents", activityRows(accountSecurityClient.securityEvents(token)));
+            model.addAttribute("activityUnavailable", false);
+        } catch (RestClientException | IllegalStateException exception) {
+            model.addAttribute("activityEvents", List.of());
+            model.addAttribute("activityUnavailable", true);
+        }
+        try {
+            model.addAttribute("mfa", accountSecurityClient.mfaStatus(token));
+            model.addAttribute("mfaUnavailable", false);
+        } catch (RestClientException | IllegalStateException exception) {
+            model.addAttribute("mfa", null);
+            model.addAttribute("mfaUnavailable", true);
         }
         return "security/sessions";
     }
@@ -124,6 +141,13 @@ public class SecurityHomeController {
                 .toList();
     }
 
+    private static List<ActivityRow> activityRows(List<AccountSecurityClient.ActivityEvent> events) {
+        if (events == null) return List.of();
+        ZoneId zone = ZoneId.of("America/Bogota");
+        return events.stream().map(event -> new ActivityRow(event.type(), event.description(),
+                LocalDateTime.ofInstant(event.occurredAt(), zone))).toList();
+    }
+
     private static String deviceLabel(String userAgent) {
         String value = userAgent == null ? "" : userAgent.toLowerCase(java.util.Locale.ROOT);
         String browser = value.contains("edg/") ? "Microsoft Edge"
@@ -154,4 +178,5 @@ public class SecurityHomeController {
 
     public record SessionRow(String id, String deviceLabel, LocalDateTime createdAt,
             LocalDateTime lastActivityAt, boolean current) { }
+    public record ActivityRow(String type, String description, LocalDateTime occurredAt) { }
 }

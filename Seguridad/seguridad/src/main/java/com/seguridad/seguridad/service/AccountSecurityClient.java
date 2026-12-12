@@ -1,0 +1,130 @@
+package com.seguridad.seguridad.service;
+
+import java.time.Duration;
+
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.client.SimpleClientHttpRequestFactory;
+import org.springframework.stereotype.Service;
+import org.springframework.web.client.RestClient;
+
+@Service
+public class AccountSecurityClient {
+
+    private final RestClient client;
+    private final String serviceKey;
+
+    public AccountSecurityClient(
+            @Value("${app.acceso.internal-url}") String accessUrl,
+            @Value("${app.account.security-api-key}") String serviceKey) {
+        if (serviceKey == null || serviceKey.isBlank()) {
+            throw new IllegalArgumentException("ACCOUNT_SECURITY_API_KEY debe tener un valor.");
+        }
+        SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
+        factory.setConnectTimeout(Duration.ofSeconds(3));
+        factory.setReadTimeout(Duration.ofSeconds(5));
+        this.client = RestClient.builder().baseUrl(accessUrl).requestFactory(factory).build();
+        this.serviceKey = serviceKey;
+    }
+
+    public StatusResponse validatePassword(String token, String currentPassword, String newPassword) {
+        return client.post().uri("/api/internal/account-security/password/validate")
+                .headers(headers -> addHeaders(headers, token))
+                .body(new PasswordValidationRequest(currentPassword, newPassword))
+                .retrieve().body(StatusResponse.class);
+    }
+
+    public OperationResponse changePassword(String token, String passwordHash) {
+        return client.post().uri("/api/internal/account-security/password/change")
+                .headers(headers -> addHeaders(headers, token))
+                .body(new PasswordChangeRequest(passwordHash))
+                .retrieve().body(OperationResponse.class);
+    }
+
+    public StatusResponse checkEmailAvailability(String token, String email) {
+        return client.post().uri("/api/internal/account-security/email/availability")
+                .headers(headers -> addHeaders(headers, token))
+                .body(new EmailChangeRequest(email))
+                .retrieve().body(StatusResponse.class);
+    }
+
+    public EmailChangeResponse changeEmail(String token, String email) {
+        return client.post().uri("/api/internal/account-security/email/change")
+                .headers(headers -> addHeaders(headers, token))
+                .body(new EmailChangeRequest(email))
+                .retrieve().body(EmailChangeResponse.class);
+    }
+
+    public RecoveryResponse requestRecovery(String email) {
+        return client.post().uri("/api/internal/account-security/recovery/request")
+                .header("X-Account-Security-Key", serviceKey)
+                .body(new RecoveryRequest(email))
+                .retrieve().body(RecoveryResponse.class);
+    }
+
+    public RecoveryResponse verifyRecovery(String email, String code) {
+        return client.post().uri("/api/internal/account-security/recovery/verify")
+                .header("X-Account-Security-Key", serviceKey)
+                .body(new RecoveryVerifyRequest(email, code))
+                .retrieve().body(RecoveryResponse.class);
+    }
+
+    public RecoveryResponse resetRecovery(String email, String code, String newPassword) {
+        return client.post().uri("/api/internal/account-security/recovery/reset")
+                .header("X-Account-Security-Key", serviceKey)
+                .body(new RecoveryResetRequest(email, code, newPassword))
+                .retrieve().body(RecoveryResponse.class);
+    }
+
+    public java.util.List<ActivityEvent> securityEvents(String token) {
+        return client.get().uri("/api/internal/account-security/events")
+                .headers(headers -> addHeaders(headers, token))
+                .retrieve().body(new org.springframework.core.ParameterizedTypeReference<java.util.List<ActivityEvent>>() { });
+    }
+
+    public MfaStatus mfaStatus(String token) {
+        return client.get().uri("/api/internal/account-security/mfa/status")
+                .headers(headers -> addHeaders(headers, token)).retrieve().body(MfaStatus.class);
+    }
+
+    public MfaSetup startMfaSetup(String token) {
+        return client.post().uri("/api/internal/account-security/mfa/setup")
+                .headers(headers -> addHeaders(headers, token)).retrieve().body(MfaSetup.class);
+    }
+
+    public MfaConfirm confirmMfa(String token, String code) {
+        return client.post().uri("/api/internal/account-security/mfa/confirm")
+                .headers(headers -> addHeaders(headers, token)).body(new CodeRequest(code))
+                .retrieve().body(MfaConfirm.class);
+    }
+
+    public OperationResponse disableMfa(String token, String code) {
+        return client.post().uri("/api/internal/account-security/mfa/disable")
+                .headers(headers -> addHeaders(headers, token)).body(new CodeRequest(code))
+                .retrieve().body(OperationResponse.class);
+    }
+
+    private void addHeaders(HttpHeaders headers, String token) {
+        if (token == null || token.isBlank()) {
+            throw new IllegalStateException("No se encontró una sesión autenticada.");
+        }
+        headers.setBearerAuth(token);
+        headers.set("X-Account-Security-Key", serviceKey);
+    }
+
+    public record StatusResponse(String status) { }
+    public record OperationResponse(boolean success, String status) { }
+    public record EmailChangeResponse(String email, String name, String token, long expiresAtEpochSeconds) { }
+    public record RecoveryResponse(boolean success, String status) { }
+    public record ActivityEvent(String type, String description, java.time.Instant occurredAt) { }
+    public record MfaStatus(boolean enabled, int recoveryCodesRemaining) { }
+    public record MfaSetup(String secret, String otpauthUri) { }
+    public record MfaConfirm(boolean enabled, java.util.List<String> recoveryCodes) { }
+    private record PasswordValidationRequest(String currentPassword, String newPassword) { }
+    private record PasswordChangeRequest(String passwordHash) { }
+    private record EmailChangeRequest(String email) { }
+    private record RecoveryRequest(String email) { }
+    private record RecoveryVerifyRequest(String email, String code) { }
+    private record RecoveryResetRequest(String email, String code, String newPassword) { }
+    private record CodeRequest(String code) { }
+}

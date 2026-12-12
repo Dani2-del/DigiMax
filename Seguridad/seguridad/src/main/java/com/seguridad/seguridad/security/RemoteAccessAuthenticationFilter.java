@@ -14,6 +14,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestClientResponseException;
 import org.springframework.web.filter.OncePerRequestFilter;
 
@@ -46,7 +47,8 @@ public class RemoteAccessAuthenticationFilter extends OncePerRequestFilter {
     protected boolean shouldNotFilter(HttpServletRequest request) {
         String path = request.getServletPath();
         return path.startsWith("/css/") || path.startsWith("/js/")
-                || path.startsWith("/images/") || path.startsWith("/error");
+                || path.startsWith("/images/") || path.startsWith("/error")
+                || path.startsWith("/recovery");
     }
 
     @Override
@@ -62,9 +64,11 @@ public class RemoteAccessAuthenticationFilter extends OncePerRequestFilter {
                         .retrieve()
                         .body(Identity.class);
                 if (identity != null && identity.id() != null && identity.email() != null
-                        && identity.role() != null && identity.active()) {
+                        && identity.role() != null && Boolean.TRUE.equals(identity.active())) {
                     AuthenticatedIdentity principal = new AuthenticatedIdentity(
-                            identity.id(), identity.email(), identity.name(), identity.role());
+                            identity.id(), identity.email(), identity.name(), identity.role(),
+                            Boolean.TRUE.equals(identity.hasPassword()), Boolean.TRUE.equals(identity.googleLinked()),
+                            Boolean.TRUE.equals(identity.verified()));
                     var authentication = new UsernamePasswordAuthenticationToken(
                             principal, null, List.of(new SimpleGrantedAuthority(identity.role())));
                     request.setAttribute(TOKEN_ATTRIBUTE, token);
@@ -81,6 +85,11 @@ public class RemoteAccessAuthenticationFilter extends OncePerRequestFilter {
                 return;
             } catch (RestClientResponseException exception) {
                 LOGGER.error("El servicio de Acceso respondió con HTTP {}.", exception.getStatusCode().value());
+                response.sendError(HttpServletResponse.SC_BAD_GATEWAY,
+                        "No se pudo validar la sesión con Acceso.");
+                return;
+            } catch (RestClientException exception) {
+                LOGGER.error("La respuesta de identidad de Acceso no tiene el formato esperado.", exception);
                 response.sendError(HttpServletResponse.SC_BAD_GATEWAY,
                         "No se pudo validar la sesión con Acceso.");
                 return;
@@ -112,5 +121,6 @@ public class RemoteAccessAuthenticationFilter extends OncePerRequestFilter {
     }
 
     private record Identity(String id, String email, String name, String role,
-            boolean active, boolean verified, String serviceAssignment) { }
+            Boolean active, Boolean verified, String serviceAssignment, Boolean hasPassword,
+            Boolean googleLinked) { }
 }

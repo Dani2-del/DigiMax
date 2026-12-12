@@ -16,6 +16,7 @@ import com.Servicio.Acceso.model.Usuario;
 import com.Servicio.Acceso.repository.UsuarioRepository;
 import com.Servicio.Acceso.service.LoginNotificationService;
 import com.Servicio.Acceso.service.UserSessionService;
+import com.Servicio.Acceso.service.SecurityActivityService;
 
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -28,15 +29,18 @@ public class OAuth2AuthenticationSuccessHandler implements AuthenticationSuccess
     private final JwtCookieService jwtCookieService;
     private final LoginNotificationService loginNotificationService;
     private final UserSessionService userSessions;
+    private final SecurityActivityService activity;
 
     public OAuth2AuthenticationSuccessHandler(UsuarioRepository usuarios,
             JwtCookieService jwtCookieService,
             LoginNotificationService loginNotificationService,
-            UserSessionService userSessions) {
+            UserSessionService userSessions,
+            SecurityActivityService activity) {
         this.usuarios = usuarios;
         this.jwtCookieService = jwtCookieService;
         this.loginNotificationService = loginNotificationService;
         this.userSessions = userSessions;
+        this.activity = activity;
     }
 
     @Override
@@ -54,6 +58,10 @@ public class OAuth2AuthenticationSuccessHandler implements AuthenticationSuccess
             nuevo.setVerificado(true);
             return usuarios.save(nuevo);
         });
+        if (!usuario.isGoogleLinked()) {
+            usuario.setGoogleLinked(true);
+            usuarios.save(usuario);
+        }
         String role = usuario.getRole() == null ? Usuario.ROLE_USER : usuario.getRole();
         if (!role.startsWith("ROLE_")) {
             role = "ROLE_" + role;
@@ -63,7 +71,17 @@ public class OAuth2AuthenticationSuccessHandler implements AuthenticationSuccess
         var accessToken = new UsernamePasswordAuthenticationToken(
                 principal, null, principal.getAuthorities());
         SecurityContextHolder.getContext().setAuthentication(accessToken);
+        if (usuario.isMfaEnabled()) {
+            var pendingSession = request.getSession(true);
+            pendingSession.setAttribute("pendingMfaEmail", usuario.getCorreo());
+            pendingSession.removeAttribute(
+                    org.springframework.security.web.context.HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY);
+            SecurityContextHolder.clearContext();
+            response.sendRedirect("/mfa/challenge");
+            return;
+        }
         loginNotificationService.notifyLogin(usuario.getCorreo());
+        activity.record(usuario.getCorreo(), "LOGIN", "Inicio de sesión con Google.");
         jwtCookieService.addJwtCookie(response, userSessions.createSessionToken(principal, request));
         response.sendRedirect("/servicios");
     }

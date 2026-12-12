@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Verificar recuperación | Digitrans</title><link rel="stylesheet" th:href="@{/css/security.css}">
+</head>
+<body>
+  <main class="page-shell account-form-shell">
+    <div class="notice success" th:if="${message}" role="status" th:text="${message}"></div>
+    <div class="notice error" th:if="${error}" role="alert" th:text="${error}"></div>
+    <section class="account-form-panel">
+      <p class="eyebrow">Verificación</p><h1>Ingresa el código</h1>
+      <p class="muted">El código vence en 15 minutos. Si no llega, revisa la carpeta de correo no deseado.</p>
+      <form class="account-form" th:action="@{/recovery/verify}" method="post">
+        <input type="hidden" th:name="${csrf.parameterName}" th:value="${csrf.token}">
+        <label for="code">Código de recuperación</label>
+        <input id="code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required>
+        <button class="button button-primary account-submit" type="submit">Verificar código</button>
+      </form>
+      <a class="form-back-link" th:href="@{/recovery}">Solicitar otro código</a>
+    </section>
+  </main>
+</body>
+</html>

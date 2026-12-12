@@ -70,12 +70,19 @@ public class SecurityConfig {
                         request.getServletPath().startsWith("/api/")
                                 && request.getHeader(HttpHeaders.AUTHORIZATION) != null
                                 && request.getHeader(HttpHeaders.AUTHORIZATION).startsWith("Bearer ")
-                                && request.getHeader(HttpHeaders.AUTHORIZATION).length() > "Bearer ".length()))
+                                && request.getHeader(HttpHeaders.AUTHORIZATION).length() > "Bearer ".length()
+                        || request.getServletPath().startsWith("/api/internal/account-security/recovery/")
+                                && request.getHeader("X-Account-Security-Key") != null
+                        || request.getServletPath().equals("/api/internal/account-security/mfa/verify-login")
+                                && request.getHeader("X-Account-Security-Key") != null))
                 .authorizeHttpRequests(authorize -> authorize
                         .requestMatchers("/", "/login", "/registro", "/verificar-otp/**",
                                 "/olvido-password", "/verificar-codigo-recuperar-password",
                                 "/validar-codigo-restablecimiento", "/restablecer-password",
-                                "/confirmar-restablecimiento", "/css/**", "/js/**", "/images/**",
+                                "/confirmar-restablecimiento", "/mfa/challenge", "/mfa/verify",
+                                "/api/internal/account-security/recovery/**",
+                                "/api/internal/account-security/mfa/verify-login",
+                                "/css/**", "/js/**", "/images/**",
                                 "/oauth2/**", "/login/oauth2/**", "/error", "/error/**")
                         .permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/admin/users/**")

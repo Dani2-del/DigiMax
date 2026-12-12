@@ -17,6 +17,7 @@ __pycache__/
 
 # Generated files
 **/.gradle/
+/.gradle-user-home/
 **/build/
 **/target/
 **/out/

@@ -7,13 +7,17 @@ import org.springframework.ui.Model;
 import org.springframework.security.core.Authentication;
 import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
 
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpSession;
 import com.Servicio.Acceso.model.Usuario;
 import com.Servicio.Acceso.repository.UsuarioRepository;
 
 @Controller
 public class ServiciosController {
+
+    private static final String MFA_RECOMMENDATION_DISMISSED = "mfaRecommendationDismissed";
 
     private final String transporteUrl;
     private final String recargasUrl;
@@ -35,7 +39,8 @@ public class ServiciosController {
     }
 
     @GetMapping("/servicios")
-    public String servicios(Model model, Authentication authentication, HttpServletRequest request) {
+    public String servicios(Model model, Authentication authentication, HttpServletRequest request,
+            HttpSession session) {
         Object csrfAttribute = request.getAttribute(CsrfToken.class.getName());
         if (csrfAttribute instanceof CsrfToken csrfToken) {
             csrfToken.getToken();
@@ -44,13 +49,22 @@ public class ServiciosController {
         model.addAttribute("recargasUrl", recargasUrl);
         model.addAttribute("billeteraUrl", billeteraUrl);
         model.addAttribute("seguridadUrl", seguridadUrl);
-        String nombreCuenta = usuarios.findByCorreoIgnoreCase(authentication.getName())
+        Usuario usuario = usuarios.findByCorreoIgnoreCase(authentication.getName()).orElse(null);
+        String nombreCuenta = java.util.Optional.ofNullable(usuario)
                 .map(Usuario::getNombre)
                 .filter(StringUtils::hasText)
                 .orElse(authentication.getName());
         model.addAttribute("nombreCuenta", nombreCuenta);
+        model.addAttribute("mostrarAvisoMfa", usuario != null && !usuario.isMfaEnabled()
+                && !Boolean.TRUE.equals(session.getAttribute(MFA_RECOMMENDATION_DISMISSED)));
         model.addAttribute("esAdministradorGlobal", authentication.getAuthorities().stream()
                 .anyMatch(authority -> "ROLE_ADMIN".equals(authority.getAuthority())));
         return "servicios";
+    }
+
+    @PostMapping("/servicios/omitir-recomendacion-mfa")
+    public String omitirRecomendacionMfa(HttpSession session) {
+        session.setAttribute(MFA_RECOMMENDATION_DISMISSED, true);
+        return "redirect:/servicios";
     }
 }

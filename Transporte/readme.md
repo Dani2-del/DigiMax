@@ -52,10 +52,10 @@ Aplicación de transporte que permite a los usuarios gestionar tarjetas y recarg
 
 ## Requisitos
 
-- JDK 21.
+- JDK 17.
 - MongoDB accesible desde el entorno donde se ejecuta la aplicación.
 - El módulo `Correo` y su configuración SMTP.
-- Maven Wrapper incluido en el repositorio.
+- Gradle Wrapper 8.14.8 incluido en el repositorio.
 
 ## Configuración y ejecución local
 
@@ -64,4 +64,4 @@ Ejecuta MongoDB local, `Correo` (puerto 8084) y `Acceso` (puerto 8080) antes de 
 En PowerShell, asigna los valores correspondientes en el entorno local y ejecuta:
 
 ```powershell
-.\mvnw.cmd spring-boot:run
+.\gradlew.bat --no-daemon bootRun

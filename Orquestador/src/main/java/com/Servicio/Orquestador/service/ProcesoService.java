@@ -156,6 +156,13 @@ public class ProcesoService {
                 .toList();
     }
 
+    public Path rutaLog(String nombre) {
+        if (!config.existe(nombre)) {
+            throw new IllegalArgumentException("Modulo desconocido: " + nombre);
+        }
+        return logsDir.resolve(nombre + ".log");
+    }
+
     // ---------- Vigilancia (la llama SaludService) ----------
 
     public synchronized void verificar(String nombre) throws IOException, InterruptedException {
@@ -238,7 +245,7 @@ public class ProcesoService {
         log.info("Iniciado {} (PID {})", m.nombre(), e.proceso.pid());
     }
 
-    // cmd.exe lanza gradlew/mvnw, que a su vez lanza java: hay que matar todo el árbol
+    // cmd.exe lanza gradlew, que a su vez lanza java: hay que matar todo el árbol
     private void matar(EstadoModulo e) {
         if (e.proceso != null) {
             e.proceso.descendants().forEach(ProcessHandle::destroyForcibly);

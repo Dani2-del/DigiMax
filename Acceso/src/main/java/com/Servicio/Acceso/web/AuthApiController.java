@@ -19,10 +19,14 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.List;
+import java.util.Locale;
+import java.util.Set;
 
 import com.Servicio.Acceso.model.Usuario;
 import com.Servicio.Acceso.repository.UsuarioRepository;
 import com.Servicio.Acceso.security.JwtService;
+import com.Servicio.Acceso.service.GlobalOperationsService;
+import com.Servicio.Acceso.service.UserSessionService;
 
 import io.jsonwebtoken.JwtException;
 
@@ -30,18 +34,27 @@ import io.jsonwebtoken.JwtException;
 @RequestMapping("/api/auth")
 public class AuthApiController {
 
+    private static final Set<String> TRANSPORT_SERVICES = Set.of(
+            "TRANSCARIBE", "TRANSMILENIO", "TRANSMETRO");
+
     private final UsuarioRepository usuarios;
     private final UserDetailsService userDetailsService;
     private final JwtService jwtService;
+    private final UserSessionService userSessions;
+    private final GlobalOperationsService globalOperations;
 
-    public AuthApiController(UsuarioRepository usuarios, UserDetailsService userDetailsService, JwtService jwtService) {
+    public AuthApiController(UsuarioRepository usuarios, UserDetailsService userDetailsService,
+            JwtService jwtService, UserSessionService userSessions,
+            GlobalOperationsService globalOperations) {
         this.usuarios = usuarios;
         this.userDetailsService = userDetailsService;
         this.jwtService = jwtService;
+        this.userSessions = userSessions;
+        this.globalOperations = globalOperations;
     }
 
     @GetMapping("/me")
-    public ResponseEntity<AuthenticatedUserResponse> me(
+    public ResponseEntity<CurrentUserResponse> me(
             @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorization) {
         if (authorization == null || !authorization.startsWith("Bearer ")) {
             return unauthorized();
@@ -51,7 +64,8 @@ public class AuthApiController {
             String token = authorization.substring(7);
             UserDetails principal = userDetailsService.loadUserByUsername(jwtService.extractUsername(token));
             if (!principal.isEnabled() || !principal.isAccountNonLocked()
-                    || !jwtService.isTokenValid(token, principal)) {
+                    || !jwtService.isTokenValid(token, principal)
+                    || !userSessions.isActive(jwtService.extractSessionId(token))) {
                 return unauthorized();
             }
             Usuario usuario = usuarios.findByCorreoIgnoreCase(principal.getUsername()).orElse(null);
@@ -74,7 +88,8 @@ public class AuthApiController {
         List<AdministrativeContact> contacts = usuarios.findAll().stream()
                 .filter(usuario -> usuario.isActivo()
                         && (Usuario.ROLE_ADMIN.equals(normalizeRole(usuario.getRole()))
-                                || Usuario.ROLE_MODERATOR.equals(normalizeRole(usuario.getRole()))))
+                                || (Usuario.ROLE_MODERATOR.equals(normalizeRole(usuario.getRole()))
+                                        && isTransportService(usuario.getServicioAsignado()))))
                 .filter(usuario -> StringUtils.hasText(usuario.getCorreo()))
                 .map(usuario -> new AdministrativeContact(
                         usuario.getId(), usuario.getCorreo(), normalizeRole(usuario.getRole())))
@@ -92,7 +107,7 @@ public class AuthApiController {
             return ResponseEntity.badRequest().cacheControl(CacheControl.noStore()).build();
         }
         UserDetails principal = validPrincipal(authorization);
-        if (principal == null || !mayReadOperationalContacts(principal)) {
+        if (principal == null || !mayReadTransportDirectory(principal)) {
             return ResponseEntity.status(401).cacheControl(CacheControl.noStore()).build();
         }
         List<String> roles;
@@ -107,8 +122,12 @@ public class AuthApiController {
             }
             roles = List.of(normalizedRole, normalizedRole.substring("ROLE_".length()));
         }
-        List<TransportIdentity> identities = usuarios.findTransportIdentities(
-                        roles, PageRequest.of(page, size)).stream()
+        String serviceScope = transportServiceScope(principal);
+        List<Usuario> identityPage = serviceScope == null
+                ? usuarios.findTransportIdentities(roles, PageRequest.of(page, size))
+                : usuarios.findTransportIdentitiesByIds(
+                        globalOperations.userIdsForService(serviceScope), roles, PageRequest.of(page, size));
+        List<TransportIdentity> identities = identityPage.stream()
                 .filter(usuario -> StringUtils.hasText(usuario.getId()))
                 .map(usuario -> new TransportIdentity(
                         usuario.getId(), usuario.getCorreo(), usuario.getNombre(),
@@ -128,7 +147,7 @@ public class AuthApiController {
             @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorization,
             @RequestBody List<String> ids) {
         UserDetails principal = validPrincipal(authorization);
-        if (principal == null || !mayReadOperationalContacts(principal)) {
+        if (principal == null || !mayReadTransportDirectory(principal)) {
             return ResponseEntity.status(401).cacheControl(CacheControl.noStore()).build();
         }
         if (ids == null || ids.isEmpty() || ids.size() > 1000
@@ -136,6 +155,14 @@ public class AuthApiController {
             return ResponseEntity.badRequest().cacheControl(CacheControl.noStore()).build();
         }
         List<String> distinctIds = ids.stream().distinct().toList();
+        String serviceScope = transportServiceScope(principal);
+        if (serviceScope != null) {
+            Set<String> permittedIds = Set.copyOf(globalOperations.userIdsForService(serviceScope));
+            distinctIds = distinctIds.stream().filter(permittedIds::contains).toList();
+            if (distinctIds.isEmpty()) {
+                return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(List.of());
+            }
+        }
         Map<String, Usuario> usersById = new HashMap<>();
         for (Usuario usuario : usuarios.findAllById(distinctIds)) {
             usersById.put(usuario.getId(), usuario);
@@ -148,10 +175,14 @@ public class AuthApiController {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(identities);
     }
 
-    private ResponseEntity<AuthenticatedUserResponse> authenticatedUser(Usuario usuario) {
+    private ResponseEntity<CurrentUserResponse> authenticatedUser(Usuario usuario) {
         return ResponseEntity.ok()
                 .cacheControl(CacheControl.noStore())
-                .body(toAuthenticatedUser(usuario));
+                .body(new CurrentUserResponse(
+                        usuario.getId(), usuario.getCorreo(), usuario.getNombre(), normalizeRole(usuario.getRole()),
+                        usuario.isActivo(), usuario.isVerificado(), usuario.getFechaRegistro(),
+                        usuario.getTelefono(), usuario.getServicioAsignado(),
+                        StringUtils.hasText(usuario.getPasswordHash()), usuario.isGoogleLinked()));
     }
 
     private AuthenticatedUserResponse toAuthenticatedUser(Usuario usuario) {
@@ -169,18 +200,46 @@ public class AuthApiController {
             String token = authorization.substring(7);
             UserDetails principal = userDetailsService.loadUserByUsername(jwtService.extractUsername(token));
             return principal.isEnabled() && principal.isAccountNonLocked()
-                    && jwtService.isTokenValid(token, principal) ? principal : null;
+                    && jwtService.isTokenValid(token, principal)
+                    && userSessions.isActive(jwtService.extractSessionId(token)) ? principal : null;
         } catch (JwtException | IllegalArgumentException | UsernameNotFoundException exception) {
             return null;
         }
     }
 
-    private static boolean mayReadOperationalContacts(UserDetails principal) {
+    private boolean mayReadOperationalContacts(UserDetails principal) {
+        return isGlobalAdministrator(principal) || transportServiceScope(principal) != null;
+    }
+
+    private boolean mayReadTransportDirectory(UserDetails principal) {
+        return isGlobalAdministrator(principal) || transportServiceScope(principal) != null;
+    }
+
+    private String transportServiceScope(UserDetails principal) {
+        return usuarios.findByCorreoIgnoreCase(principal.getUsername())
+                .map(usuario -> {
+                    String role = normalizeRole(usuario.getRole());
+                    if (Usuario.ROLE_MODERATOR.equals(role)
+                            && isTransportService(usuario.getServicioAsignado())) {
+                        return usuario.getServicioAsignado().trim().toUpperCase(Locale.ROOT);
+                    }
+                    if (Usuario.ROLE_CONDUCTOR.equals(role)) {
+                        String service = globalOperations.transportServiceForUser(usuario.getId());
+                        return isTransportService(service) ? service : null;
+                    }
+                    return null;
+                })
+                .orElse(null);
+    }
+
+    private static boolean isGlobalAdministrator(UserDetails principal) {
         return principal.getAuthorities().stream()
                 .map(GrantedAuthority::getAuthority)
-                .anyMatch(role -> Usuario.ROLE_ADMIN.equals(role)
-                        || Usuario.ROLE_MODERATOR.equals(role)
-                        || Usuario.ROLE_CONDUCTOR.equals(role));
+                .anyMatch(Usuario.ROLE_ADMIN::equals);
+    }
+
+    private static boolean isTransportService(String service) {
+        return service != null && TRANSPORT_SERVICES.contains(service.trim().toUpperCase(Locale.ROOT));
     }
 
     private static String normalizeRole(String role) {
@@ -188,7 +247,7 @@ public class AuthApiController {
         return normalized.startsWith("ROLE_") ? normalized : "ROLE_" + normalized;
     }
 
-    private ResponseEntity<AuthenticatedUserResponse> unauthorized() {
+    private <T> ResponseEntity<T> unauthorized() {
         return ResponseEntity.status(401)
                 .cacheControl(CacheControl.noStore())
                 .build();
@@ -204,6 +263,20 @@ public class AuthApiController {
             java.time.LocalDateTime registeredAt,
             String phone,
             String serviceAssignment) {
+    }
+
+    public record CurrentUserResponse(
+            String id,
+            String email,
+            String name,
+            String role,
+            boolean active,
+            boolean verified,
+            java.time.LocalDateTime registeredAt,
+            String phone,
+            String serviceAssignment,
+            boolean hasPassword,
+            boolean googleLinked) {
     }
 
     public record AdministrativeContact(String id, String email, String role) {

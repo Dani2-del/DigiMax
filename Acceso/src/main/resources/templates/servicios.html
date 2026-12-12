@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#f4f7fb">
   <title>Servicios — Digitrans</title>
   <link rel="stylesheet" th:href="@{/css/usuario.css}">
-  <link rel="stylesheet" th:href="@{/css/servicios.css(v=20261205-1)}">
+  <link rel="stylesheet" th:href="@{/css/servicios.css(v=20261211-1)}">
   <th:block th:replace="~{fragments/loading-indicator :: styles}"></th:block>
 </head>
 <body class="login-page services-page">
@@ -20,6 +20,27 @@
           </span>
           <span class="services-account-badge"><span aria-hidden="true"></span><strong class="services-account-name" th:text="${nombreCuenta}">Nombre de la cuenta</strong></span>
         </div>
+
+        <aside class="mfa-recommendation" th:if="${mostrarAvisoMfa}" aria-labelledby="mfa-recommendation-title">
+          <span class="mfa-recommendation-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none">
+              <path d="M12 3 20 6v6.1c0 4.8-3.3 8.9-8 10.6-4.7-1.7-8-5.8-8-10.6V6l8-3Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+              <path d="M12 8v4.5m0 3h.01" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+            </svg>
+          </span>
+          <div class="mfa-recommendation-copy">
+            <p class="mfa-recommendation-kicker">Protege tu cuenta</p>
+            <h2 id="mfa-recommendation-title">Activa la verificación en dos pasos</h2>
+            <p>Añade una capa de protección con Google Authenticator, Microsoft Authenticator u otra aplicación compatible.</p>
+          </div>
+          <div class="mfa-recommendation-actions">
+            <a class="mfa-recommendation-activate" th:href="${seguridadUrl + '/mfa/setup'}">Configurar ahora <span aria-hidden="true">→</span></a>
+            <form th:action="@{/servicios/omitir-recomendacion-mfa}" method="post">
+              <input type="hidden" th:if="${_csrf}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+              <button type="submit" class="mfa-recommendation-dismiss">Ahora no</button>
+            </form>
+          </div>
+        </aside>
 
         <header class="services-heading">
           <div>
@@ -86,21 +107,6 @@
             <span class="service-card-arrow" aria-hidden="true">↗</span>
           </a>
 
-          <a class="service-choice service-choice-security" th:href="${seguridadUrl}">
-            <span class="service-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none">
-                <path d="M12 3 19 6v5c0 4.7-2.9 8-7 10-4.1-2-7-5.3-7-10V6l7-3Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
-                <path d="m9 12 2 2 4-4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
-              </svg>
-            </span>
-            <span class="service-card-copy">
-              <span class="service-card-kicker">PROTECCIÓN DE CUENTA</span>
-              <strong>Seguridad</strong>
-              <span>Revisa y administra tus sesiones activas</span>
-            </span>
-            <span class="service-card-arrow" aria-hidden="true">↗</span>
-          </a>
-
           <div class="service-choice service-choice-streaming service-choice-upcoming" aria-disabled="true">
             <span class="service-icon" aria-hidden="true">
               <svg viewBox="0 0 24 24" fill="none">
@@ -158,7 +164,7 @@
               </svg>
               Mi perfil
             </a>
-            <a th:href="@{/cuenta/seguridad}">
+            <a th:href="${seguridadUrl}">
               <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
                 <rect x="4" y="8" width="12" height="9" rx="2" stroke="currentColor" stroke-width="1.5"/>
                 <path d="M6.5 8V5.5a3.5 3.5 0 0 1 7 0V8M10 11.5v2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>

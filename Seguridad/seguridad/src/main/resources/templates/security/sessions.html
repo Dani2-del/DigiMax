@@ -3,28 +3,20 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#081522">
-  <title>Seguridad de la cuenta | DigiMAX</title>
+  <meta name="theme-color" content="#0f172a">
+  <title>Seguridad de la cuenta | Digitrans</title>
   <link rel="stylesheet" th:href="@{/css/security.css}">
 </head>
 <body>
-  <header class="topbar">
-    <a class="brand" th:href="${accesoUrl + '/servicios'}" aria-label="Volver a servicios">
-      <span class="brand-mark">D</span><span>Digi<span>MAX</span></span>
-    </a>
-    <a class="back-link" th:href="${accesoUrl + '/servicios'}">Volver a servicios</a>
-    <form class="logout-form" th:action="@{/logout}" method="post">
-      <input type="hidden" th:name="${csrf.parameterName}" th:value="${csrf.token}">
-      <button class="back-link logout-button" type="submit">Cerrar sesión</button>
-    </form>
-  </header>
+  <nav th:replace="~{fragments/security-nav :: securityNav}"></nav>
 
   <main class="page-shell">
     <section class="intro">
       <div class="intro-icon" aria-hidden="true">盾</div>
       <p class="eyebrow">Centro de seguridad</p>
       <h1>Protege tu cuenta</h1>
-      <p class="intro-copy">Hola, <strong th:text="${identity.name()}">usuario</strong>. Aquí puedes revisar dónde has iniciado sesión y cerrar los accesos que no reconozcas.</p>
+      <p class="intro-copy" th:if="${identity != null}">Hola, <strong th:text="${identity.name()}">usuario</strong>. Administra tu contraseña, correo y los dispositivos donde has iniciado sesión.</p>
+      <p class="intro-copy" th:unless="${identity != null}">Administra tus métodos de acceso y revisa las sesiones de Digitrans.</p>
     </section>
 
     <div class="notice success" th:if="${message}" role="status" th:text="${message}"></div>
@@ -33,12 +25,49 @@
       No pudimos consultar las sesiones en este momento. Por favor, inténtalo de nuevo más tarde.
     </div>
 
-    <section class="panel" aria-labelledby="sessions-title">
+    <section class="account-settings" aria-labelledby="account-settings-title">
+      <div class="settings-heading">
+        <div>
+          <p class="eyebrow">Ajustes de cuenta</p>
+          <h2 id="account-settings-title">Protege el acceso a tu cuenta</h2>
+          <p class="muted">Cambia tus credenciales con códigos enviados a tu correo y administra tus sesiones desde este centro.</p>
+        </div>
+      </div>
+      <div class="settings-grid">
+        <a class="setting-card" th:if="${identity != null and identity.hasPassword()}" th:href="@{/account/password}">
+          <span class="setting-icon" aria-hidden="true">&#128274;</span>
+          <span class="setting-copy">
+            <strong>Cambiar contraseña</strong>
+            <span>Confirma tu contraseña actual y un código enviado a tu correo.</span>
+          </span>
+          <span class="setting-arrow" aria-hidden="true">&#8599;</span>
+        </a>
+        <a class="setting-card" th:href="@{/account/email}">
+          <span class="setting-icon setting-icon-email" aria-hidden="true">&#9993;</span>
+          <span class="setting-copy">
+            <strong>Actualizar correo</strong>
+            <span>Cambia el correo principal de tu cuenta mediante verificación.</span>
+          </span>
+          <span class="setting-arrow" aria-hidden="true">&#8599;</span>
+        </a>
+        <a class="setting-card" th:href="@{/mfa}">
+          <span class="setting-icon" aria-hidden="true">&#128272;</span>
+          <span class="setting-copy">
+            <strong>Verificación en dos pasos</strong>
+            <span>Protege el inicio de sesión con una aplicación de autenticación.</span>
+          </span>
+          <span class="setting-arrow" aria-hidden="true">&#8599;</span>
+        </a>
+      </div>
+    </section>
+
+    <section class="panel" id="sessions" aria-labelledby="sessions-title">
       <div class="panel-heading">
         <div>
-          <p class="eyebrow">Tu cuenta · <span th:text="${identity.email()}">correo</span></p>
+          <p class="eyebrow" th:if="${identity != null}">Tu cuenta · <span th:text="${identity.email()}">correo</span></p>
+          <p class="eyebrow" th:unless="${identity != null}">Tu cuenta</p>
           <h2 id="sessions-title">Sesiones activas</h2>
-          <p class="muted">Cada sesión corresponde a un acceso de DigiMAX en un navegador o dispositivo.</p>
+          <p class="muted">Cada sesión corresponde a un acceso de Digitrans en un navegador o dispositivo.</p>
         </div>
         <span class="count-pill" th:text="${#lists.size(sessions)} + ' activas'">0 activas</span>
       </div>
@@ -50,17 +79,17 @@
       </div>
 
       <div class="session-list" th:if="${!#lists.isEmpty(sessions)}">
-        <article class="session-item" th:each="session : ${sessions}">
+        <article class="session-item" th:each="sessionItem : ${sessions}">
           <div class="device-icon" aria-hidden="true">▣</div>
           <div class="session-info">
             <div class="session-title-row">
-              <h3 th:text="${session.deviceLabel()}">Navegador y dispositivo</h3>
-              <span class="current-badge" th:if="${session.current()}">Este dispositivo</span>
+              <h3 th:text="${sessionItem.deviceLabel()}">Navegador y dispositivo</h3>
+              <span class="current-badge" th:if="${sessionItem.current()}">Este dispositivo</span>
             </div>
-            <p>Inicio: <time th:datetime="${session.createdAt()}" th:text="${#temporals.format(session.createdAt(), 'dd/MM/yyyy HH:mm')}">fecha</time></p>
-            <p>Última actividad: <time th:datetime="${session.lastActivityAt()}" th:text="${#temporals.format(session.lastActivityAt(), 'dd/MM/yyyy HH:mm')}">fecha</time></p>
+            <p>Inicio: <time th:datetime="${sessionItem.createdAt()}" th:text="${#temporals.format(sessionItem.createdAt(), 'dd/MM/yyyy HH:mm')}">fecha</time></p>
+            <p>Última actividad: <time th:datetime="${sessionItem.lastActivityAt()}" th:text="${#temporals.format(sessionItem.lastActivityAt(), 'dd/MM/yyyy HH:mm')}">fecha</time></p>
           </div>
-          <form th:if="${!session.current()}" th:action="@{/sessions/{id}/close(id=${session.id()})}" method="post">
+          <form th:if="${!sessionItem.current()}" th:action="@{/sessions/{id}/close(id=${sessionItem.id()})}" method="post">
             <input type="hidden" th:name="${csrf.parameterName}" th:value="${csrf.token}">
             <button class="button button-secondary" type="submit">Cerrar sesión</button>
           </form>
@@ -76,6 +105,59 @@
           <input type="hidden" th:name="${csrf.parameterName}" th:value="${csrf.token}">
           <button class="button button-danger" type="submit">Cerrar todas las sesiones</button>
         </form>
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="review-title">
+      <div class="panel-heading">
+        <div>
+          <p class="eyebrow">Revisión de cuenta</p>
+          <h2 id="review-title">Estado de protección</h2>
+          <p class="muted">Resumen de las protecciones disponibles para esta cuenta.</p>
+        </div>
+      </div>
+      <div class="settings-grid">
+        <article class="setting-card" th:if="${identity != null}">
+          <span class="setting-icon" aria-hidden="true">&#10003;</span>
+          <span class="setting-copy"><strong>Correo</strong><span th:text="${identity.verified() ? 'Correo verificado' : 'Correo pendiente de verificación'}">Estado</span></span>
+        </article>
+        <article class="setting-card" th:if="${identity != null}">
+          <span class="setting-icon" aria-hidden="true">&#128274;</span>
+          <span class="setting-copy"><strong>Segundo factor</strong>
+            <span th:if="${mfaUnavailable}">No disponible</span>
+            <span th:if="${!mfaUnavailable and mfa.enabled()}">Activado</span>
+            <span th:if="${!mfaUnavailable and !mfa.enabled()}">No activado</span>
+          </span>
+        </article>
+        <article class="setting-card" th:if="${identity != null}">
+          <span class="setting-icon setting-icon-email" aria-hidden="true">&#128273;</span>
+          <span class="setting-copy"><strong>Métodos para iniciar sesión</strong>
+            <span th:text="${(identity.hasPassword() ? 'Contraseña' : '') + (identity.hasPassword() and identity.googleLinked() ? ' · ' : '') + (identity.googleLinked() ? 'Google' : '')}">Métodos vinculados</span>
+          </span>
+        </article>
+      </div>
+    </section>
+
+    <section class="panel" id="activity" aria-labelledby="activity-title">
+      <div class="panel-heading">
+        <div>
+          <p class="eyebrow">Actividad de la cuenta</p>
+          <h2 id="activity-title">Historial de seguridad</h2>
+          <p class="muted">Inicios de sesión y cambios importantes recientes.</p>
+        </div>
+      </div>
+      <div class="notice error" th:if="${activityUnavailable}" role="alert">No pudimos consultar el historial en este momento.</div>
+      <div class="empty-state" th:if="${#lists.isEmpty(activityEvents) and !activityUnavailable}">
+        <h3>Aún no hay actividad registrada</h3>
+      </div>
+      <div class="session-list" th:if="${!#lists.isEmpty(activityEvents)}">
+        <article class="session-item" th:each="event : ${activityEvents}">
+          <div class="device-icon" aria-hidden="true">&#8226;</div>
+          <div class="session-info">
+            <h3 th:text="${event.description()}">Actividad de la cuenta</h3>
+            <p><time th:datetime="${event.occurredAt()}" th:text="${#temporals.format(event.occurredAt(), 'dd/MM/yyyy HH:mm')}">fecha</time></p>
+          </div>
+        </article>
       </div>
     </section>
 

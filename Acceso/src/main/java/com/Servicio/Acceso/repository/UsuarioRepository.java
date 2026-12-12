@@ -44,6 +44,11 @@ public interface UsuarioRepository extends MongoRepository<Usuario, String> {
                     + "'role': 1, 'servicio_asignado': 1, 'activo': 1, 'verificado': 1 }")
     List<Usuario> findTransportIdentities(List<String> roles, Pageable pageable);
 
+    @Query(value = "{ '_id': { '$in': ?0 }, 'role': { '$in': ?1 } }",
+            fields = "{ '_id': 1, 'correo': 1, 'nombre': 1, 'telefono': 1, 'fecha_registro': 1, "
+                    + "'role': 1, 'servicio_asignado': 1, 'activo': 1, 'verificado': 1 }")
+    List<Usuario> findTransportIdentitiesByIds(List<String> userIds, List<String> roles, Pageable pageable);
+
     long countByActivoTrue();
 
     long countByVerificadoFalse();

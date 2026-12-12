@@ -1,0 +1,17 @@
+<nav xmlns:th="http://www.thymeleaf.org" th:fragment="securityNav" class="security-nav" aria-label="Navegación de Seguridad">
+  <a class="security-nav-brand" th:href="@{/}" aria-label="Digitrans, centro de seguridad">
+    <span class="security-nav-mark" aria-hidden="true">D</span>
+    <strong>Digitrans</strong>
+  </a>
+  <div class="security-nav-links">
+    <a th:href="@{/}">Centro de seguridad</a>
+    <a th:if="${identity != null and identity.hasPassword()}" th:href="@{/account/password}">Contraseña</a>
+    <a th:href="@{/account/email}">Correo</a>
+    <a th:href="@{/#sessions}">Sesiones</a>
+    <a th:href="${accesoUrl + '/servicios'}">Servicios</a>
+    <form class="security-logout" th:action="@{/logout}" method="post">
+      <input type="hidden" th:name="${csrf.parameterName}" th:value="${csrf.token}">
+      <button type="submit">Cerrar sesión</button>
+    </form>
+  </div>
+</nav>

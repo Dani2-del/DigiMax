@@ -1,6 +1,8 @@
 package com.Servicio.Acceso.service;
 
 import java.security.SecureRandom;
+import java.security.MessageDigest;
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
 import java.util.Locale;
 import java.util.Optional;
@@ -18,6 +20,8 @@ public class AccountService {
     private static final SecureRandom RANDOM = new SecureRandom();
     private static final int VERIFICATION_MINUTES = 10;
     private static final int RECOVERY_MINUTES = 15;
+    private static final int MAX_RECOVERY_ATTEMPTS = 5;
+    private static final int RECOVERY_RESEND_SECONDS = 60;
 
     private final UsuarioRepository usuarios;
     private final PasswordEncoder passwordEncoder;
@@ -95,18 +99,41 @@ public class AccountService {
 
     public void requestPasswordRecovery(String email) {
         usuarios.findByCorreoIgnoreCase(normalizeEmail(email)).ifPresent(usuario -> {
+            LocalDateTime now = LocalDateTime.now();
+            LocalDateTime lastRequest = usuario.getRecoveryRequestedAt();
+            if (lastRequest != null && lastRequest.plusSeconds(RECOVERY_RESEND_SECONDS).isAfter(now)) {
+                return;
+            }
             String code = generateCode();
-            usuario.setResetToken(code);
-            usuario.setTokenExpiry(LocalDateTime.now().plusMinutes(RECOVERY_MINUTES));
+            usuario.setResetToken(passwordEncoder.encode(code));
+            usuario.setTokenExpiry(now.plusMinutes(RECOVERY_MINUTES));
+            usuario.setRecoveryAttempts(0);
+            usuario.setRecoveryRequestedAt(now);
             usuarios.save(usuario);
             emailService.enviarCodigoRecuperacion(usuario.getCorreo(), usuario.getNombre(), code);
         });
     }
 
     public boolean verifyRecoveryCode(String email, String code) {
-        return usuarios.findByCorreoIgnoreCase(normalizeEmail(email))
-                .filter(usuario -> isCodeValid(code, usuario.getResetToken(), usuario.getTokenExpiry()))
-                .isPresent();
+        Optional<Usuario> match = usuarios.findByCorreoIgnoreCase(normalizeEmail(email));
+        if (match.isEmpty()) {
+            return false;
+        }
+        Usuario usuario = match.get();
+        if (usuario.getRecoveryAttempts() >= MAX_RECOVERY_ATTEMPTS) {
+            return false;
+        }
+        if (!isRecoveryCodeValid(code, usuario.getResetToken(), usuario.getTokenExpiry())) {
+            int attempts = usuario.getRecoveryAttempts() + 1;
+            usuario.setRecoveryAttempts(attempts);
+            if (attempts >= MAX_RECOVERY_ATTEMPTS) {
+                usuario.setResetToken(null);
+                usuario.setTokenExpiry(null);
+            }
+            usuarios.save(usuario);
+            return false;
+        }
+        return true;
     }
 
     public boolean resetPassword(String email, String code, String newPassword) {
@@ -114,7 +141,8 @@ public class AccountService {
             return false;
         }
         Optional<Usuario> optionalUsuario = usuarios.findByCorreoIgnoreCase(normalizeEmail(email))
-                .filter(usuario -> isCodeValid(code, usuario.getResetToken(), usuario.getTokenExpiry()));
+                .filter(usuario -> usuario.getRecoveryAttempts() < MAX_RECOVERY_ATTEMPTS
+                        && isRecoveryCodeValid(code, usuario.getResetToken(), usuario.getTokenExpiry()));
         if (optionalUsuario.isEmpty()) {
             return false;
         }
@@ -123,54 +151,54 @@ public class AccountService {
         usuario.setPasswordHash(passwordEncoder.encode(newPassword));
         usuario.setResetToken(null);
         usuario.setTokenExpiry(null);
-        usuario.setPendingPasswordHash(null);
+        usuario.setRecoveryAttempts(0);
         usuarios.save(usuario);
         return true;
     }
 
-    public ChangePasswordResult requestPasswordChange(String email, String currentPassword, String newPassword) {
+    public PasswordChangeValidation validatePasswordChange(
+            String email, String currentPassword, String newPassword) {
         Optional<Usuario> optionalUsuario = usuarios.findByCorreoIgnoreCase(normalizeEmail(email));
         if (optionalUsuario.isEmpty() || optionalUsuario.get().getPasswordHash() == null
                 || !passwordEncoder.matches(currentPassword, optionalUsuario.get().getPasswordHash())) {
-            return ChangePasswordResult.INVALID_CURRENT_PASSWORD;
+            return PasswordChangeValidation.INVALID_CURRENT_PASSWORD;
         }
         if (!isValidPassword(newPassword) || passwordEncoder.matches(newPassword,
                 optionalUsuario.get().getPasswordHash())) {
-            return ChangePasswordResult.INVALID_NEW_PASSWORD;
+            return PasswordChangeValidation.INVALID_NEW_PASSWORD;
         }
-
-        Usuario usuario = optionalUsuario.get();
-        String code = generateCode();
-        usuario.setCodigoVerificacion(code);
-        usuario.setCodigoVerificacionExpira(LocalDateTime.now().plusMinutes(VERIFICATION_MINUTES));
-        usuario.setPendingPasswordHash(passwordEncoder.encode(newPassword));
-        usuarios.save(usuario);
-        emailService.enviarCodigoCambioPassword(usuario.getCorreo(), usuario.getNombre(), code);
-        return ChangePasswordResult.CODE_SENT;
+        return PasswordChangeValidation.READY;
     }
 
-    public boolean confirmPasswordChange(String email, String code) {
-        Optional<Usuario> optionalUsuario = usuarios.findByCorreoIgnoreCase(normalizeEmail(email))
-                .filter(usuario -> usuario.isVerificado()
-                        && usuario.getPendingPasswordHash() != null
-                        && isCodeValid(code, usuario.getCodigoVerificacion(),
-                                usuario.getCodigoVerificacionExpira()));
+    public boolean changePasswordHash(String email, String passwordHash) {
+        if (!StringUtils.hasText(passwordHash) || passwordHash.length() != 60
+                || !passwordHash.startsWith("$2")) {
+            return false;
+        }
+        Optional<Usuario> optionalUsuario = usuarios.findByCorreoIgnoreCase(normalizeEmail(email));
         if (optionalUsuario.isEmpty()) {
             return false;
         }
-
         Usuario usuario = optionalUsuario.get();
-        usuario.setPasswordHash(usuario.getPendingPasswordHash());
-        usuario.setPendingPasswordHash(null);
-        usuario.setCodigoVerificacion(null);
-        usuario.setCodigoVerificacionExpira(null);
+        usuario.setPasswordHash(passwordHash);
         usuarios.save(usuario);
         return true;
     }
 
-    public ProfileUpdateResult validateProfileUpdate(String email, String name, String newEmail) {
+    public ProfileUpdateResult validateNameUpdate(String email, String name) {
+        if (!StringUtils.hasText(name)) {
+            return ProfileUpdateResult.INVALID_INPUT;
+        }
+        Optional<Usuario> optionalUsuario = usuarios.findByCorreoIgnoreCase(normalizeEmail(email));
+        if (optionalUsuario.isEmpty()) {
+            return ProfileUpdateResult.ACCOUNT_NOT_FOUND;
+        }
+        return ProfileUpdateResult.READY;
+    }
+
+    public ProfileUpdateResult validateEmailChange(String email, String newEmail) {
         String normalizedEmail = normalizeEmail(newEmail);
-        if (!StringUtils.hasText(name) || !isValidEmail(normalizedEmail)) {
+        if (!isValidEmail(normalizedEmail)) {
             return ProfileUpdateResult.INVALID_INPUT;
         }
         Optional<Usuario> optionalUsuario = usuarios.findByCorreoIgnoreCase(normalizeEmail(email));
@@ -185,15 +213,23 @@ public class AccountService {
         return ProfileUpdateResult.READY;
     }
 
-    public boolean updateProfile(String currentEmail, String name, String newEmail) {
-        if (validateProfileUpdate(currentEmail, name, newEmail) != ProfileUpdateResult.READY) {
+    public boolean updateName(String currentEmail, String name) {
+        if (validateNameUpdate(currentEmail, name) != ProfileUpdateResult.READY) {
             return false;
         }
         Usuario usuario = usuarios.findByCorreoIgnoreCase(normalizeEmail(currentEmail)).orElseThrow();
         usuario.setNombre(name.trim());
-        usuario.setCorreo(normalizeEmail(newEmail));
         usuarios.save(usuario);
         return true;
+    }
+
+    public Optional<Usuario> changeEmail(String currentEmail, String newEmail) {
+        if (validateEmailChange(currentEmail, newEmail) != ProfileUpdateResult.READY) {
+            return Optional.empty();
+        }
+        Usuario usuario = usuarios.findByCorreoIgnoreCase(normalizeEmail(currentEmail)).orElseThrow();
+        usuario.setCorreo(normalizeEmail(newEmail));
+        return Optional.of(usuarios.save(usuario));
     }
 
     private void issueVerificationCode(Usuario usuario) {
@@ -212,6 +248,18 @@ public class AccountService {
                 && storedCode.equals(providedCode)
                 && expiry != null
                 && expiry.isAfter(LocalDateTime.now());
+    }
+
+    private boolean isRecoveryCodeValid(String providedCode, String storedCode, LocalDateTime expiry) {
+        if (!StringUtils.hasText(providedCode) || !StringUtils.hasText(storedCode)
+                || expiry == null || !expiry.isAfter(LocalDateTime.now())) {
+            return false;
+        }
+        if (storedCode.startsWith("$2")) {
+            return passwordEncoder.matches(providedCode, storedCode);
+        }
+        return MessageDigest.isEqual(
+                providedCode.getBytes(StandardCharsets.UTF_8), storedCode.getBytes(StandardCharsets.UTF_8));
     }
 
     private boolean isValidPassword(String password) {
@@ -244,8 +292,8 @@ public class AccountService {
         ACCOUNT_NOT_PENDING
     }
 
-    public enum ChangePasswordResult {
-        CODE_SENT,
+    public enum PasswordChangeValidation {
+        READY,
         INVALID_CURRENT_PASSWORD,
         INVALID_NEW_PASSWORD
     }

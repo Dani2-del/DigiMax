@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Verificación en dos pasos | Digitrans</title><link rel="stylesheet" th:href="@{/css/security.css}"></head>
+<body>
+  <nav th:replace="~{fragments/security-nav :: securityNav}"></nav>
+  <main class="page-shell account-form-shell">
+    <div class="notice success" th:if="${message}" role="status" th:text="${message}"></div>
+    <div class="notice error" th:if="${error}" role="alert" th:text="${error}"></div>
+    <section class="account-form-panel">
+      <p class="eyebrow">Protección de cuenta</p><h1>Verificación en dos pasos</h1>
+      <p class="muted">Usa una aplicación compatible con códigos TOTP, como Google Authenticator, Microsoft Authenticator o 1Password.</p>
+      <div th:if="${mfa.enabled()}">
+        <p class="notice success">La verificación en dos pasos está activada.</p>
+        <p class="muted">Códigos de recuperación disponibles: <strong th:text="${mfa.recoveryCodesRemaining()}">0</strong></p>
+        <form class="account-form" th:action="@{/mfa/disable}" method="post">
+          <input type="hidden" th:name="${csrf.parameterName}" th:value="${csrf.token}">
+          <label for="disableCode">Código de la aplicación o código de recuperación</label>
+          <input id="disableCode" name="code" autocomplete="one-time-code" maxlength="32" required>
+          <button class="button button-danger account-submit" type="submit">Desactivar segundo factor</button>
+        </form>
+      </div>
+      <div th:unless="${mfa.enabled()}">
+        <p class="muted">Actualmente está desactivada.</p>
+        <a class="button button-primary" th:href="@{/mfa/setup}">Configurar segundo factor</a>
+      </div>
+      <div th:if="${recoveryCodes}">
+        <h2>Guarda tus códigos de recuperación</h2>
+        <p class="muted">Cada código sirve una sola vez. Guárdalos ahora; no volverán a mostrarse.</p>
+        <ul><li th:each="recoveryCode : ${recoveryCodes}" th:text="${recoveryCode}">CODE</li></ul>
+      </div>
+      <a class="form-back-link" th:href="@{/}">Volver al centro de seguridad</a>
+    </section>
+  </main>
+</body>
+</html>

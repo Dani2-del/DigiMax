@@ -87,11 +87,26 @@
     .state.NO_RESPONDE, .state.BLOQUEADO { background: #d8d8d8; color: #222; }
     .restart-button { min-width: 112px; padding: 8px 12px; font-size: 13px; }
     .action-buttons { display: flex; gap: 8px; }
+    .logs-button { border-color: #c9c9c9; background: #f4f4f4; color: #111; white-space: nowrap; }
+    .logs-button:hover { background: #e5e5e5; }
     .stop-button { min-width: 88px; padding: 8px 12px; font-size: 13px; color: #111; border-color: #c9c9c9; background: #f4f4f4; }
     .stop-button:hover { background: #e2e2e2; }
     .action-buttons button:disabled { cursor: not-allowed; opacity: .55; transform: none; }
     .restart-button:disabled { cursor: wait; opacity: .65; transform: none; }
     .empty { padding: 28px; text-align: center; color: var(--muted); }
+    .logs-dialog { width: min(1000px, calc(100% - 28px)); max-width: none; max-height: min(82vh, 820px); padding: 0; overflow: hidden; border: 1px solid #555; border-radius: 18px; color: #f4f4f4; background: #111; box-shadow: 0 24px 80px #0009; }
+    .logs-dialog::backdrop { background: #000b; backdrop-filter: blur(3px); }
+    .logs-heading { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 18px 22px; border-bottom: 1px solid #3b3b3b; }
+    .logs-heading h2 { overflow-wrap: anywhere; }
+    .logs-heading p { margin: 5px 0 0; color: #aaa; font-size: 13px; }
+    .logs-status { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 8px; color: #aaa; font-size: 12px; }
+    .logs-status::before { width: 8px; height: 8px; border-radius: 50%; background: #aaa; content: ''; }
+    .logs-status.live { color: #c5f3d2; }
+    .logs-status.live::before { background: #39c86a; box-shadow: 0 0 10px #39c86a99; }
+    .logs-status.error { color: #ffb6b6; }
+    .logs-status.error::before { background: #e15555; }
+    .logs-output { min-height: 220px; max-height: 62vh; margin: 0; overflow: auto; padding: 18px 22px; color: #d7e3d7; background: #090b09; font: 12px/1.6 Consolas, "Cascadia Code", ui-monospace, monospace; white-space: pre-wrap; overflow-wrap: anywhere; tab-size: 4; }
+    .logs-actions { display: flex; justify-content: flex-end; gap: 9px; padding: 13px 18px; border-top: 1px solid #3b3b3b; }
     .footer { padding-top: 20px; color: #aaa; font-size: 12px; text-align: center; letter-spacing: .08em; text-transform: uppercase; }
     @keyframes slide-down { from { opacity: 0; transform: translateY(-14px); } to { opacity: 1; transform: translateY(0); } }
     @keyframes content-enter { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: translateY(0); } }
@@ -104,6 +119,8 @@
       .section-head { align-items: flex-start; flex-direction: column; }
       th, td { padding-left: 10px; padding-right: 10px; }
       .brand-note { margin-left: auto; padding-left: 12px; font-size: 12px; }
+      .logs-heading { align-items: flex-start; flex-direction: column; }
+      .logs-output { max-height: 58vh; padding: 14px; font-size: 11px; }
     }
   </style>
 </head>
@@ -157,6 +174,15 @@
     <footer class="footer">Digitrans · Orquestador local · Puerto 8087</footer>
   </main>
 
+  <dialog id="logs-dialog" class="logs-dialog" aria-labelledby="logs-title">
+    <div class="logs-heading">
+      <div><h2 id="logs-title">Logs del módulo</h2><p>Las líneas nuevas aparecen automáticamente mientras esta ventana está abierta.</p></div>
+      <span id="logs-status" class="logs-status">Conectando</span>
+    </div>
+    <pre id="logs-output" class="logs-output" aria-live="polite">Conectando con el archivo de logs…</pre>
+    <div class="logs-actions"><button id="copy-logs" type="button">Copiar visibles</button><button id="close-logs" type="button">Cerrar</button></div>
+  </dialog>
+
   <script>
     const body = document.getElementById('modules-body');
     const pill = document.getElementById('overall-pill');
@@ -189,6 +215,7 @@
           <td>${Number(module.reinicios)}</td>
           <td>${formatDuration(module.segundosActivo)}</td>
           <td><div class="action-buttons">
+            <button class="logs-button" type="button" data-logs-module="${escapeHtml(module.nombre)}">Ver logs</button>
             <button class="restart-button" type="button" data-action="${module.estado === 'DETENIDO' ? 'iniciar' : 'reiniciar'}" data-module="${escapeHtml(module.nombre)}">${module.estado === 'DETENIDO' ? 'Iniciar' : 'Reiniciar'}</button>
             <button class="stop-button" type="button" data-action="detener" data-module="${escapeHtml(module.nombre)}" ${module.estado === 'DETENIDO' ? 'disabled' : ''}>Parar</button>
           </div></td>
@@ -203,7 +230,108 @@
         document.getElementById('updated-at').textContent = 'Error de conexión';
       }
     }
+    const logsDialog = document.getElementById('logs-dialog');
+    const logsOutput = document.getElementById('logs-output');
+    const logsStatus = document.getElementById('logs-status');
+    let activeLogsModule = null;
+    let logOffset = 0;
+    let logPollTimer = null;
+    let logRequestController = null;
+    let logGeneration = 0;
+    let renderedLogText = '';
+    const maxRenderedLogChars = 600000;
+
+    function setLogsStatus(message, state = '') {
+      logsStatus.textContent = message;
+      logsStatus.className = `logs-status${state ? ` ${state}` : ''}`;
+    }
+
+    function renderLogChunk(chunk) {
+      if (chunk.reset) renderedLogText = chunk.content || '';
+      else renderedLogText += chunk.content || '';
+      if (renderedLogText.length > maxRenderedLogChars) {
+        const overflow = renderedLogText.length - maxRenderedLogChars;
+        const nextLine = renderedLogText.indexOf('\n', overflow);
+        renderedLogText = renderedLogText.slice(nextLine >= 0 ? nextLine + 1 : overflow);
+      }
+      logsOutput.textContent = renderedLogText || (chunk.available
+        ? 'El archivo existe, pero todavía no contiene líneas completas.'
+        : 'Aún no hay archivo de logs. Esperando a que el módulo escriba…');
+      logsOutput.scrollTop = logsOutput.scrollHeight;
+      setLogsStatus(chunk.available ? 'En vivo' : 'Esperando actividad', chunk.available ? 'live' : '');
+    }
+
+    function openModuleLogs(moduleName) {
+      stopLogPolling();
+      activeLogsModule = moduleName;
+      logOffset = 0;
+      renderedLogText = '';
+      logsOutput.textContent = 'Conectando con el archivo de logs…';
+      document.getElementById('logs-title').textContent = `Logs · ${moduleName}`;
+      setLogsStatus('Conectando');
+      if (!logsDialog.open) logsDialog.showModal();
+      pollModuleLogs(logGeneration);
+    }
+
+    function stopLogPolling() {
+      logGeneration++;
+      activeLogsModule = null;
+      if (logPollTimer) window.clearTimeout(logPollTimer);
+      logPollTimer = null;
+      if (logRequestController) logRequestController.abort();
+      logRequestController = null;
+    }
+
+    async function pollModuleLogs(generation) {
+      if (!logsDialog.open || generation !== logGeneration || !activeLogsModule) return;
+      const moduleName = activeLogsModule;
+      const controller = new AbortController();
+      logRequestController = controller;
+      let nextDelay = 1000;
+      try {
+        const query = new URLSearchParams({ offset: String(logOffset) });
+        const response = await fetch(`/api/ui/modulos/${encodeURIComponent(moduleName)}/logs?${query}`, {
+          cache: 'no-store',
+          credentials: 'same-origin',
+          signal: controller.signal
+        });
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const chunk = await response.json();
+        if (generation !== logGeneration) return;
+        logOffset = Number(chunk.offset) || 0;
+        renderLogChunk(chunk);
+      } catch (error) {
+        if (error.name !== 'AbortError' && generation === logGeneration) {
+          const reason = error.message || 'Error de conexión';
+          logsOutput.textContent = `No se pudieron consultar los logs (${reason}). Se volverá a intentar.`;
+          setLogsStatus(reason, 'error');
+          nextDelay = 2500;
+        }
+      } finally {
+        if (generation === logGeneration) {
+          logRequestController = null;
+          logPollTimer = window.setTimeout(() => pollModuleLogs(generation), nextDelay);
+        }
+      }
+    }
+
+    logsDialog.addEventListener('close', stopLogPolling);
+    document.getElementById('close-logs').addEventListener('click', () => logsDialog.close());
+    document.getElementById('copy-logs').addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(renderedLogText);
+        setLogsStatus('Logs copiados', 'live');
+      } catch (error) {
+        setLogsStatus('No se pudieron copiar los logs', 'error');
+      }
+    });
+
     body.addEventListener('click', async event => {
+      const logsButton = event.target.closest('[data-logs-module]');
+      if (logsButton) {
+        openModuleLogs(logsButton.dataset.logsModule);
+        return;
+      }
       const button = event.target.closest('[data-action][data-module]');
       if (!button) return;
       const action = button.dataset.action;

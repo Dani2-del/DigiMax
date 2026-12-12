@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Verificación en dos pasos | Digitrans</title>
+  <link rel="icon" type="image/svg+xml" th:href="@{/images/digitrans-mark.svg}">
+  <link rel="stylesheet" th:href="@{/css/mfa-challenge.css}">
+</head>
+<body class="mfa-page">
+  <main class="mfa-layout">
+    <a class="mfa-brand" th:href="@{/}" aria-label="Digitrans, ir al inicio">
+      <img th:src="@{/images/digitrans-mark.svg}" alt="" width="42" height="42">
+      <span>Digitrans</span>
+    </a>
+
+    <section class="mfa-card" aria-labelledby="mfa-title">
+      <div class="mfa-emblem" aria-hidden="true">
+        <svg viewBox="0 0 48 48" fill="none">
+          <path d="M24 5.5 39 11v11.4c0 9.1-6.2 16.8-15 20.1-8.8-3.3-15-11-15-20.1V11l15-5.5Z" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/>
+          <path d="m17.5 23.5 4.2 4.2 9-9" stroke="currentColor" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+
+      <p class="mfa-eyebrow">Protección adicional</p>
+      <h1 id="mfa-title">Verifica tu identidad</h1>
+      <p class="mfa-description">Tu cuenta tiene activada la verificación en dos pasos. Ingresa el código de tu aplicación de autenticación o uno de tus códigos de recuperación.</p>
+
+      <div class="mfa-error" th:if="${error}" th:text="${error}" role="alert" aria-live="assertive"></div>
+
+      <form class="mfa-form" th:action="@{/mfa/verify}" method="post">
+        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+        <label for="code">Código de verificación</label>
+        <input id="code" name="code" type="text" autocomplete="one-time-code" inputmode="numeric" maxlength="32" placeholder="000000" aria-describedby="mfa-hint" autofocus required>
+        <p class="mfa-hint" id="mfa-hint">Los códigos de la aplicación tienen 6 dígitos. También puedes usar un código de recuperación.</p>
+        <button type="submit">Continuar <span aria-hidden="true">→</span></button>
+      </form>
+
+      <p class="mfa-footnote"><span aria-hidden="true">🔒</span> Este paso ayuda a mantener tu cuenta protegida.</p>
+    </section>
+
+    <footer class="mfa-footer">DIGITRANS <span aria-hidden="true">·</span> Un acceso para todos tus servicios</footer>
+  </main>
+</body>
+</html>

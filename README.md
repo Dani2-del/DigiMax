@@ -26,7 +26,7 @@ Desarrollado en la **Fundación Universitaria Tecnológico Comfenalco** por:
 | `Seguridad` | 8088 | Centro de cuenta para consultar y revocar sesiones asociadas a la identidad central de Acceso. |
 | `Orquestador` | 8087 | Panel local para supervisar, detener y reiniciar los demás módulos; escribe logs en `Orquestador/logs/`. |
 
-Acceso centraliza la identidad. Los demás módulos validan la sesión mediante el token JWT; Seguridad consulta y revoca sesiones de la cuenta a través de Acceso. Billetera comparte el saldo con Transporte. Billetera y RecargasMovil se comunican con Pagos por HTTP y guardan el ID y estado del pago en sus movimientos. Las cargas y recargas son **simuladas**: no se conectan a medios de pago ni a operadores móviles reales; el saldo de Billetera solo aumenta cuando Pagos informa `APROBADO`, mientras RecargasMovil no descuenta saldo de Billetera.
+Acceso centraliza la identidad y conserva las credenciales. Seguridad coordina los cambios verificados de contraseña y correo, envía los códigos mediante Correo y aplica los cambios en Acceso a través de una API interna protegida. Los demás módulos validan la sesión mediante el token JWT; Seguridad también consulta y revoca las sesiones de la cuenta. Billetera comparte el saldo con Transporte. Billetera y RecargasMovil se comunican con Pagos por HTTP y guardan el ID y estado del pago en sus movimientos. Las cargas y recargas son **simuladas**: no se conectan a medios de pago ni a operadores móviles reales; el saldo de Billetera solo aumenta cuando Pagos informa `APROBADO`, mientras RecargasMovil no descuenta saldo de Billetera.
 
 ## Requisitos
 
@@ -36,7 +36,7 @@ Acceso centraliza la identidad. Los demás módulos validan la sesión mediante 
 - Credenciales OAuth de Google (Google OAuth está habilitado en Acceso)
 - Credenciales SMTP y una clave compartida para enviar correos
 
-Los módulos incluyen sus wrappers Gradle o Maven; no es necesario instalar Gradle o Maven globalmente para los comandos de esta guía.
+Cada módulo Java incluye Gradle Wrapper 8.14.8; no es necesario instalar Gradle globalmente.
 
 Los módulos Java están configurados con Java 17 como versión objetivo. Orquestador está configurado para iniciar los módulos de DigiMAX en Windows.
 
@@ -47,7 +47,8 @@ Configura estas variables de entorno para tu usuario o para las terminales donde
 | Variable | Uso |
 | --- | --- |
 | `APP_JWT_SECRET` | Clave de firma JWT de Acceso; los demás módulos validan la identidad con Acceso. Debe tener al menos 32 bytes. |
-| `MAIL_SERVICE_API_KEY` | Clave compartida entre Correo, Acceso, Transporte y Billetera para proteger la API interna de correo. |
+| `MAIL_SERVICE_API_KEY` | Clave compartida entre Correo, Acceso, Transporte, Billetera y Seguridad para proteger la API interna de correo. |
+| `ACCOUNT_SECURITY_API_KEY` | Clave privada compartida solo entre Acceso y Seguridad para autorizar cambios de credenciales. Los lanzadores locales la generan si falta. |
 | `GOOGLE_CLIENT_ID` | ID OAuth del cliente de Google usado por Acceso. |
 | `GOOGLE_CLIENT_SECRET` | Secreto OAuth del cliente de Google usado por Acceso. |
 | `SMTP_USERNAME` | Cuenta remitente SMTP configurada en Correo. |
@@ -62,7 +63,7 @@ En Google Cloud Console, registra este URI de redirección para el cliente OAuth
 http://localhost:8080/login/oauth2/code/google
 ```
 
-`APP_JWT_SECRET` es necesaria para iniciar Acceso. Como Google OAuth está habilitado por defecto, también debes configurar `GOOGLE_CLIENT_ID` y `GOOGLE_CLIENT_SECRET`. `MAIL_SERVICE_API_KEY` debe configurarse con el mismo valor en Correo, Acceso, Transporte y Billetera. El script para iniciar todo el proyecto comprueba las variables JWT y de correo; configura también las credenciales de Google antes de usarlo. Las credenciales SMTP son necesarias para entregar correos; sin ellas, la integración de correo no podrá enviar mensajes. Billetera requiere que Correo esté disponible para enviar los códigos de activación, congelación, descongelación y desactivación de tarjetas.
+`APP_JWT_SECRET` es necesaria para iniciar Acceso. Como Google OAuth está habilitado por defecto, también debes configurar `GOOGLE_CLIENT_ID` y `GOOGLE_CLIENT_SECRET`. `MAIL_SERVICE_API_KEY` debe configurarse con el mismo valor en Correo, Acceso, Transporte, Billetera y Seguridad. `ACCOUNT_SECURITY_API_KEY` debe compartirse únicamente entre Acceso y Seguridad; los lanzadores locales la generan y la guardan en las variables de usuario. En Docker, define ambas claves en `.env`. Las credenciales SMTP son necesarias para entregar correos; sin ellas, la integración de correo no podrá enviar mensajes. Billetera requiere que Correo esté disponible para enviar los códigos de activación, congelación, descongelación y desactivación de tarjetas.
 
 Para desarrollo local, `APP_COOKIE_SECURE` usa `false`. En un entorno HTTPS de producción debe configurarse como `true`. No reutilices claves locales en producción.
 
@@ -95,7 +96,7 @@ La consola global de Acceso consulta las bases de Transporte, Billetera y Recarg
 
 ## Orquestador local
 
-Orquestador usa el puerto `8087` y administra los ocho módulos de aplicación. Al abrirlo solo inicia el panel; los otros servicios permanecen detenidos hasta que pulses **Iniciar todos**. El panel permite iniciar todos los servicios en orden, finalizar los servicios sin apagar Orquestador y controlar módulos uno por uno con **Reiniciar** y **Parar**. Después de iniciarlos, Orquestador consulta su estado y reinicia automáticamente los que fallen. Los registros se guardan por módulo en `Orquestador/logs/`.
+Orquestador usa el puerto `8087` y administra los ocho módulos de aplicación. Al abrirlo solo inicia el panel; los otros servicios permanecen detenidos hasta que pulses **Iniciar todos**. El panel permite iniciar todos los servicios en orden, finalizar los servicios sin apagar Orquestador y controlar módulos uno por uno con **Reiniciar** y **Parar**. También permite abrir los logs recientes de cada módulo y seguir las líneas nuevas en tiempo real. Después de iniciarlos, Orquestador consulta su estado y reinicia automáticamente los que fallen. Los registros se guardan por módulo en `Orquestador/logs/`.
 
 Para iniciar Orquestador con las bases de datos de MongoDB Atlas, configura las variables de entorno del proyecto y ejecuta desde la raíz:
 
@@ -132,7 +133,7 @@ Set-Location .\Acceso
 .\gradlew.bat bootRun
 ```
 
-Otros ejemplos: ejecuta `.\gradlew.bat bootRun` desde `Billetera`, `RecargasMovil` o `Correo`; para Transporte, ejecuta `.\mvnw.cmd spring-boot:run` desde `Transporte`; para Pagos, ejecuta `.\Transporte\mvnw.cmd -f .\Pagos\pom.xml spring-boot:run` desde la raíz.
+Otros ejemplos: ejecuta `.\gradlew.bat bootRun` desde `Billetera`, `RecargasMovil` o `Correo`; para Transporte, ejecuta `.\gradlew.bat bootRun` desde `Transporte`; para Pagos, ejecuta `.\Pagos\gradlew.bat -p Pagos bootRun` desde la raíz.
 
 RecargasMovil inicia un pago en Pagos y deja la recarga en `PAGO_PENDIENTE`. Por ahora, Pagos aprueba automáticamente los pagos simulados después de 10 segundos; luego usa **Revisar pago** en RecargasMovil. Para probar otros resultados, puedes usar `POST http://localhost:8085/api/pagos/{idProveedor}/rechazar` o `/cancelar` antes de la aprobación automática. Solo cuando Pagos responde `APROBADO` la recarga pasa a `SIMULADA`; un pago rechazado o cancelado deja la recarga en `RECHAZADA`. Este flujo no descuenta de Billetera ni envía saldo al operador.
 
@@ -152,7 +153,7 @@ Necesitas Docker Desktop con Docker Compose v2. Desde PowerShell, en la raíz de
 Copy-Item .env.example .env
 ```
 
-Edita `.env` y reemplaza las claves de ejemplo. `APP_JWT_SECRET` debe tener al menos 32 caracteres. Usa la misma `MAIL_SERVICE_API_KEY` en los servicios y la misma `LECTOR_API_KEY` en Transporte, Billetera y Lector. Completa las credenciales SMTP si vas a usar el envío de correo. Para usar Google OAuth, completa `GOOGLE_CLIENT_ID` y `GOOGLE_CLIENT_SECRET`, y cambia `APP_OAUTH_GOOGLE_ENABLED` a `true`. No subas `.env` a Git.
+Edita `.env` y reemplaza las claves de ejemplo. `APP_JWT_SECRET` debe tener al menos 32 caracteres. Usa la misma `MAIL_SERVICE_API_KEY` en los servicios, la misma `ACCOUNT_SECURITY_API_KEY` en Acceso y Seguridad, y la misma `LECTOR_API_KEY` en Transporte, Billetera y Lector. Completa las credenciales SMTP si vas a usar el envío de correo. Para usar Google OAuth, completa `GOOGLE_CLIENT_ID` y `GOOGLE_CLIENT_SECRET`, y cambia `APP_OAUTH_GOOGLE_ENABLED` a `true`. No subas `.env` a Git.
 
 Luego construye e inicia los servicios:
 
@@ -179,8 +180,8 @@ Ejecuta las pruebas desde la raíz del repositorio con PowerShell:
 .\Correo\gradlew.bat -p Correo test
 .\Lector\gradlew.bat -p Lector test
 .\Orquestador\gradlew.bat -p Orquestador test
-.\Transporte\mvnw.cmd -f Transporte\pom.xml test
-.\Transporte\mvnw.cmd -f Pagos\pom.xml test
+.\Transporte\gradlew.bat -p Transporte test
+.\Pagos\gradlew.bat -p Pagos test
 ```
 
 Para correr una clase específica en Gradle, añade `--tests nombre.completo.DeLaPrueba` antes de `test`, por ejemplo:

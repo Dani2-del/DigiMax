@@ -8,15 +8,10 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 
-import org.springframework.dao.DuplicateKeyException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
-import org.springframework.security.core.userdetails.UserDetailsService;
-import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -24,20 +19,17 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import org.springframework.web.client.RestClientException;
+import org.springframework.beans.factory.annotation.Value;
 
 import com.Servicio.Acceso.model.Usuario;
 import com.Servicio.Acceso.repository.UsuarioRepository;
-import com.Servicio.Acceso.security.JwtCookieService;
 import com.Servicio.Acceso.security.JwtService;
 import com.Servicio.Acceso.service.AccountService;
 import com.Servicio.Acceso.service.MailDeliveryException;
 import com.Servicio.Acceso.service.EmailService;
 import com.Servicio.Acceso.service.TransportSitmClient;
 import com.Servicio.Acceso.service.TransportSitmClient.SitmInfo;
-import com.Servicio.Acceso.service.UserSessionService;
 
-import jakarta.servlet.http.HttpServletRequest;
-import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 
 @Controller
@@ -54,25 +46,20 @@ public class AccountProfileController {
     private final AccountService accountService;
     private final UsuarioRepository usuarios;
     private final EmailService emailService;
-    private final UserDetailsService userDetailsService;
     private final JwtService jwtService;
-    private final JwtCookieService jwtCookieService;
     private final TransportSitmClient transportSitmClient;
-    private final UserSessionService userSessions;
+    private final String seguridadUrl;
 
     public AccountProfileController(AccountService accountService, UsuarioRepository usuarios,
-            EmailService emailService, UserDetailsService userDetailsService,
-            JwtService jwtService, JwtCookieService jwtCookieService,
+            EmailService emailService, JwtService jwtService,
             TransportSitmClient transportSitmClient,
-            UserSessionService userSessions) {
+            @Value("${app.services.seguridad-url:http://localhost:8088}") String seguridadUrl) {
         this.accountService = accountService;
         this.usuarios = usuarios;
         this.emailService = emailService;
-        this.userDetailsService = userDetailsService;
         this.jwtService = jwtService;
-        this.jwtCookieService = jwtCookieService;
         this.transportSitmClient = transportSitmClient;
-        this.userSessions = userSessions;
+        this.seguridadUrl = seguridadUrl;
     }
 
     @GetMapping("/cuenta/perfil")
@@ -80,6 +67,7 @@ public class AccountProfileController {
         Usuario usuario = usuarios.findByCorreoIgnoreCase(principal.getUsername()).orElseThrow();
         model.addAttribute("nombre", usuario.getNombre());
         model.addAttribute("correo", usuario.getCorreo());
+        model.addAttribute("seguridadUrl", seguridadUrl);
         model.addAttribute("sitms", List.of(
                 new SitmOption("TRANSCARIBE", "Transcaribe"),
                 new SitmOption("TRANSMILENIO", "TransMilenio"),
@@ -168,11 +156,15 @@ public class AccountProfileController {
             @RequestParam String correo,
             HttpSession session,
             Model model) {
+        if (correo == null || !principal.getUsername().equalsIgnoreCase(correo.trim())) {
+            return "redirect:" + seguridadUrl + "/account/email";
+        }
         AccountService.ProfileUpdateResult result =
-                accountService.validateProfileUpdate(principal.getUsername(), nombre, correo);
+                accountService.validateNameUpdate(principal.getUsername(), nombre);
         if (result != AccountService.ProfileUpdateResult.READY) {
             model.addAttribute("nombre", nombre);
-            model.addAttribute("correo", correo);
+            model.addAttribute("correo", principal.getUsername());
+            model.addAttribute("seguridadUrl", seguridadUrl);
             model.addAttribute("error", profileError(result));
             return "cuenta-perfil";
         }
@@ -184,13 +176,14 @@ public class AccountProfileController {
                     usuario.getCorreo(), usuario.getNombre(), code);
         } catch (MailDeliveryException exception) {
             model.addAttribute("nombre", nombre);
-            model.addAttribute("correo", correo);
+            model.addAttribute("correo", principal.getUsername());
+            model.addAttribute("seguridadUrl", seguridadUrl);
             model.addAttribute("error", "No se pudo enviar el código al correo actual. Inténtalo nuevamente.");
             return "cuenta-perfil";
         }
 
         session.setAttribute(PENDING_PROFILE_CHANGE, new PendingProfileChange(
-                usuario.getCorreo(), nombre.trim(), correo.trim().toLowerCase(Locale.ROOT),
+                usuario.getCorreo(), nombre.trim(), usuario.getCorreo(),
                 code, Instant.now().toEpochMilli() + CODE_LIFETIME_MILLIS, 0));
         return "redirect:/cuenta/perfil/verificar";
     }
@@ -210,8 +203,6 @@ public class AccountProfileController {
     public String confirmarCambio(@AuthenticationPrincipal UserDetails principal,
             @RequestParam String codigo,
             HttpSession session,
-            HttpServletRequest request,
-            HttpServletResponse response,
             RedirectAttributes redirectAttributes) {
         PendingProfileChange pending = pendingChange(session);
         if (pending == null || !pending.currentEmail().equalsIgnoreCase(principal.getUsername())
@@ -233,13 +224,7 @@ public class AccountProfileController {
             }
             return "redirect:/cuenta/perfil/verificar";
         }
-        boolean updated;
-        try {
-            updated = accountService.updateProfile(
-                    pending.currentEmail(), pending.name(), pending.newEmail());
-        } catch (DuplicateKeyException exception) {
-            updated = false;
-        }
+        boolean updated = accountService.updateName(pending.currentEmail(), pending.name());
         if (!updated) {
             session.removeAttribute(PENDING_PROFILE_CHANGE);
             redirectAttributes.addFlashAttribute("error",
@@ -248,14 +233,7 @@ public class AccountProfileController {
         }
 
         session.removeAttribute(PENDING_PROFILE_CHANGE);
-        UserDetails updatedPrincipal = userDetailsService.loadUserByUsername(pending.newEmail());
-        var authentication = new UsernamePasswordAuthenticationToken(
-                updatedPrincipal, null, updatedPrincipal.getAuthorities());
-        SecurityContextHolder.getContext().setAuthentication(authentication);
-        new HttpSessionSecurityContextRepository().saveContext(
-                SecurityContextHolder.getContext(), request, response);
-        jwtCookieService.addJwtCookie(response, userSessions.rotateSessionToken(updatedPrincipal, request));
-        redirectAttributes.addFlashAttribute("mensaje", "Los datos de tu cuenta se actualizaron correctamente.");
+        redirectAttributes.addFlashAttribute("mensaje", "Tu nombre se actualizó correctamente.");
         return "redirect:/cuenta/perfil";
     }
 

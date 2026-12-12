@@ -6,6 +6,8 @@ import org.springframework.data.mongodb.core.mapping.Document;
 import org.springframework.data.mongodb.core.mapping.Field;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 
 @Document(collection = "usuarios")
 public class Usuario {
@@ -24,6 +26,30 @@ public class Usuario {
 
     @Field("password_hash")
     private String passwordHash;
+
+    @Field("google_linked")
+    private boolean googleLinked;
+
+    @Field("mfa_enabled")
+    private boolean mfaEnabled;
+
+    @Field("mfa_secret_encrypted")
+    private String mfaSecretEncrypted;
+
+    @Field("mfa_pending_secret_encrypted")
+    private String mfaPendingSecretEncrypted;
+
+    @Field("mfa_pending_expires_at")
+    private LocalDateTime mfaPendingExpiresAt;
+
+    @Field("mfa_recovery_code_hashes")
+    private List<String> mfaRecoveryCodeHashes = new ArrayList<>();
+
+    @Field("mfa_failed_attempts")
+    private int mfaFailedAttempts;
+
+    @Field("mfa_locked_until")
+    private LocalDateTime mfaLockedUntil;
 
     @Field("nombre")
     private String nombre;
@@ -59,8 +85,11 @@ public class Usuario {
     @Field("token_expiry")
     private LocalDateTime tokenExpiry;
 
-    @Field("pending_password_hash")
-    private String pendingPasswordHash;
+    @Field("recovery_attempts")
+    private int recoveryAttempts;
+
+    @Field("recovery_requested_at")
+    private LocalDateTime recoveryRequestedAt;
 
     public Usuario() {
     }
@@ -83,6 +112,24 @@ public class Usuario {
 
     public String getPasswordHash() { return passwordHash; }
     public void setPasswordHash(String passwordHash) { this.passwordHash = passwordHash; }
+    public boolean isGoogleLinked() { return googleLinked; }
+    public void setGoogleLinked(boolean googleLinked) { this.googleLinked = googleLinked; }
+    public boolean isMfaEnabled() { return mfaEnabled; }
+    public void setMfaEnabled(boolean mfaEnabled) { this.mfaEnabled = mfaEnabled; }
+    public String getMfaSecretEncrypted() { return mfaSecretEncrypted; }
+    public void setMfaSecretEncrypted(String value) { this.mfaSecretEncrypted = value; }
+    public String getMfaPendingSecretEncrypted() { return mfaPendingSecretEncrypted; }
+    public void setMfaPendingSecretEncrypted(String value) { this.mfaPendingSecretEncrypted = value; }
+    public LocalDateTime getMfaPendingExpiresAt() { return mfaPendingExpiresAt; }
+    public void setMfaPendingExpiresAt(LocalDateTime value) { this.mfaPendingExpiresAt = value; }
+    public List<String> getMfaRecoveryCodeHashes() { return mfaRecoveryCodeHashes; }
+    public void setMfaRecoveryCodeHashes(List<String> value) {
+        this.mfaRecoveryCodeHashes = value == null ? new ArrayList<>() : new ArrayList<>(value);
+    }
+    public int getMfaFailedAttempts() { return mfaFailedAttempts; }
+    public void setMfaFailedAttempts(int value) { this.mfaFailedAttempts = value; }
+    public LocalDateTime getMfaLockedUntil() { return mfaLockedUntil; }
+    public void setMfaLockedUntil(LocalDateTime value) { this.mfaLockedUntil = value; }
 
     public String getNombre() { return nombre; }
     public void setNombre(String nombre) { this.nombre = nombre; }
@@ -119,9 +166,12 @@ public class Usuario {
     public LocalDateTime getTokenExpiry() { return tokenExpiry; }
     public void setTokenExpiry(LocalDateTime tokenExpiry) { this.tokenExpiry = tokenExpiry; }
 
-    public String getPendingPasswordHash() { return pendingPasswordHash; }
-    public void setPendingPasswordHash(String pendingPasswordHash) {
-        this.pendingPasswordHash = pendingPasswordHash;
+    public int getRecoveryAttempts() { return recoveryAttempts; }
+    public void setRecoveryAttempts(int recoveryAttempts) { this.recoveryAttempts = recoveryAttempts; }
+
+    public LocalDateTime getRecoveryRequestedAt() { return recoveryRequestedAt; }
+    public void setRecoveryRequestedAt(LocalDateTime recoveryRequestedAt) {
+        this.recoveryRequestedAt = recoveryRequestedAt;
     }
 
 }

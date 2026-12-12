@@ -18,6 +18,8 @@ import org.springframework.web.bind.annotation.RestController;
 import com.Servicio.Acceso.repository.UsuarioRepository;
 import com.Servicio.Acceso.security.JwtAuthenticationFilter;
 import com.Servicio.Acceso.service.UserSessionService;
+import com.Servicio.Acceso.service.SecurityActivityService;
+import com.Servicio.Acceso.service.SecurityAlertService;
 
 @RestController
 @RequestMapping("/api/account/sessions")
@@ -25,10 +27,15 @@ public class UserSessionController {
 
     private final UsuarioRepository users;
     private final UserSessionService sessions;
+    private final SecurityActivityService activity;
+    private final SecurityAlertService alerts;
 
-    public UserSessionController(UsuarioRepository users, UserSessionService sessions) {
+    public UserSessionController(UsuarioRepository users, UserSessionService sessions,
+            SecurityActivityService activity, SecurityAlertService alerts) {
         this.users = users;
         this.sessions = sessions;
+        this.activity = activity;
+        this.alerts = alerts;
     }
 
     @GetMapping
@@ -58,7 +65,12 @@ public class UserSessionController {
                     .cacheControl(CacheControl.noStore()).build();
         }
         String userId = userId(principal);
-        return sessions.revoke(userId, sessionId)
+        boolean revoked = sessions.revoke(userId, sessionId);
+        if (revoked) {
+            activity.record(principal.getUsername(), "SESSION_REVOKED", "Se cerró una sesión desde el centro de seguridad.");
+            alerts.notify(principal.getUsername(), "Se cerró una sesión desde el centro de seguridad.");
+        }
+        return revoked
                 ? ResponseEntity.ok().cacheControl(CacheControl.noStore())
                         .body(new RevokeResult(1, sessionId.equals(currentSessionId)))
                 : ResponseEntity.<RevokeResult>notFound().cacheControl(CacheControl.noStore()).build();
@@ -73,6 +85,8 @@ public class UserSessionController {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).cacheControl(CacheControl.noStore()).build();
         }
         int count = sessions.revokeAll(userId(principal), currentSessionId);
+        activity.record(principal.getUsername(), "SESSIONS_REVOKED", "Se cerraron las sesiones de otros dispositivos.");
+        if (count > 0) alerts.notify(principal.getUsername(), "Se cerraron las sesiones de otros dispositivos.");
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(new RevokeResult(count, false));
     }
 
@@ -86,6 +100,8 @@ public class UserSessionController {
             return ResponseEntity.<Void>status(HttpStatus.UNAUTHORIZED)
                     .cacheControl(CacheControl.noStore()).build();
         }
+        activity.record(principal.getUsername(), "SESSION_REVOKED", "Se cerró la sesión actual.");
+        alerts.notify(principal.getUsername(), "Se cerró una sesión.");
         return ResponseEntity.noContent().cacheControl(CacheControl.noStore()).build();
     }
 
@@ -98,6 +114,8 @@ public class UserSessionController {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).cacheControl(CacheControl.noStore()).build();
         }
         int count = sessions.revokeAll(userId(principal), null);
+        activity.record(principal.getUsername(), "SESSIONS_REVOKED", "Se cerraron todas las sesiones.");
+        alerts.notify(principal.getUsername(), "Se cerraron todas las sesiones.");
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(new RevokeResult(count, true));
     }
 

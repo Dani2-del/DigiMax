@@ -26,7 +26,7 @@ $services = @(
         Port = 8085
         MainClass = 'com.Servicio.Pagos.PagosApplication'
         Folder = 'Pagos'
-        Command = '..\Transporte\mvnw.cmd -f ..\Pagos\pom.xml spring-boot:run'
+        Command = '.\gradlew.bat --no-daemon bootRun'
     },
     @{
         Name = 'Billetera'
@@ -40,7 +40,7 @@ $services = @(
         Port = 8081
         MainClass = 'com.transcaribe.transcaribe.DigitransMaxApplication'
         Folder = 'Transporte'
-        Command = '.\mvnw.cmd spring-boot:run'
+        Command = '.\gradlew.bat --no-daemon bootRun'
     },
     @{
         Name = 'Lector'
@@ -133,6 +133,7 @@ try {
     }
 
     $root = Split-Path -Parent $MyInvocation.MyCommand.Path
+    . (Join-Path $root 'Configurar-Java17.ps1')
     $jwtSecret = $env:APP_JWT_SECRET
     if ([string]::IsNullOrWhiteSpace($jwtSecret)) {
         $jwtSecret = [Environment]::GetEnvironmentVariable('APP_JWT_SECRET', 'User')
@@ -160,6 +161,18 @@ try {
         [Environment]::SetEnvironmentVariable('LECTOR_API_KEY', $lectorApiKey, 'User')
     }
     $env:LECTOR_API_KEY = $lectorApiKey
+    $securityApiKey = [Environment]::GetEnvironmentVariable('ACCOUNT_SECURITY_API_KEY', 'User')
+    if ([string]::IsNullOrWhiteSpace($securityApiKey)) {
+        $securityApiKey = $env:ACCOUNT_SECURITY_API_KEY
+    }
+    if ([string]::IsNullOrWhiteSpace($securityApiKey)) {
+        $bytes = New-Object byte[] 32
+        $rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+        try { $rng.GetBytes($bytes) } finally { $rng.Dispose() }
+        $securityApiKey = [BitConverter]::ToString($bytes).Replace('-', '').ToLowerInvariant()
+        [Environment]::SetEnvironmentVariable('ACCOUNT_SECURITY_API_KEY', $securityApiKey, 'User')
+    }
+    $env:ACCOUNT_SECURITY_API_KEY = $securityApiKey
     $env:LECTOR_BASE_URL = 'http://localhost:8086'
 
     $env:SPRING_PROFILES_ACTIVE = "db-$DatabaseProfile"

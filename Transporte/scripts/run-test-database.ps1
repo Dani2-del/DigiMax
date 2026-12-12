@@ -21,7 +21,7 @@ if ($databaseName -ne "test" -and $databaseName -notmatch '[_-]test$') {
 
 try {
     $env:SPRING_DATA_MONGODB_URI = $mongoUri
-    & .\mvnw.cmd spring-boot:run
+    & .\gradlew.bat --no-daemon bootRun
     $exitCode = $LASTEXITCODE
 }
 finally {

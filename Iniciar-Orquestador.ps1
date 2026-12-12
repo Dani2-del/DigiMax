@@ -1,6 +1,7 @@
 $ErrorActionPreference = 'Stop'
 
 $root = Split-Path -Parent $MyInvocation.MyCommand.Path
+. (Join-Path $root 'Configurar-Java17.ps1')
 $requiredSecrets = @('APP_JWT_SECRET', 'MAIL_SERVICE_API_KEY', 'LECTOR_API_KEY')
 $atlasDatabases = [ordered]@{
     ACCESO_MONGODB_URI = 'digitrans_acceso'
@@ -49,6 +50,15 @@ if ($lectorUri -notmatch '^mongodb\+srv://[^/]+/digitrans_lector(?:\?|$)') {
     throw 'Falta una URI Atlas válida en LECTOR_MONGODB_URI.'
 }
 Save-EnvironmentValue 'LECTOR_MONGODB_URI' $lectorUri
+
+$securityApiKey = Get-AvailableEnvironmentValue 'ACCOUNT_SECURITY_API_KEY'
+if ([string]::IsNullOrWhiteSpace($securityApiKey)) {
+    $bytes = New-Object byte[] 32
+    $rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+    try { $rng.GetBytes($bytes) } finally { $rng.Dispose() }
+    $securityApiKey = [BitConverter]::ToString($bytes).Replace('-', '').ToLowerInvariant()
+}
+Save-EnvironmentValue 'ACCOUNT_SECURITY_API_KEY' $securityApiKey
 
 foreach ($name in @('GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET', 'SMTP_USERNAME', 'SMTP_PASSWORD')) {
     $value = Get-AvailableEnvironmentValue $name

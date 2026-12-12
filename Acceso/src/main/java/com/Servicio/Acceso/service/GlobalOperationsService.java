@@ -152,6 +152,87 @@ public class GlobalOperationsService {
                 .countDocuments(idFilter) > 0;
     }
 
+    public List<String> userIdsForService(String service) {
+        if (service == null) {
+            return List.of();
+        }
+        return switch (service.trim().toUpperCase(Locale.ROOT)) {
+            case "BILLETERA" -> walletUserIds();
+            case "RECARGAS_MOVIL" -> mobileRechargeUserIds();
+            case "TRANSCARIBE", "TRANSMILENIO", "TRANSMETRO" -> transportUserIds(service);
+            default -> List.of();
+        };
+    }
+
+    public boolean hasUserInService(String userId, String service) {
+        if (userId == null || userId.isBlank() || service == null) {
+            return false;
+        }
+        return switch (service.trim().toUpperCase(Locale.ROOT)) {
+            case "BILLETERA" -> hasWalletAccount(userId);
+            case "RECARGAS_MOVIL" -> hasMobileRechargeActivity(userId);
+            case "TRANSCARIBE", "TRANSMILENIO", "TRANSMETRO" -> hasTransportProfile(userId, service);
+            default -> false;
+        };
+    }
+
+    public boolean hasTransportProfile(String userId, String service) {
+        if (userId == null || userId.isBlank() || service == null) {
+            return false;
+        }
+        String normalizedService = service.trim().toUpperCase(Locale.ROOT);
+        Bson membership = Filters.and(
+                Filters.eq("usuarioId", userId),
+                Filters.or(Filters.eq("sitm", normalizedService),
+                        Filters.eq("sistema_asignado", normalizedService)));
+        return transporteDatabase.getCollection("perfiles_transporte").countDocuments(membership) > 0;
+    }
+
+    public String transportServiceForUser(String userId) {
+        if (userId == null || userId.isBlank()) {
+            return null;
+        }
+        Document profile = transporteDatabase.getCollection("perfiles_transporte")
+                .find(Filters.eq("usuarioId", userId))
+                .projection(Projections.include("sitm", "sistema_asignado"))
+                .first();
+        if (profile == null) {
+            return null;
+        }
+        String assigned = profile.getString("sistema_asignado");
+        return assigned == null || assigned.isBlank() ? profile.getString("sitm") : assigned;
+    }
+
+    private List<String> transportUserIds(String service) {
+        String normalizedService = service.trim().toUpperCase(Locale.ROOT);
+        Set<String> userIds = new java.util.TreeSet<>();
+        transporteDatabase.getCollection("perfiles_transporte")
+                .find(Filters.or(Filters.eq("sitm", normalizedService),
+                        Filters.eq("sistema_asignado", normalizedService)))
+                .projection(Projections.include("usuarioId"))
+                .map(document -> document.getString("usuarioId"))
+                .forEach(userId -> {
+                    if (userId != null && !userId.isBlank()) {
+                        userIds.add(userId);
+                    }
+                });
+        return List.copyOf(userIds);
+    }
+
+    private List<String> walletUserIds() {
+        Set<String> userIds = new java.util.TreeSet<>();
+        billeteraDatabase.getCollection("billeteras_universales")
+                .find()
+                .projection(Projections.include("_id"))
+                .forEach(document -> {
+                    Object id = document.get("_id");
+                    if (id != null) {
+                        userIds.add(id.toString());
+                    }
+                });
+        return List.copyOf(userIds);
+    }
+
     private void collectDistinctUserIds(String collectionName, Set<String> userIds) {
         MongoCollection<Document> collection = recargasDatabase.getCollection(collectionName);
         for (String field : List.of("usuarioId", "usuario_id", "userId")) {

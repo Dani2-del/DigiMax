@@ -67,6 +67,7 @@ public class AdminUsersController {
 
     @GetMapping
     public ResponseEntity<UserPage> listUsers(
+            @AuthenticationPrincipal UserDetails administrator,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "50") int size,
             @RequestParam(defaultValue = "") String search,
@@ -111,6 +112,10 @@ public class AdminUsersController {
             }
             filter.addCriteria(dateRange);
         }
+        List<String> scopedUserIds = moderatorServiceUserIds(administrator);
+        if (scopedUserIds != null) {
+            filter.addCriteria(Criteria.where("_id").in(scopedUserIds));
+        }
 
         long total = mongoTemplate.count(filter, Usuario.class);
         Sort resultSort = "recent".equals(sort)
@@ -131,11 +136,15 @@ public class AdminUsersController {
     }
 
     @GetMapping("/directory")
-    public ResponseEntity<List<UserSummary>> userDirectory() {
-        List<UserSummary> users = mongoTemplate.find(
-                        new Query().with(Sort.by(Sort.Direction.ASC, "nombre")
-                                .and(Sort.by(Sort.Direction.ASC, "id"))),
-                        Usuario.class)
+    public ResponseEntity<List<UserSummary>> userDirectory(
+            @AuthenticationPrincipal UserDetails administrator) {
+        Query query = new Query().with(Sort.by(Sort.Direction.ASC, "nombre")
+                .and(Sort.by(Sort.Direction.ASC, "id")));
+        List<String> scopedUserIds = moderatorServiceUserIds(administrator);
+        if (scopedUserIds != null) {
+            query.addCriteria(Criteria.where("_id").in(scopedUserIds));
+        }
+        List<UserSummary> users = mongoTemplate.find(query, Usuario.class)
                 .stream()
                 .map(AdminUsersController::toSummary)
                 .toList();
@@ -226,8 +235,11 @@ public class AdminUsersController {
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<UserSummary> getUser(@PathVariable String id) {
+    public ResponseEntity<UserSummary> getUser(
+            @PathVariable String id,
+            @AuthenticationPrincipal UserDetails administrator) {
         return usuarios.findById(id)
+                .filter(user -> canReadUser(administrator, user))
                 .map(AdminUsersController::toSummary)
                 .map(user -> ResponseEntity.ok()
                         .cacheControl(CacheControl.noStore())
@@ -236,11 +248,14 @@ public class AdminUsersController {
     }
 
     @GetMapping("/by-email")
-    public ResponseEntity<UserSummary> getUserByEmail(@RequestParam String email) {
+    public ResponseEntity<UserSummary> getUserByEmail(
+            @RequestParam String email,
+            @AuthenticationPrincipal UserDetails administrator) {
         if (!StringUtils.hasText(email)) {
             return ResponseEntity.badRequest().build();
         }
         return usuarios.findByCorreoIgnoreCase(email.trim())
+                .filter(user -> canReadUser(administrator, user))
                 .map(AdminUsersController::toSummary)
                 .map(user -> ResponseEntity.ok()
                         .cacheControl(CacheControl.noStore())
@@ -380,6 +395,19 @@ public class AdminUsersController {
                             .body(new ErrorResponse("No se pudo verificar la cuenta de Billetera."));
                 }
             }
+            if (TRANSPORT_SERVICES.contains(moderatorService)) {
+                try {
+                    if (!globalOperations.hasTransportProfile(usuario.getId(), moderatorService)) {
+                        return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                                .body(new ErrorResponse("La cuenta no pertenece a tu sistema de Transporte."));
+                    }
+                } catch (MongoException exception) {
+                    LOGGER.error("No se pudo verificar el perfil de Transporte del usuario {}.",
+                            usuario.getId(), exception);
+                    return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                            .body(new ErrorResponse("No se pudo verificar el perfil de Transporte."));
+                }
+            }
             Set<String> moderatorRoles = recargasModerator || walletModerator
                     ? Set.of(Usuario.ROLE_USER, Usuario.ROLE_MODERATOR)
                     : Set.of(Usuario.ROLE_USER, Usuario.ROLE_CONDUCTOR, Usuario.ROLE_MODERATOR);
@@ -438,6 +466,38 @@ public class AdminUsersController {
     private static boolean hasAuthority(UserDetails user, String authority) {
         return user != null && user.getAuthorities().stream()
                 .anyMatch(granted -> authority.equals(granted.getAuthority()));
+    }
+
+    private List<String> moderatorServiceUserIds(UserDetails administrator) {
+        if (hasCurrentRole(administrator, Usuario.ROLE_ADMIN)) {
+            return null;
+        }
+        String service = currentModeratorService(administrator);
+        return service == null ? List.of() : globalOperations.userIdsForService(service);
+    }
+
+    private boolean canReadUser(UserDetails administrator, Usuario target) {
+        if (target == null) {
+            return false;
+        }
+        if (hasCurrentRole(administrator, Usuario.ROLE_ADMIN)) {
+            return true;
+        }
+        String service = currentModeratorService(administrator);
+        return service != null && globalOperations.hasUserInService(target.getId(), service);
+    }
+
+    private String currentModeratorService(UserDetails administrator) {
+        if (!hasCurrentRole(administrator, Usuario.ROLE_MODERATOR)) {
+            return null;
+        }
+        return usuarios.findByCorreoIgnoreCase(administrator.getUsername())
+                .filter(user -> Usuario.ROLE_MODERATOR.equals(normalizeRole(user.getRole())))
+                .map(Usuario::getServicioAsignado)
+                .filter(StringUtils::hasText)
+                .map(service -> service.trim().toUpperCase(Locale.ROOT))
+                .filter(service -> MODERATOR_SERVICES.contains(service))
+                .orElse(null);
     }
 
     private boolean canManageRechargeUsers(UserDetails administrator) {

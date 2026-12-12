@@ -118,6 +118,63 @@ body.login-page .services-page-shell {
   font-weight: 600;
 }
 
+.mfa-recommendation {
+  display: flex;
+  align-items: center;
+  gap: 17px;
+  margin: 22px 0 2px;
+  padding: 18px 20px;
+  border: 1px solid #f5d8b8;
+  border-radius: 17px;
+  background: linear-gradient(112deg, #fff8f0, #fff 72%);
+  box-shadow: 0 8px 24px rgba(157, 91, 23, .055);
+}
+
+.mfa-recommendation-icon {
+  display: grid;
+  width: 48px;
+  height: 48px;
+  flex: 0 0 48px;
+  place-items: center;
+  border: 1px solid #ffe0c0;
+  border-radius: 15px;
+  color: #d56b0b;
+  background: #fff0df;
+}
+
+.mfa-recommendation-icon svg { width: 25px; height: 25px; }
+
+.mfa-recommendation-copy { min-width: 0; flex: 1; }
+.mfa-recommendation-kicker { margin: 0 0 4px; color: #b65b08; font-size: .66rem; font-weight: 850; letter-spacing: .12em; text-transform: uppercase; }
+.mfa-recommendation-copy h2 { margin: 0 0 4px; color: var(--services-ink); font-size: 1rem; letter-spacing: -.025em; }
+.mfa-recommendation-copy > p:last-child { margin: 0; color: var(--services-muted); font-size: .79rem; line-height: 1.5; }
+
+.mfa-recommendation-actions { display: flex; flex: 0 0 auto; align-items: center; gap: 10px; }
+.mfa-recommendation-actions form { margin: 0; }
+.mfa-recommendation-activate,
+.mfa-recommendation-dismiss {
+  display: inline-flex;
+  min-height: 40px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 13px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  font: inherit;
+  font-size: .77rem;
+  font-weight: 750;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background .16s ease, border-color .16s ease, transform .16s ease;
+}
+
+.mfa-recommendation-activate { color: #fff; background: #ed790b; box-shadow: 0 5px 12px rgba(237, 121, 11, .16); }
+.mfa-recommendation-activate:hover { transform: translateY(-1px); background: #d96804; }
+.mfa-recommendation-dismiss { color: #5c6c7f; border-color: #e5eaf0; background: #fff; }
+.mfa-recommendation-dismiss:hover { border-color: #ccd6e1; background: #f8fafc; }
+
 .services-heading {
   position: relative;
   display: flex;
@@ -498,6 +555,12 @@ body.login-page .services-page-shell {
     min-height: 0;
     padding: 34px 0 25px;
   }
+
+  .mfa-recommendation { align-items: flex-start; flex-wrap: wrap; gap: 12px; margin-top: 17px; padding: 15px; }
+  .mfa-recommendation-icon { width: 42px; height: 42px; flex-basis: 42px; }
+  .mfa-recommendation-copy { flex-basis: calc(100% - 58px); }
+  .mfa-recommendation-actions { width: 100%; justify-content: flex-end; padding-left: 54px; }
+  .mfa-recommendation-activate, .mfa-recommendation-dismiss { min-height: 38px; }
 
   .services-heading-art {
     position: absolute;

@@ -24,7 +24,7 @@ Terminal de Transporte:
 ```powershell
 cd C:\Users\DDRAO\source\DigiMAX\Transporte
 $env:LECTOR_API_KEY = "pon-aqui-una-clave-larga-compartida"
-.\mvnw.cmd spring-boot:run
+.\gradlew.bat bootRun
 ```
 
 ```powershell
