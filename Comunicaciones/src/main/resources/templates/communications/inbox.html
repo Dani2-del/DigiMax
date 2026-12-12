@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#101a2e">
+  <title>Mensajes | Digitrans</title>
+  <link rel="icon" type="image/svg+xml" th:href="${accesoUrl + '/images/digitrans-mark.svg'}">
+  <link rel="stylesheet" th:href="@{/css/comunicaciones.css(v=20261211-1)}">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" th:href="${accesoUrl + '/servicios'}" aria-label="Digitrans, volver a servicios">
+        <img th:src="${accesoUrl + '/images/digitrans-mark.svg'}" alt="" width="40" height="40">
+        <span>Digitrans</span>
+      </a>
+      <span class="brand-divider" aria-hidden="true"></span>
+      <span class="topbar-section">Comunicaciones</span>
+      <div class="topbar-actions">
+        <span class="account-chip"><span class="account-presence" aria-hidden="true"></span><span th:text="${accountName}">Cuenta Digitrans</span></span>
+        <a class="back-link" th:href="${accesoUrl + '/servicios'}">Volver a servicios</a>
+        <form th:action="@{/logout}" method="post">
+          <input type="hidden" th:name="${csrf.parameterName}" th:value="${csrf.token}">
+          <button class="logout-button" type="submit">Cerrar sesión</button>
+        </form>
+      </div>
+    </div>
+  </header>
+
+  <main class="page-content">
+    <section class="welcome" aria-labelledby="page-title">
+      <div>
+        <p class="eyebrow">DIGITRANS <span aria-hidden="true">·</span> COMUNICACIONES</p>
+        <h1 id="page-title">Tu bandeja de entrada</h1>
+        <p class="welcome-copy">Un solo lugar para leer los mensajes importantes de los servicios que usas.</p>
+      </div>
+      <div class="welcome-art" aria-hidden="true">
+        <span class="art-ring art-ring-one"></span>
+        <span class="art-ring art-ring-two"></span>
+        <span class="art-mail">
+          <svg viewBox="0 0 48 48" fill="none">
+            <rect x="7" y="12" width="34" height="25" rx="5" stroke="currentColor" stroke-width="2.4"/>
+            <path d="m9 16 15 11 15-11" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </span>
+        <span class="art-dot"></span>
+      </div>
+    </section>
+
+    <section class="inbox-card" aria-labelledby="inbox-heading">
+      <header class="inbox-header">
+        <div>
+          <p class="inbox-kicker">MENSAJES DE TUS SERVICIOS</p>
+          <h2 id="inbox-heading">Todos los mensajes</h2>
+        </div>
+        <span class="message-count"><strong>0</strong> mensajes</span>
+      </header>
+
+      <div class="empty-state">
+        <span class="empty-icon" aria-hidden="true">
+          <svg viewBox="0 0 64 64" fill="none">
+            <rect x="11" y="17" width="42" height="31" rx="7" stroke="currentColor" stroke-width="2.5"/>
+            <path d="m14 22 18 14 18-14" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M21 42h10" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+          </svg>
+        </span>
+        <h3>Aún no tienes mensajes</h3>
+        <p>Cuando un administrador o moderador te escriba, encontrarás su mensaje aquí, identificado con el servicio correspondiente.</p>
+        <a class="empty-back-link" th:href="${accesoUrl + '/servicios'}">Explorar servicios <span aria-hidden="true">→</span></a>
+      </div>
+
+      <footer class="inbox-footer">
+        <span class="footer-shield" aria-hidden="true">✓</span>
+        Tus comunicaciones se muestran en tu cuenta Digitrans.
+      </footer>
+    </section>
+
+    <footer class="page-footer">DIGITRANS <span aria-hidden="true">·</span> UN SOLO ACCESO, MUCHAS POSIBILIDADES</footer>
+  </main>
+</body>
+</html>

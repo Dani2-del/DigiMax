@@ -18,7 +18,8 @@ public class ModulosConfig {
             new ModuloConfig("Billetera",     "Billetera",     ".\\gradlew.bat --no-daemon bootRun", 8082),
             new ModuloConfig("RecargasMovil", "RecargasMovil", ".\\gradlew.bat --no-daemon bootRun", 8083),
             new ModuloConfig("Lector",        "Lector",        ".\\gradlew.bat --no-daemon bootRun", 8086),
-            new ModuloConfig("Seguridad",     "Seguridad/seguridad", ".\\gradlew.bat --no-daemon bootRun", 8088)
+            new ModuloConfig("Seguridad",     "Seguridad/seguridad", ".\\gradlew.bat --no-daemon bootRun", 8088),
+            new ModuloConfig("Comunicaciones", "Comunicaciones", ".\\gradlew.bat --no-daemon bootRun", 8089)
     );
 
     public List<ModuloConfig> todos() {

@@ -90,11 +90,38 @@ body.login-page .services-page-shell {
   font-size: 0.73rem;
 }
 
+.services-inbox-button {
+  display: inline-flex;
+  min-height: 42px;
+  align-items: center;
+  gap: 9px;
+  margin-left: auto;
+  padding: 0 13px;
+  border: 1px solid #f2c18f;
+  border-radius: 12px;
+  color: #a84e00;
+  background: #fff8f0;
+  font-size: .8rem;
+  font-weight: 750;
+  text-decoration: none;
+  transition: background .16s ease, border-color .16s ease, transform .16s ease, box-shadow .16s ease;
+}
+
+.services-inbox-button:hover {
+  transform: translateY(-1px);
+  border-color: #e99a4c;
+  background: #fff0df;
+  box-shadow: 0 6px 16px rgba(171, 86, 14, .1);
+}
+
+.services-inbox-button svg { width: 18px; height: 18px; }
+.services-inbox-arrow { margin-left: 2px; color: #d56b0b; font-size: 1rem; }
+
 .services-account-badge {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  margin-left: auto;
+  margin-left: 0;
   padding: 8px 12px;
   border: 1px solid #e8edf2;
   border-radius: 999px;
@@ -551,6 +578,10 @@ body.login-page .services-page-shell {
     border-radius: 22px;
   }
 
+  .services-brand { flex-wrap: wrap; }
+  .services-account-badge { order: 2; margin-left: auto; }
+  .services-inbox-button { order: 3; margin-left: 0; }
+
   .services-heading {
     min-height: 0;
     padding: 34px 0 25px;
@@ -655,6 +686,7 @@ body.login-page .services-page-shell {
   .services-account-name { max-width: 48vw; }
   .services-brand { gap: 9px; }
   .services-brand > img { width: 38px; height: 38px; }
+  .services-inbox-button { flex: 1 0 100%; justify-content: center; }
   .services-heading h1 { font-size: 1.9rem; }
   .services-account-links { grid-template-columns: 1fr; }
 }

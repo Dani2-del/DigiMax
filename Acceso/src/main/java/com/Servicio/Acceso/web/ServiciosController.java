@@ -23,6 +23,7 @@ public class ServiciosController {
     private final String recargasUrl;
     private final String billeteraUrl;
     private final String seguridadUrl;
+    private final String comunicacionesUrl;
     private final UsuarioRepository usuarios;
 
     public ServiciosController(
@@ -30,11 +31,13 @@ public class ServiciosController {
             @Value("${app.services.recargas-url}") String recargasUrl,
             @Value("${app.services.billetera-url}") String billeteraUrl,
             @Value("${app.services.seguridad-url:http://localhost:8088}") String seguridadUrl,
+            @Value("${app.services.comunicaciones-url:http://localhost:8089}") String comunicacionesUrl,
             UsuarioRepository usuarios) {
         this.transporteUrl = transporteUrl;
         this.recargasUrl = recargasUrl;
         this.billeteraUrl = billeteraUrl;
         this.seguridadUrl = seguridadUrl;
+        this.comunicacionesUrl = comunicacionesUrl;
         this.usuarios = usuarios;
     }
 
@@ -49,6 +52,7 @@ public class ServiciosController {
         model.addAttribute("recargasUrl", recargasUrl);
         model.addAttribute("billeteraUrl", billeteraUrl);
         model.addAttribute("seguridadUrl", seguridadUrl);
+        model.addAttribute("comunicacionesUrl", comunicacionesUrl);
         Usuario usuario = usuarios.findByCorreoIgnoreCase(authentication.getName()).orElse(null);
         String nombreCuenta = java.util.Optional.ofNullable(usuario)
                 .map(Usuario::getNombre)

@@ -11,6 +11,7 @@ $mongoDatabases = [ordered]@{
     BILLETERA_MONGODB_URI = 'digitrans_billetera'
     LECTOR_MONGODB_URI = 'digitrans_lector'
     RECARGAS_MONGODB_URI = 'digitrans_recargas'
+    COMUNICACIONES_MONGODB_URI = 'digitrans_comunicaciones'
 }
 
 $services = @(
@@ -68,6 +69,13 @@ $services = @(
         Port = 8088
         MainClass = 'com.seguridad.seguridad.SeguridadApplication'
         Folder = 'Seguridad/seguridad'
+        Command = '.\gradlew.bat --no-daemon bootRun'
+    },
+    @{
+        Name = 'Comunicaciones'
+        Port = 8089
+        MainClass = 'com.Servicio.Comunicaciones.ComunicacionesApplication'
+        Folder = 'Comunicaciones'
         Command = '.\gradlew.bat --no-daemon bootRun'
     }
 )
@@ -192,6 +200,16 @@ try {
                         $accessUri, '${1}digitrans_lector', 1)
                 }
             }
+            if ($variable -eq 'COMUNICACIONES_MONGODB_URI' -and [string]::IsNullOrWhiteSpace($uri)) {
+                $accessUri = [Environment]::GetEnvironmentVariable('ACCESO_MONGODB_URI', 'Process')
+                if ([string]::IsNullOrWhiteSpace($accessUri)) {
+                    $accessUri = [Environment]::GetEnvironmentVariable('ACCESO_MONGODB_URI', 'User')
+                }
+                if (-not [string]::IsNullOrWhiteSpace($accessUri)) {
+                    $uri = ([regex]'^(mongodb\+srv://[^/]+/)[^/?]+').Replace(
+                        $accessUri, '${1}digitrans_comunicaciones', 1)
+                }
+            }
             $expectedDatabase = [regex]::Escape($mongoDatabases[$variable])
             $atlasUriPattern = "^mongodb\+srv://[^/]+/$expectedDatabase(?:\?|$)"
             if ([string]::IsNullOrWhiteSpace($uri) -or $uri -notmatch $atlasUriPattern) {
@@ -276,7 +294,7 @@ try {
         Write-Warning "No se encontró publicar_predicciones.py en $carpetaModelo. Se omite el modelo predictivo."
     }
 
-    Write-Host "Los ocho módulos están iniciados usando MongoDB $DatabaseProfile."
+    Write-Host "Los nueve módulos están iniciados usando MongoDB $DatabaseProfile."
 }
 catch {
     Write-Error $_

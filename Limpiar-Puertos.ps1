@@ -1,6 +1,6 @@
 $ErrorActionPreference = 'Stop'
 
-$ports = 8080..8088
+$ports = 8080..8089
 $listeners = @(
     Get-NetTCPConnection -State Listen -ErrorAction SilentlyContinue |
         Where-Object { $_.LocalPort -in $ports } |
@@ -8,7 +8,7 @@ $listeners = @(
 )
 
 if ($listeners.Count -eq 0) {
-    Write-Host 'No hay procesos escuchando en los puertos 8080-8088.' -ForegroundColor Green
+    Write-Host 'No hay procesos escuchando en los puertos 8080-8089.' -ForegroundColor Green
     exit 0
 }
 
@@ -22,7 +22,7 @@ $processes = foreach ($group in ($listeners | Group-Object OwningProcess)) {
     }
 }
 
-Write-Host 'Procesos que escuchan en los puertos 8080-8088:' -ForegroundColor Cyan
+Write-Host 'Procesos que escuchan en los puertos 8080-8089:' -ForegroundColor Cyan
 $processes | Format-Table -AutoSize
 Write-Host 'Se cerrarán esos procesos. Si Orquestador está en 8087, también se detendrá.' -ForegroundColor Yellow
 $confirmation = Read-Host 'Escribe S para continuar'
@@ -49,7 +49,7 @@ $remaining = @(
 )
 
 if ($remaining.Count -eq 0) {
-    Write-Host 'Puertos 8080-8088 liberados.' -ForegroundColor Green
+    Write-Host 'Puertos 8080-8089 liberados.' -ForegroundColor Green
 } else {
     Write-Warning 'Aún hay puertos ocupados:'
     $remaining | Select-Object LocalAddress, LocalPort, OwningProcess | Format-Table -AutoSize
