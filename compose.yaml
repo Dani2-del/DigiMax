@@ -26,7 +26,9 @@ services:
       - "127.0.0.1:8085:8085"
     environment:
       SERVER_PORT: 8085
+      PAGOS_BIND_ADDRESS: 0.0.0.0
       PAGOS_MONGODB_URI: ${DOCKER_PAGOS_MONGODB_URI:-mongodb://mongo:27017/digitrans_pagos}
+      PAGOS_SERVICE_API_KEY: ${PAGOS_SERVICE_API_KEY:?Define PAGOS_SERVICE_API_KEY in .env}
 
   correo:
     build:
@@ -137,6 +139,7 @@ services:
       ACCESO_INTERNAL_URL: http://acceso:8080
       PAGOS_BASE_URL: http://pagos:8085
       PAGOS_INTERNAL_URL: http://pagos:8085
+      PAGOS_SERVICE_API_KEY: ${PAGOS_SERVICE_API_KEY:?Define PAGOS_SERVICE_API_KEY in .env}
       MAIL_SERVICE_URL: http://correo:8084
       MAIL_SERVICE_API_KEY: ${MAIL_SERVICE_API_KEY:?Define MAIL_SERVICE_API_KEY in .env}
       LECTOR_BASE_URL: http://localhost:8086
@@ -163,6 +166,7 @@ services:
       BILLETERA_INTERNAL_URL: http://billetera:8082
       PAGOS_BASE_URL: http://pagos:8085
       PAGOS_INTERNAL_URL: http://pagos:8085
+      PAGOS_SERVICE_API_KEY: ${PAGOS_SERVICE_API_KEY:?Define PAGOS_SERVICE_API_KEY in .env}
       APP_COOKIE_SECURE: ${APP_COOKIE_SECURE:-false}
 
   lector:

@@ -7,6 +7,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
+import java.util.regex.Pattern;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -20,6 +21,9 @@ public class LogStreamService {
     private static final Logger log = LoggerFactory.getLogger(LogStreamService.class);
     private static final int INITIAL_TAIL_BYTES = 96 * 1024;
     private static final int MAX_CHUNK_BYTES = 64 * 1024;
+    private static final Pattern SECRET_ASSIGNMENT = Pattern.compile(
+            "(?i)([\\\"']?(?:password|passwd|secret|token|authorization|api[_-]?key|service[_-]?key|encryption[_-]?key|private[_-]?key|client[_-]?secret)[\\\"']?\\s*[:=]\\s*[\\\"']?)([^\\\"',\\s}]+)");
+    private static final Pattern BEARER_TOKEN = Pattern.compile("(?i)(Bearer\\s+)[A-Za-z0-9._~+/-]+=*");
 
     private final ProcesoService procesos;
 
@@ -73,9 +77,14 @@ public class LogStreamService {
                 // Read up to the captured file boundary; the writer may append concurrently.
             }
             buffer.flip();
-            String content = StandardCharsets.UTF_8.decode(buffer).toString();
+            String content = redactSecrets(StandardCharsets.UTF_8.decode(buffer).toString());
             return new LogChunk(content, start + buffer.limit(), reset, true);
         }
+    }
+
+    private static String redactSecrets(String content) {
+        return BEARER_TOKEN.matcher(SECRET_ASSIGNMENT.matcher(content)
+                .replaceAll("$1[REDACTED]")).replaceAll("$1[REDACTED]");
     }
 
     private static long nextLineStart(FileChannel channel, long position, long size) throws IOException {

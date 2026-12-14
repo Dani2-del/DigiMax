@@ -13,6 +13,8 @@ import java.util.regex.Pattern;
 
 import org.bson.types.ObjectId;
 import org.bson.Document;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.data.mongodb.core.FindAndModifyOptions;
 import org.springframework.data.mongodb.core.MongoOperations;
@@ -24,6 +26,7 @@ import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.data.mongodb.core.query.Update;
 import org.springframework.stereotype.Service;
+import org.springframework.scheduling.annotation.Scheduled;
 
 import com.Servicio.Billetera.model.BilleteraUniversal;
 import com.Servicio.Billetera.model.DisenoTarjeta;
@@ -35,7 +38,7 @@ import com.Servicio.Billetera.service.PagosClient.ResultadoPago;
 @Service
 public class BilleteraService {
 
-    private static final int MAX_MOVIMIENTOS_GUARDADOS = 500;
+    private static final Logger LOGGER = LoggerFactory.getLogger(BilleteraService.class);
     private static final int MAX_INTENTOS_NUMERO_TARJETA = 3;
     private static final BigDecimal MONTO_MAXIMO_SIMULADO = new BigDecimal("1000000");
     private static final String TOP_UP_PENDING = "ABONO_PENDIENTE";
@@ -508,7 +511,8 @@ public class BilleteraService {
     public BilleteraUniversal ajustarSaldoAdministrativamente(
             String usuarioId, String actor, BigDecimal monto, boolean abonar,
             String motivo, String operacionId) {
-        if (monto == null || monto.scale() > 2 || monto.compareTo(BigDecimal.ZERO) <= 0
+        if (monto == null || monto.stripTrailingZeros().scale() > 2
+                || monto.compareTo(BigDecimal.ZERO) <= 0
                 || monto.compareTo(MONTO_MAXIMO_SIMULADO) > 0) {
             throw new IllegalArgumentException(
                     "El monto debe ser mayor que cero, tener máximo dos decimales y no superar $1.000.000 COP.");
@@ -532,7 +536,7 @@ public class BilleteraService {
         }
         Update update = new Update()
                 .inc("saldo", abonar ? monto : monto.negate())
-                .push("movimientos").atPosition(0).slice(MAX_MOVIMIENTOS_GUARDADOS).each(movement);
+                .push("movimientos").atPosition(0).each(movement);
         BilleteraUniversal updated = mongoOperations.findAndModify(
                 Query.query(criteria), update, FindAndModifyOptions.options().returnNew(true),
                 BilleteraUniversal.class);
@@ -549,7 +553,8 @@ public class BilleteraService {
                 .filter(item -> operationKey.equals(item.getOperacionId()))
                 .findFirst().orElse(null);
         if (previous != null) {
-            if (previous.getMonto().compareTo(monto) != 0 || !type.equals(previous.getTipo())) {
+            if (previous.getMonto().compareTo(monto) != 0 || !type.equals(previous.getTipo())
+                    || !movement.getDescripcion().equals(previous.getDescripcion())) {
                 throw new IllegalArgumentException("El identificador de operación ya se usó con otros datos.");
             }
             return current;
@@ -585,7 +590,7 @@ public class BilleteraService {
                         .and("activadaPorUsuario").is(true)
                         .and("estado").nin(EstadoTarjeta.DESACTIVADA.name(), estado.name())),
                 new Update().set("estado", estado)
-                        .push("movimientos").atPosition(0).slice(MAX_MOVIMIENTOS_GUARDADOS).each(movement),
+                        .push("movimientos").atPosition(0).each(movement),
                 FindAndModifyOptions.options().returnNew(true), BilleteraUniversal.class);
         if (updated != null) {
             return updated;
@@ -634,7 +639,7 @@ public class BilleteraService {
         BilleteraUniversal reserved = mongoOperations.findAndModify(
                 Query.query(criteria),
                 new Update().push("movimientos")
-                        .atPosition(0).slice(MAX_MOVIMIENTOS_GUARDADOS).each(pending),
+                        .atPosition(0).each(pending),
                 FindAndModifyOptions.options().returnNew(true),
                 BilleteraUniversal.class);
         if (reserved == null) {
@@ -655,6 +660,8 @@ public class BilleteraService {
         return procesarPagoCarga(usuarioId, pending, payer);
     }
 
+    @Scheduled(fixedDelayString = "${wallet.payments.reconciliation-interval-ms:15000}",
+            initialDelayString = "${wallet.payments.reconciliation-initial-delay-ms:15000}")
     public void revisarCargasPendientesVencidas() {
         LocalDateTime eligibleSince = LocalDateTime.now().minusSeconds(10);
         Query query = Query.query(Criteria.where("movimientos").elemMatch(
@@ -664,15 +671,14 @@ public class BilleteraService {
             for (MovimientoBilletera movement : wallet.getMovimientos()) {
                 if (!TOP_UP_PENDING.equals(movement.getTipo())
                         || movement.getFecha() == null
-                        || movement.getFecha().isAfter(eligibleSince)
-                        || movement.getIdPagoProveedor() == null
-                        || movement.getIdPagoProveedor().isBlank()) {
+                        || movement.getFecha().isAfter(eligibleSince)) {
                     continue;
                 }
                 try {
                     procesarPagoCarga(wallet.getUsuarioId(), movement, "");
-                } catch (RuntimeException ignored) {
-                    // Se volverá a intentar en el siguiente ciclo de conciliación.
+                } catch (RuntimeException exception) {
+                    LOGGER.warn("No se pudo conciliar la carga pendiente operationId={}, error={}; se reintentará.",
+                            movement.getOperacionId(), exception.getMessage());
                 }
             }
         }
@@ -758,10 +764,7 @@ public class BilleteraService {
         }
         Update update = new Update()
                 .inc("saldo", debito ? monto.negate() : monto)
-                .push("movimientos")
-                .atPosition(0)
-                .slice(MAX_MOVIMIENTOS_GUARDADOS)
-                .each(movement);
+                .push("movimientos").atPosition(0).each(movement);
         BilleteraUniversal updated = mongoOperations.findAndModify(
                 Query.query(criteria),
                 update,
@@ -783,7 +786,8 @@ public class BilleteraService {
                 .findFirst()
                 .orElse(null);
         if (previous != null) {
-            if (previous.getMonto().compareTo(monto) != 0 || !tipo.equals(previous.getTipo())) {
+            if (previous.getMonto().compareTo(monto) != 0 || !tipo.equals(previous.getTipo())
+                    || !safeDescription.equals(previous.getDescripcion())) {
                 throw new IllegalArgumentException("El identificador de operación ya se usó con otros datos.");
             }
             return current;
@@ -929,7 +933,7 @@ public class BilleteraService {
     }
 
     private static void validarMontoCarga(BigDecimal monto) {
-        if (monto.scale() > 2) {
+        if (monto.stripTrailingZeros().scale() > 2) {
             throw new IllegalArgumentException("El monto debe tener máximo dos decimales.");
         }
     }
@@ -948,6 +952,9 @@ public class BilleteraService {
         if (monto == null || monto.compareTo(BigDecimal.ZERO) <= 0
                 || monto.compareTo(MONTO_MAXIMO_SIMULADO) > 0) {
             throw new IllegalArgumentException("El monto debe ser mayor que cero y no superar $1.000.000 COP.");
+        }
+        if (monto.stripTrailingZeros().scale() > 2) {
+            throw new IllegalArgumentException("El monto debe tener máximo dos decimales.");
         }
         if (operacionId == null || operacionId.isBlank() || operacionId.length() > 100) {
             throw new IllegalArgumentException("Se requiere un identificador de operación válido.");

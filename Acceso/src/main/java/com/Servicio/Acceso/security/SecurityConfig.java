@@ -32,6 +32,8 @@ public class SecurityConfig {
     private final LoginSuccessHandler loginSuccessHandler;
     private final OAuth2AuthenticationSuccessHandler oauthSuccessHandler;
     private final JwtCookieService jwtCookieService;
+    private final LoginAttemptService loginAttempts;
+    private final LoginAttemptFilter loginAttemptFilter;
     private final boolean googleOAuthEnabled;
 
     public SecurityConfig(CustomUserDetailsService userDetailsService,
@@ -39,12 +41,16 @@ public class SecurityConfig {
             LoginSuccessHandler loginSuccessHandler,
             OAuth2AuthenticationSuccessHandler oauthSuccessHandler,
             JwtCookieService jwtCookieService,
+            LoginAttemptService loginAttempts,
+            LoginAttemptFilter loginAttemptFilter,
             @Value("${app.oauth.google.enabled:false}") boolean googleOAuthEnabled) {
         this.userDetailsService = userDetailsService;
         this.jwtAuthenticationFilter = jwtAuthenticationFilter;
         this.loginSuccessHandler = loginSuccessHandler;
         this.oauthSuccessHandler = oauthSuccessHandler;
         this.jwtCookieService = jwtCookieService;
+        this.loginAttempts = loginAttempts;
+        this.loginAttemptFilter = loginAttemptFilter;
         this.googleOAuthEnabled = googleOAuthEnabled;
     }
 
@@ -104,6 +110,10 @@ public class SecurityConfig {
                         .passwordParameter("password")
                         .successHandler(loginSuccessHandler)
                         .failureHandler((request, response, exception) -> {
+                            Object attemptKey = request.getAttribute(LoginAttemptFilter.ATTEMPT_KEY_ATTRIBUTE);
+                            if (attemptKey instanceof String key) {
+                                loginAttempts.recordFailure(key, System.currentTimeMillis());
+                            }
                             if (exception instanceof LockedException) {
                                 String correo = java.net.URLEncoder.encode(
                                         request.getParameter("correo"), java.nio.charset.StandardCharsets.UTF_8);
@@ -115,6 +125,7 @@ public class SecurityConfig {
                             }
                         })
                         .permitAll())
+                .addFilterBefore(loginAttemptFilter, UsernamePasswordAuthenticationFilter.class)
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
                 .logout(logout -> logout
                         .logoutUrl("/logout")
@@ -169,6 +180,13 @@ public class SecurityConfig {
     FilterRegistrationBean<JwtAuthenticationFilter> jwtFilterRegistration(
             JwtAuthenticationFilter filter) {
         FilterRegistrationBean<JwtAuthenticationFilter> registration = new FilterRegistrationBean<>(filter);
+        registration.setEnabled(false);
+        return registration;
+    }
+
+    @Bean
+    FilterRegistrationBean<LoginAttemptFilter> loginAttemptFilterRegistration(LoginAttemptFilter filter) {
+        FilterRegistrationBean<LoginAttemptFilter> registration = new FilterRegistrationBean<>(filter);
         registration.setEnabled(false);
         return registration;
     }

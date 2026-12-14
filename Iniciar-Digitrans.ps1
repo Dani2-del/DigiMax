@@ -170,6 +170,18 @@ try {
         [Environment]::SetEnvironmentVariable('LECTOR_API_KEY', $lectorApiKey, 'User')
     }
     $env:LECTOR_API_KEY = $lectorApiKey
+    $pagosServiceApiKey = [Environment]::GetEnvironmentVariable('PAGOS_SERVICE_API_KEY', 'User')
+    if ([string]::IsNullOrWhiteSpace($pagosServiceApiKey)) {
+        $pagosServiceApiKey = $env:PAGOS_SERVICE_API_KEY
+    }
+    if ([string]::IsNullOrWhiteSpace($pagosServiceApiKey)) {
+        $bytes = New-Object byte[] 32
+        $rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+        try { $rng.GetBytes($bytes) } finally { $rng.Dispose() }
+        $pagosServiceApiKey = [BitConverter]::ToString($bytes).Replace('-', '').ToLowerInvariant()
+        [Environment]::SetEnvironmentVariable('PAGOS_SERVICE_API_KEY', $pagosServiceApiKey, 'User')
+    }
+    $env:PAGOS_SERVICE_API_KEY = $pagosServiceApiKey
     $securityApiKey = [Environment]::GetEnvironmentVariable('ACCOUNT_SECURITY_API_KEY', 'User')
     if ([string]::IsNullOrWhiteSpace($securityApiKey)) {
         $securityApiKey = $env:ACCOUNT_SECURITY_API_KEY

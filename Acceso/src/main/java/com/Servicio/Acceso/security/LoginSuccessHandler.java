@@ -24,23 +24,28 @@ public class LoginSuccessHandler implements AuthenticationSuccessHandler {
     private final UsuarioRepository usuarios;
     private final UserSessionService userSessions;
     private final SecurityActivityService activity;
+    private final LoginAttemptService loginAttempts;
 
     public LoginSuccessHandler(JwtCookieService jwtCookieService,
             LoginNotificationService loginNotificationService,
             UsuarioRepository usuarios,
             UserSessionService userSessions,
-            SecurityActivityService activity) {
+            SecurityActivityService activity,
+            LoginAttemptService loginAttempts) {
         this.jwtCookieService = jwtCookieService;
         this.loginNotificationService = loginNotificationService;
         this.usuarios = usuarios;
         this.userSessions = userSessions;
         this.activity = activity;
+        this.loginAttempts = loginAttempts;
     }
 
     @Override
     public void onAuthenticationSuccess(HttpServletRequest request, HttpServletResponse response,
             Authentication authentication) throws IOException, ServletException {
         UserDetails userDetails = (UserDetails) authentication.getPrincipal();
+        String address = request.getRemoteAddr() == null ? "unknown" : request.getRemoteAddr();
+        loginAttempts.recordSuccess(address + ":" + userDetails.getUsername().trim().toLowerCase(java.util.Locale.ROOT));
         var usuario = usuarios.findByCorreoIgnoreCase(userDetails.getUsername())
                 .orElseThrow(() -> new IllegalStateException("No se encontró la cuenta autenticada."));
         if (usuario.isMfaEnabled()) {

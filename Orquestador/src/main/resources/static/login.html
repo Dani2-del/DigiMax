@@ -53,7 +53,13 @@
   </main>
   <script>
     const params = new URLSearchParams(window.location.search);
-    if (params.has('error')) document.getElementById('login-error').classList.remove('hidden');
+    if (params.has('error')) {
+      const error = document.getElementById('login-error');
+      if (params.get('error') === 'limit') {
+        error.textContent = 'Demasiados intentos. Espera 15 minutos antes de volver a intentarlo.';
+      }
+      error.classList.remove('hidden');
+    }
     if (params.has('salio')) document.getElementById('logout-note').classList.remove('hidden');
   </script>
 </body>

@@ -51,6 +51,7 @@
 
           <div class="registration-feedback messages">
             <p class="error" th:if="${param.error}">Credenciales incorrectas. Intenta de nuevo.</p>
+            <p class="error" th:if="${param.throttled}">Demasiados intentos. Espera 15 minutos antes de volver a intentarlo.</p>
             <p class="success" th:if="${mensaje}" th:text="${mensaje}"></p>
             <p class="error" th:if="${param.sessionExpired}">Tu sesión ha expirado. Por favor, inicia sesión nuevamente.</p>
           </div>

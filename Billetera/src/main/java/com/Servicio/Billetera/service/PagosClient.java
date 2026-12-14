@@ -15,9 +15,12 @@ public class PagosClient {
 
     private final RestClient restClient;
     private final String pagosUrl;
+    private final String serviceKey;
 
-    public PagosClient(@Value("${PAGOS_INTERNAL_URL:${app.pagos.base-url}}") String pagosUrl) {
+    public PagosClient(@Value("${PAGOS_INTERNAL_URL:${app.pagos.base-url}}") String pagosUrl,
+            @Value("${app.pagos.api-key:}") String serviceKey) {
         this.pagosUrl = pagosUrl.replaceAll("/+$", "");
+        this.serviceKey = serviceKey;
         SimpleClientHttpRequestFactory requestFactory = new SimpleClientHttpRequestFactory();
         requestFactory.setConnectTimeout(Duration.ofSeconds(2));
         requestFactory.setReadTimeout(Duration.ofSeconds(3));
@@ -36,8 +39,10 @@ public class PagosClient {
             BigDecimal monto,
             String descripcion,
             String pagador) {
+        requireServiceKey();
         ResultadoPago resultado = restClient.post()
                 .uri(pagosUrl + "/api/pagos")
+                .header("X-Pagos-Service-Key", serviceKey)
                 .body(new SolicitudPago(referencia, monto, "COP", descripcion, pagador))
                 .retrieve()
                 .body(ResultadoPago.class);
@@ -45,8 +50,10 @@ public class PagosClient {
     }
 
     public ResultadoPago consultar(String idProveedor) {
+        requireServiceKey();
         ResultadoPago resultado = restClient.get()
                 .uri(pagosUrl + "/api/pagos/{idProveedor}", idProveedor)
+                .header("X-Pagos-Service-Key", serviceKey)
                 .retrieve()
                 .body(ResultadoPago.class);
         ResultadoPago validado = validar(resultado);
@@ -54,6 +61,12 @@ public class PagosClient {
             throw new IllegalStateException("Pagos devolvió un resultado para otro identificador.");
         }
         return validado;
+    }
+
+    private void requireServiceKey() {
+        if (!StringUtils.hasText(serviceKey)) {
+            throw new IllegalStateException("Configura PAGOS_SERVICE_API_KEY para conectar con Pagos.");
+        }
     }
 
     private static ResultadoPago validar(ResultadoPago resultado) {

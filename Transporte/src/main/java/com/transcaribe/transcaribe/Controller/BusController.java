@@ -67,6 +67,15 @@ public class BusController {
             @RequestParam(required = false) String operationId,
             HttpSession session) {
         try {
+            var authentication = SecurityContextHolder.getContext().getAuthentication();
+            if (authentication == null || !authentication.isAuthenticated()) {
+                return ResponseEntity.status(401).body("Inicia sesión para pagar el pasaje.");
+            }
+            Usuario cuentaAutenticada = usuarioRepository.findByCorreo(authentication.getName())
+                    .orElse(null);
+            if (cuentaAutenticada == null || !usuarioId.equals(cuentaAutenticada.getId())) {
+                return ResponseEntity.status(403).body("Solo puedes pagar viajes desde tu propia cuenta.");
+            }
             SistemaTransporte sistema = obtenerSistemaActual(session);
             if (sistema == null) {
                 return ResponseEntity.badRequest().body("Selecciona un sistema de transporte válido.");
@@ -118,6 +127,11 @@ public class BusController {
     @PostMapping("/setup")
     @ResponseBody
     public ResponseEntity<String> setup(HttpSession session) {
+        var authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication == null || authentication.getAuthorities().stream()
+                .noneMatch(authority -> "ROLE_ADMIN".equals(authority.getAuthority()))) {
+            return ResponseEntity.status(403).body("Se requiere el rol de administrador.");
+        }
         if (obtenerSistemaActual(session) != SistemaTransporte.TRANSCARIBE) {
             return ResponseEntity.status(403)
                     .body("La configuración de buses está disponible solo para Transcaribe.");
