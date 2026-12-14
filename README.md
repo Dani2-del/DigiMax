@@ -21,7 +21,7 @@ Desarrollado en la **Fundación Universitaria Tecnológico Comfenalco** por:
 | `Billetera` | 8082 | Tarjeta universal, saldo compartido y cargas simuladas mediante Pagos, con movimientos y herramientas de moderación. |
 | `RecargasMovil` | 8083 | Catálogos, líneas y recargas simuladas; inicia pagos en Pagos y conserva su resultado en el historial. |
 | `Correo` | 8084 | API interna para el envío de correo mediante SMTP. |
-| `Pagos` | 8085 | API de prueba para iniciar y consultar pagos simulados en memoria; RecargasMovil la usa como medio de pago. |
+| `Pagos` | 8085 | API para iniciar y consultar pagos simulados, con solicitudes y estados persistidos en MongoDB; Billetera y RecargasMovil la usan como medio de pago. |
 | `Lector` | 8086 | Registra tarjetas Digitrans RFID en inventario y consulta tarjetas vinculadas e historial de titulares. |
 | `Seguridad` | 8088 | Centro de cuenta para consultar y revocar sesiones asociadas a la identidad central de Acceso. |
 | `Orquestador` | 8087 | Panel local para supervisar, detener y reiniciar los demás módulos; escribe logs en `Orquestador/logs/`. |
@@ -74,21 +74,25 @@ Cada módulo persistente usa una base MongoDB independiente:
 | Módulo | Variable opcional | URI predeterminada |
 | --- | --- | --- |
 | `Acceso` | `ACCESO_MONGODB_URI` | `mongodb://localhost:27017/digitrans_acceso` |
+| `Pagos` | `PAGOS_MONGODB_URI` | `mongodb://localhost:27017/digitrans_pagos` |
 | `Transporte` | `TRANSPORTE_MONGODB_URI` | `mongodb://localhost:27017/digitrans_transporte` |
 | `Billetera` | `BILLETERA_MONGODB_URI` | `mongodb://localhost:27017/digitrans_billetera` |
 | `RecargasMovil` | `RECARGAS_MONGODB_URI` | `mongodb://localhost:27017/digitrans_recargas` |
+| `Comunicaciones` | `COMUNICACIONES_MONGODB_URI` | `mongodb://localhost:27017/digitrans_comunicaciones` |
 | `Lector` | `LECTOR_MONGODB_URI` | `mongodb://localhost:27017/digitrans_lector` |
+
+Pagos persiste las referencias de idempotencia y los estados en `digitrans_pagos`. El proveedor sigue simulado, pero reiniciar el servicio ya no borra las solicitudes. En el perfil Atlas, `PAGOS_MONGODB_URI` puede derivarse de `ACCESO_MONGODB_URI` con el nombre de base `digitrans_pagos`.
 
 MongoDB crea cada base cuando el módulo realiza su primera escritura. `Correo` no necesita base de datos. La base antigua `Digitrans_Max` no se modifica ni migra automáticamente.
 
-Para alternar las cuatro bases MongoDB al iniciar toda la plataforma, usa uno de estos comandos desde la raíz:
+Para alternar las siete bases MongoDB al iniciar toda la plataforma, usa uno de estos comandos desde la raíz:
 
 ```powershell
 .\Iniciar-Digitrans.bat local
 .\Iniciar-Digitrans.bat atlas
 ```
 
-`local` conecta todos los módulos persistentes a `localhost:27017`, aunque las variables Atlas estén configuradas en Windows. `atlas` requiere que las cuatro variables `ACCESO_MONGODB_URI`, `TRANSPORTE_MONGODB_URI`, `BILLETERA_MONGODB_URI` y `RECARGAS_MONGODB_URI` estén disponibles en el proceso o en las variables de usuario. El script de configuración `configurar_mongodb_atlas.py` guarda estas últimas. El lanzador valida la configuración antes de reiniciar los servicios y les aplica el mismo perfil; no copia ni sincroniza datos entre bases.
+`local` conecta todos los módulos persistentes a `localhost:27017`, aunque las variables Atlas estén configuradas en Windows. `atlas` requiere las URI de Acceso, Pagos, Transporte, Billetera y Recargas; Comunicaciones y Lector pueden derivarse de la URI de Acceso si no están configuradas. El script de configuración `configurar_mongodb_atlas.py` guarda las URI principales. El lanzador valida la configuración antes de reiniciar los servicios y les aplica el mismo perfil; no copia ni sincroniza datos entre bases.
 
 Las direcciones de los servicios pueden personalizarse con `ACCESO_BASE_URL`, `BILLETERA_BASE_URL`, `PAGOS_BASE_URL`, `TRANSPORTE_URL`, `RECARGAS_URL`, `MAIL_SERVICE_URL` y `SEGURIDAD_URL`; sus valores locales predeterminados apuntan a los puertos indicados arriba.
 
@@ -106,7 +110,7 @@ Para iniciar Orquestador con las bases de datos de MongoDB Atlas, configura las 
 .\Iniciar-Orquestador.ps1
 ```
 
-El script comprueba las claves requeridas y las URI Atlas, activa el perfil `db-atlas` y ejecuta Orquestador. Requiere `APP_JWT_SECRET`, `MAIL_SERVICE_API_KEY`, `LECTOR_API_KEY` y las URI `ACCESO_MONGODB_URI`, `TRANSPORTE_MONGODB_URI`, `BILLETERA_MONGODB_URI` y `RECARGAS_MONGODB_URI`. También configura `LECTOR_MONGODB_URI` para la base `digitrans_lector` si no está definida. Las credenciales SMTP y OAuth de Google deben estar configuradas para las funciones que las utilizan.
+El script comprueba las claves requeridas y las URI Atlas, activa el perfil `db-atlas` y ejecuta Orquestador. Requiere `APP_JWT_SECRET`, `MAIL_SERVICE_API_KEY`, `LECTOR_API_KEY` y las URI `ACCESO_MONGODB_URI`, `PAGOS_MONGODB_URI`, `TRANSPORTE_MONGODB_URI`, `BILLETERA_MONGODB_URI` y `RECARGAS_MONGODB_URI`. También configura `LECTOR_MONGODB_URI` y `COMUNICACIONES_MONGODB_URI` para sus bases si no están definidas. Las credenciales SMTP y OAuth de Google deben estar configuradas para las funciones que las utilizan.
 
 El panel está en <http://localhost:8087>. La API de estado es `GET /api/estado`. La API de control también ofrece `POST /api/modulos/{nombre}/iniciar`, `/detener` y `/reiniciar`; estas rutas requieren el encabezado `X-Orquestador-Token` con el valor de `ORQUESTADOR_API_TOKEN`. El panel local usa una ruta protegida para sus acciones.
 
@@ -141,7 +145,7 @@ RecargasMovil inicia un pago en Pagos y deja la recarga en `PAGO_PENDIENTE`. Por
 
 La carga de Billetera permite seleccionar PSE con correo y contraseña ficticios, o tarjeta de débito con número ficticio. Billetera revisa automáticamente las cargas pendientes vencidas sin depender de que el usuario deje la página abierta. Esos campos solo se validan en el navegador y no se envían ni almacenan; el sistema conserva únicamente el método elegido. Las cargas quedan pendientes hasta que Pagos las apruebe automáticamente después de 10 segundos. Luego pulsa **Revisar pago** en Billetera. Para probar otros resultados, puedes llamar a `POST http://localhost:8085/api/pagos/{idProveedor}/rechazar` o `/cancelar` antes de la aprobación automática. El saldo se acredita de forma atómica una sola vez cuando el pago queda `APROBADO`; el historial conserva método, ID y resultado. No ingreses contraseñas PSE ni datos de tarjeta. Reintentar una misma carga usa la referencia original y no crea un segundo pago.
 
-Pagos también expone `POST http://localhost:8085/api/pagos` para iniciar pagos y `GET http://localhost:8085/api/pagos/{idProveedor}` para consultar su estado. Reutilizar la misma referencia con los mismos datos devuelve el pago original; usarla con datos distintos responde `409`. Las acciones manuales de aprobar, rechazar y cancelar son para pruebas locales, no deben exponerse sin protección en producción. La demora automática se configura con `pagos.simulacion.aprobacion-automatica-segundos` en `Pagos/src/main/resources/application.yml`. Los pagos se guardan en memoria y se pierden al reiniciar Pagos.
+Pagos también expone `POST http://localhost:8085/api/pagos` para iniciar pagos y `GET http://localhost:8085/api/pagos/{idProveedor}` para consultar su estado. Reutilizar la misma referencia con los mismos datos devuelve el pago original; usarla con datos distintos responde `409`. Las acciones manuales de aprobar, rechazar y cancelar son para pruebas locales, no deben exponerse sin protección en producción. La demora automática se configura con `pagos.simulacion.aprobacion-automatica-segundos` en `Pagos/src/main/resources/application.yml`. Los pagos, sus referencias idempotentes y su historial de estados se guardan en `digitrans_pagos`; los pagos pendientes se recuperan al iniciar el servicio. El proveedor sigue siendo simulado y no procesa cobros reales.
 
 Con todos los módulos activos, la página principal está en <http://localhost:8080>.
 
@@ -167,7 +171,7 @@ Abre Acceso en <http://localhost:8080>. Seguridad queda disponible en <http://lo
 
 MongoDB queda disponible en `localhost:27018` para herramientas locales, evitando el puerto `27017` de una instalación MongoDB que ya tengas. Puedes cambiarlo con `MONGO_PORT` en `.env`. La primera ejecución puede tardar mientras Docker descarga imágenes y compila las aplicaciones.
 
-Por defecto, los servicios usan el MongoDB local del Compose, incluso si tienes URI de Atlas configuradas para el arranque tradicional de DigiMAX. Si quieres que la versión Docker use Atlas, configura las variables `DOCKER_ACCESO_MONGODB_URI`, `DOCKER_TRANSPORTE_MONGODB_URI`, `DOCKER_BILLETERA_MONGODB_URI`, `DOCKER_RECARGAS_MONGODB_URI` y `DOCKER_LECTOR_MONGODB_URI` en `.env`; al hacerlo, los servicios escribirán en esas bases externas y la instancia Mongo local quedará sin uso.
+Por defecto, los servicios usan el MongoDB local del Compose, incluso si tienes URI de Atlas configuradas para el arranque tradicional de DigiMAX. Si quieres que la versión Docker use Atlas, configura las variables `DOCKER_ACCESO_MONGODB_URI`, `DOCKER_PAGOS_MONGODB_URI`, `DOCKER_TRANSPORTE_MONGODB_URI`, `DOCKER_BILLETERA_MONGODB_URI`, `DOCKER_RECARGAS_MONGODB_URI` y `DOCKER_LECTOR_MONGODB_URI` en `.env`; al hacerlo, los servicios escribirán en esas bases externas y la instancia Mongo local quedará sin uso.
 
 Las direcciones internas usan nombres de servicio de Compose; los enlaces abiertos por el navegador continúan usando `localhost`. El inicio de sesión de Google debe tener registrado el callback local `http://localhost:8080/login/oauth2/code/google`. Esta configuración está pensada para desarrollo local; no publiques sus puertos en Internet.
 

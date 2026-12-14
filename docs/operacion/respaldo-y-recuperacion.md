@@ -8,7 +8,7 @@ En Windows, instala MongoDB Database Tools y ejecuta desde la raíz del proyecto
 .\scripts\backup-digitrans.ps1
 ```
 
-El script crea un archivo comprimido por base de datos en `%LOCALAPPDATA%\Digitrans\backups\<fecha>`. Lee las variables `*_MONGODB_URI` de Acceso, Transporte, Billetera, Recargas móviles, Comunicaciones y Lector. Si no están definidas, usa las bases locales que aparecen en la configuración de cada módulo. No imprime las URI ni sus credenciales. Pagos usa actualmente el proveedor simulado en memoria y no tiene una base de datos propia que respaldar.
+El script crea un archivo comprimido por base de datos en `%LOCALAPPDATA%\Digitrans\backups\<fecha>`. Lee las variables `*_MONGODB_URI` de Acceso, Pagos, Transporte, Billetera, Recargas móviles, Comunicaciones y Lector. Si no están definidas, usa las bases locales que aparecen en la configuración de cada módulo. No imprime las URI ni sus credenciales. El proveedor de pago sigue simulado, pero sus solicitudes y estados ahora quedan en MongoDB.
 
 Si usas Atlas o contenedores, define esas variables en la sesión antes de ejecutar el script. Guarda una copia del respaldo en un destino privado distinto del equipo de desarrollo y limita su acceso: los archivos contienen información de cuentas y operaciones.
 

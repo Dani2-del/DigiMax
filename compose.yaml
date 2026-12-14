@@ -19,10 +19,14 @@ services:
       context: .
       dockerfile: Pagos/Dockerfile
     restart: unless-stopped
+    depends_on:
+      mongo:
+        condition: service_healthy
     ports:
       - "127.0.0.1:8085:8085"
     environment:
       SERVER_PORT: 8085
+      PAGOS_MONGODB_URI: ${DOCKER_PAGOS_MONGODB_URI:-mongodb://mongo:27017/digitrans_pagos}
 
   correo:
     build:

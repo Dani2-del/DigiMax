@@ -7,6 +7,7 @@ $ErrorActionPreference = 'Stop'
 
 $mongoDatabases = [ordered]@{
     ACCESO_MONGODB_URI = 'digitrans_acceso'
+    PAGOS_MONGODB_URI = 'digitrans_pagos'
     TRANSPORTE_MONGODB_URI = 'digitrans_transporte'
     BILLETERA_MONGODB_URI = 'digitrans_billetera'
     LECTOR_MONGODB_URI = 'digitrans_lector'
@@ -198,6 +199,16 @@ try {
                 if (-not [string]::IsNullOrWhiteSpace($accessUri)) {
                     $uri = ([regex]'^(mongodb\+srv://[^/]+/)[^/?]+').Replace(
                         $accessUri, '${1}digitrans_lector', 1)
+                }
+            }
+            if ($variable -eq 'PAGOS_MONGODB_URI' -and [string]::IsNullOrWhiteSpace($uri)) {
+                $accessUri = [Environment]::GetEnvironmentVariable('ACCESO_MONGODB_URI', 'Process')
+                if ([string]::IsNullOrWhiteSpace($accessUri)) {
+                    $accessUri = [Environment]::GetEnvironmentVariable('ACCESO_MONGODB_URI', 'User')
+                }
+                if (-not [string]::IsNullOrWhiteSpace($accessUri)) {
+                    $uri = ([regex]'^(mongodb\+srv://[^/]+/)[^/?]+').Replace(
+                        $accessUri, '${1}digitrans_pagos', 1)
                 }
             }
             if ($variable -eq 'COMUNICACIONES_MONGODB_URI' -and [string]::IsNullOrWhiteSpace($uri)) {

@@ -5,6 +5,7 @@ $root = Split-Path -Parent $MyInvocation.MyCommand.Path
 $requiredSecrets = @('APP_JWT_SECRET', 'MAIL_SERVICE_API_KEY', 'LECTOR_API_KEY')
 $atlasDatabases = [ordered]@{
     ACCESO_MONGODB_URI = 'digitrans_acceso'
+    PAGOS_MONGODB_URI = 'digitrans_pagos'
     TRANSPORTE_MONGODB_URI = 'digitrans_transporte'
     BILLETERA_MONGODB_URI = 'digitrans_billetera'
     RECARGAS_MONGODB_URI = 'digitrans_recargas'
@@ -33,6 +34,13 @@ foreach ($name in $requiredSecrets) {
 
 foreach ($name in $atlasDatabases.Keys) {
     $value = Get-AvailableEnvironmentValue $name
+    if ($name -eq 'PAGOS_MONGODB_URI' -and [string]::IsNullOrWhiteSpace($value)) {
+        $accesoUri = Get-AvailableEnvironmentValue 'ACCESO_MONGODB_URI'
+        if (-not [string]::IsNullOrWhiteSpace($accesoUri)) {
+            $value = ([regex]'^(mongodb\+srv://[^/]+/)[^/?]+').Replace(
+                $accesoUri, '${1}digitrans_pagos', 1)
+        }
+    }
     $database = [regex]::Escape($atlasDatabases[$name])
     if ([string]::IsNullOrWhiteSpace($value) -or $value -notmatch "^mongodb\+srv://[^/]+/$database(?:\?|$)") {
         throw "Falta una URI Atlas válida en $name. Revisa las variables de entorno de Windows."

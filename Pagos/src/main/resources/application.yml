@@ -1,6 +1,10 @@
 spring:
   application:
     name: pagos
+  data:
+    mongodb:
+      uri: ${PAGOS_MONGODB_URI:mongodb://localhost:27017/digitrans_pagos}
+      auto-index-creation: true
 
 server:
   port: ${SERVER_PORT:8085}
@@ -11,5 +15,6 @@ logging:
 
 pagos:
   proveedor: simulado
+  persistencia: mongodb
   simulacion:
     aprobacion-automatica-segundos: 0

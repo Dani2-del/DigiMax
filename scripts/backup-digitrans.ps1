@@ -15,6 +15,7 @@ New-Item -ItemType Directory -Path $backupDirectory -Force | Out-Null
 
 $databases = @(
     @{ Name = 'Acceso'; Variable = 'ACCESO_MONGODB_URI'; Default = 'mongodb://localhost:27017/digitrans_acceso' },
+    @{ Name = 'Pagos'; Variable = 'PAGOS_MONGODB_URI'; Default = 'mongodb://localhost:27017/digitrans_pagos' },
     @{ Name = 'Transporte'; Variable = 'TRANSPORTE_MONGODB_URI'; Default = 'mongodb://localhost:27017/digitrans_transporte' },
     @{ Name = 'Billetera'; Variable = 'BILLETERA_MONGODB_URI'; Default = 'mongodb://localhost:27017/digitrans_billetera' },
     @{ Name = 'RecargasMovil'; Variable = 'RECARGAS_MONGODB_URI'; Default = 'mongodb://localhost:27017/digitrans_recargas' },
