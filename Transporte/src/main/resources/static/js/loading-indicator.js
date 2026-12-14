@@ -10,13 +10,68 @@
     let shownAt = 0;
     let showTimer;
     let hideTimer;
+    let unlockTimer;
+    let backgroundBlocked = false;
+    let previousFocus = null;
+    let inertStates = [];
+
+    function blockBackground() {
+        if (backgroundBlocked) {
+            return;
+        }
+        backgroundBlocked = true;
+        previousFocus = document.activeElement;
+        document.documentElement.classList.add('global-loading-active');
+        document.body.classList.add('global-loading-active');
+
+        Array.from(overlay.parentElement.children).forEach(function (element) {
+            if (element === overlay) {
+                return;
+            }
+            inertStates.push({ element: element, wasInert: element.inert });
+            element.inert = true;
+        });
+
+        const card = overlay.querySelector('.global-loading-card');
+        if (card) {
+            card.focus({ preventScroll: true });
+        }
+    }
+
+    function unblockBackground() {
+        if (!backgroundBlocked || activeActions > 0 || overlay.classList.contains('is-visible')) {
+            return;
+        }
+        backgroundBlocked = false;
+        document.documentElement.classList.remove('global-loading-active');
+        document.body.classList.remove('global-loading-active');
+        inertStates.forEach(function (state) {
+            if (state.element.isConnected) {
+                state.element.inert = state.wasInert;
+            }
+        });
+        inertStates = [];
+
+        if (previousFocus && previousFocus.isConnected && typeof previousFocus.focus === 'function') {
+            previousFocus.focus({ preventScroll: true });
+        }
+        previousFocus = null;
+    }
+
+    function scheduleUnblock(delay) {
+        clearTimeout(unlockTimer);
+        unlockTimer = setTimeout(unblockBackground, delay);
+    }
 
     function showOverlay() {
         if (activeActions === 0) {
             return;
         }
+        clearTimeout(unlockTimer);
+        blockBackground();
         overlay.classList.add('is-visible');
         overlay.setAttribute('aria-hidden', 'false');
+        overlay.setAttribute('aria-busy', 'true');
         shownAt = Date.now();
     }
 
@@ -42,6 +97,9 @@
 
             clearTimeout(showTimer);
             if (!overlay.classList.contains('is-visible')) {
+                if (backgroundBlocked) {
+                    scheduleUnblock(220);
+                }
                 return;
             }
 
@@ -50,6 +108,8 @@
                 if (activeActions === 0) {
                     overlay.classList.remove('is-visible');
                     overlay.setAttribute('aria-hidden', 'true');
+                    overlay.setAttribute('aria-busy', 'false');
+                    scheduleUnblock(220);
                 }
             }, remainingVisibleTime);
         };
@@ -188,8 +248,12 @@
             activeActions = 0;
             clearTimeout(showTimer);
             clearTimeout(hideTimer);
+            clearTimeout(unlockTimer);
             overlay.classList.remove('is-visible');
             overlay.setAttribute('aria-hidden', 'true');
+            overlay.setAttribute('aria-busy', 'false');
+            activeActions = 0;
+            scheduleUnblock(0);
         }
     });
 })();

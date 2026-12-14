@@ -2,6 +2,8 @@ package com.Servicio.Acceso.service;
 
 import java.time.Instant;
 import java.util.List;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -40,5 +42,10 @@ public class SecurityActivityService {
 
     public List<SecurityActivityEvent> recent(String userId) {
         return events.findTop30ByUsuarioIdOrderByOcurrioEnDesc(userId);
+    }
+
+    public Page<SecurityActivityEvent> page(String userId, int page, int size) {
+        return events.findByUsuarioIdOrderByOcurrioEnDesc(userId,
+                PageRequest.of(Math.max(0, page), Math.max(1, Math.min(size, 20))));
     }
 }

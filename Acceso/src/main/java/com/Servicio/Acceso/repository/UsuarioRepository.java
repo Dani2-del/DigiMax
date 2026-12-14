@@ -51,6 +51,9 @@ public interface UsuarioRepository extends MongoRepository<Usuario, String> {
 
     long countByActivoTrue();
 
+    @Query(value = "{ 'activo': true }", fields = "{ '_id': 1, 'nombre': 1, 'correo': 1, 'activo': 1 }")
+    Stream<Usuario> streamActiveRecipients();
+
     long countByVerificadoFalse();
 
     long countByRole(String role);

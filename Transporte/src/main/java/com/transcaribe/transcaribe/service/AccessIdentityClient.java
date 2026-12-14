@@ -13,6 +13,7 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
 import org.springframework.web.client.RestClient;
+import org.slf4j.MDC;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 import org.springframework.web.util.UriComponentsBuilder;
@@ -43,7 +44,14 @@ public class AccessIdentityClient {
         // El directorio de transporte puede devolver miles de perfiles y consultar Atlas.
         // Tres segundos provocaban un 500 en páginas administrativas durante cargas normales.
         requestFactory.setReadTimeout(Duration.ofSeconds(20));
-        this.restClient = RestClient.builder().requestFactory(requestFactory).build();
+        this.restClient = RestClient.builder().requestFactory(requestFactory)
+                .requestInterceptor((request, body, execution) -> {
+                    String correlationId = MDC.get("correlationId");
+                    if (correlationId != null && !correlationId.isBlank()) {
+                        request.getHeaders().set("X-Correlation-ID", correlationId);
+                    }
+                    return execution.execute(request, body);
+                }).build();
     }
 
     public AccessUser currentUser() {

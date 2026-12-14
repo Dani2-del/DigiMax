@@ -6,7 +6,7 @@
   <meta name="color-scheme" content="light">
   <title>Verificación en dos pasos | Digitrans</title>
   <link rel="icon" type="image/svg+xml" th:href="@{/images/digitrans-mark.svg}">
-  <link rel="stylesheet" th:href="@{/css/mfa-challenge.css}">
+  <link rel="stylesheet" th:href="@{/css/mfa-challenge.css(v=20261211-2)}">
 </head>
 <body class="mfa-page">
   <main class="mfa-layout">
@@ -32,10 +32,21 @@
       <form class="mfa-form" th:action="@{/mfa/verify}" method="post">
         <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
         <label for="code">Código de verificación</label>
-        <input id="code" name="code" type="text" autocomplete="one-time-code" inputmode="numeric" maxlength="32" placeholder="000000" aria-describedby="mfa-hint" autofocus required>
-        <p class="mfa-hint" id="mfa-hint">Los códigos de la aplicación tienen 6 dígitos. También puedes usar un código de recuperación.</p>
+        <input id="code" name="code" type="text" autocomplete="one-time-code" inputmode="numeric" maxlength="6" minlength="6" pattern="[0-9]{6}" placeholder="000000" aria-describedby="mfa-hint" autofocus required>
+        <p class="mfa-hint" id="mfa-hint">Ingresa el código de seis dígitos que aparece en tu aplicación.</p>
         <button type="submit">Continuar <span aria-hidden="true">→</span></button>
       </form>
+
+      <details class="mfa-recovery-details">
+        <summary>Usar un código de recuperación</summary>
+        <p>Estos códigos tienen 10 caracteres y cada uno se puede usar una sola vez.</p>
+        <form class="mfa-form mfa-recovery-form" th:action="@{/mfa/verify}" method="post">
+          <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+          <label for="recoveryCode">Código de recuperación</label>
+          <input id="recoveryCode" name="code" type="text" inputmode="text" autocomplete="off" autocapitalize="characters" maxlength="10" minlength="10" pattern="[A-Za-z2-7]{10}" placeholder="XXXXXXXXXX" required>
+          <button type="submit">Verificar código <span aria-hidden="true">→</span></button>
+        </form>
+      </details>
 
       <p class="mfa-footnote"><span aria-hidden="true">🔒</span> Este paso ayuda a mantener tu cuenta protegida.</p>
     </section>

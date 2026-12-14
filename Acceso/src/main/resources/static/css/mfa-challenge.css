@@ -165,6 +165,27 @@ body.mfa-page {
   line-height: 1.55;
 }
 
+.mfa-recovery-details {
+  margin-top: 18px;
+  padding-top: 17px;
+  border-top: 1px solid #e8edf3;
+}
+
+.mfa-recovery-details summary {
+  width: fit-content;
+  color: #385174;
+  font-size: 13px;
+  font-weight: 750;
+  cursor: pointer;
+  text-underline-offset: 3px;
+}
+
+.mfa-recovery-details summary:hover { color: var(--mfa-orange-dark); }
+.mfa-recovery-details summary:focus-visible { outline: 3px solid rgba(251, 133, 0, .3); outline-offset: 4px; border-radius: 3px; }
+.mfa-recovery-details > p { margin: 10px 0 0; color: #78869a; font-size: 12px; line-height: 1.55; }
+.mfa-recovery-form { margin-top: 14px; }
+.mfa-recovery-form input { font-size: 16px; letter-spacing: .12em; text-transform: uppercase; }
+
 .mfa-form button {
   display: flex;
   min-height: 50px;

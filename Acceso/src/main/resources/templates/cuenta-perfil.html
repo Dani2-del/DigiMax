@@ -1,61 +1,175 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Mi cuenta — Digitrans</title>
-  <link rel="stylesheet" th:href="@{/css/usuario.css(v=20261025-2)}">
+  <meta name="theme-color" content="#101a2e">
+  <title>Mi perfil | Digitrans</title>
+  <link rel="stylesheet" th:href="@{/css/usuario.css}">
+  <link rel="stylesheet" th:href="@{/css/perfil.css(v=20261211-2)}">
   <th:block th:replace="~{fragments/loading-indicator :: styles}"></th:block>
 </head>
-<body class="login-page identity-page">
-  <div class="page">
-    <main class="center-card">
-      <section class="card">
-        <h1 class="title">Datos de mi cuenta</h1>
-        <p class="info-text">Para confirmar cambios en tu nombre, enviaremos un código a tu correo actual. Administra el correo y la contraseña desde Seguridad de la cuenta.</p>
-        <form th:action="@{/cuenta/perfil}" method="post" class="form">
-          <label for="nombre">Nombre</label>
-          <input type="text" id="nombre" name="nombre" th:value="${nombre}" required autocomplete="name">
+<body class="identity-page profile-page">
+  <header class="profile-topbar">
+    <a class="profile-brand" th:href="@{/servicios}">
+      <img th:src="@{/images/digitrans-mark.svg}" width="42" height="42" alt="">
+      <span><strong>Digitrans</strong><small>Tu cuenta</small></span>
+    </a>
+    <nav class="profile-nav" aria-label="Navegación de cuenta">
+      <a class="profile-nav-security" th:href="${seguridadUrl}">
+        <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+          <rect x="4" y="8" width="12" height="9" rx="2" stroke="currentColor" stroke-width="1.5"/>
+          <path d="M6.5 8V5.5a3.5 3.5 0 0 1 7 0V8M10 11.5v2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+        </svg>
+        Seguridad de la cuenta
+      </a>
+      <a class="profile-nav-back" th:href="@{/servicios}">Volver a servicios</a>
+    </nav>
+  </header>
+
+  <main class="profile-main">
+    <section class="profile-intro" aria-labelledby="profile-title">
+      <span class="profile-avatar" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none">
+          <circle cx="12" cy="8" r="4" stroke="currentColor" stroke-width="1.7"/>
+          <path d="M4.5 21a7.5 7.5 0 0 1 15 0" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+        </svg>
+      </span>
+      <div>
+        <p class="profile-eyebrow">TU ESPACIO PERSONAL</p>
+        <h1 id="profile-title">Mi perfil</h1>
+        <p>Consulta tus datos y administra la información personal de tu cuenta Digitrans.</p>
+      </div>
+    </section>
+
+    <div class="profile-layout">
+      <section class="profile-card profile-data-card" aria-labelledby="personal-data-title">
+        <header class="profile-card-heading">
+          <span class="profile-section-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none">
+              <circle cx="12" cy="8" r="3.5" stroke="currentColor" stroke-width="1.6"/>
+              <path d="M5 20a7 7 0 0 1 14 0" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+            </svg>
+          </span>
+          <div>
+            <p class="profile-card-kicker">INFORMACIÓN PERSONAL</p>
+            <h2 id="personal-data-title">Datos de mi cuenta</h2>
+            <p>El correo identifica tu cuenta y se administra desde Seguridad.</p>
+          </div>
+        </header>
+
+        <div class="profile-alert profile-alert-error" th:if="${error}" th:text="${error}" role="alert"></div>
+        <div class="profile-alert profile-alert-success" th:if="${mensaje}" th:text="${mensaje}" role="status"></div>
+
+        <form th:action="@{/cuenta/perfil}" method="post" class="profile-form">
+          <label for="nombre">Nombre completo</label>
+          <input type="text" id="nombre" name="nombre" th:value="${nombre}" required maxlength="120" autocomplete="name">
+          <p class="profile-field-hint">Para proteger tu cuenta, confirmaremos este cambio con un código enviado a tu correo actual.</p>
+
           <label for="correo">Correo vinculado</label>
-          <input type="email" id="correo" name="correo" th:value="${correo}" readonly autocomplete="email">
-          <button class="primary" type="submit">Guardar cambios</button>
+          <div class="profile-email-field">
+            <span class="profile-email-icon" aria-hidden="true">
+              <svg viewBox="0 0 20 20" fill="none">
+                <rect x="2.5" y="4" width="15" height="12" rx="2.5" stroke="currentColor" stroke-width="1.5"/>
+                <path d="m4 6 6 4.5L16 6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </span>
+            <input type="email" id="correo" name="correo" th:value="${correo}" readonly autocomplete="email" aria-describedby="email-help">
+            <span class="profile-verified" th:if="${usuarioVerificado}" title="Cuenta verificada" aria-label="Cuenta verificada">✓</span>
+          </div>
+          <p class="profile-field-hint" id="email-help">El correo no se cambia desde esta pantalla.</p>
+
+          <button class="profile-save" type="submit">
+            <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <path d="M4 3h10l3 3v11H3V4a1 1 0 0 1 1-1Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+              <path d="M6 3v5h8V3M6 17v-5h8v5" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+            </svg>
+            Guardar nombre
+          </button>
         </form>
-        <section class="sitm-profile-section" aria-labelledby="sitm-profile-title"
-                 th:if="${puedeCambiarSitm}">
-          <h2 id="sitm-profile-title">Sistema de transporte</h2>
-          <p class="sitm-current" th:if="${sitmDisponible and sitmActual != null}">
-            SITM actual: <strong th:text="${sitmActualNombre}">Transcaribe</strong>
-          </p>
-          <p class="sitm-current" th:if="${sitmDisponible and sitmActual == null}">
-            Aún no tienes un SITM seleccionado.
-          </p>
-          <p class="error" th:if="${sitmError}" th:text="${sitmError}" role="alert"></p>
-          <p class="sitm-moderator-notice" th:if="${esModeradorTransporte}">
-            Tu asignación de moderador está vinculada a este SITM. Si solicitas otro, no se cambiará
-            automáticamente; te enviaremos un correo para que contactes a soporte.
-          </p>
-          <form th:if="${sitmDisponible}" th:action="@{/cuenta/perfil/sitm}" method="post" class="sitm-change-form">
-            <label for="sitm">Cambiar SITM</label>
-            <select id="sitm" name="sitm" required>
-              <option value="" th:selected="${sitmActual == null}" disabled>Selecciona un SITM</option>
-              <option th:each="option : ${sitms}" th:value="${option.code}"
-                      th:text="${option.name}" th:selected="${option.code == sitmActual}"></option>
-            </select>
-            <button class="primary" type="submit"
-                    th:text="${esModeradorTransporte ? 'Solicitar cambio a soporte' : 'Cambiar SITM'}">
-              Cambiar SITM
-            </button>
-          </form>
-        </section>
-        <p class="error" th:if="${error}" th:text="${error}"></p>
-        <p class="success" th:if="${mensaje}" th:text="${mensaje}"></p>
-        <a th:href="${seguridadUrl + '/account/email'}" class="back-to-login">Cambiar correo</a>
-        <a th:href="${seguridadUrl}" class="back-to-login">Seguridad de la cuenta</a>
-        <a th:href="@{/servicios}" class="back-to-login">Volver a servicios</a>
       </section>
-    </main>
-    <div th:replace="~{fragments/footer :: footer}"></div>
-  </div>
+
+      <aside class="profile-side-column" aria-label="Accesos de cuenta">
+        <a class="profile-action-card" th:href="${seguridadUrl + '/account/email'}">
+          <span class="profile-action-icon profile-action-email" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none">
+              <rect x="3" y="5" width="18" height="14" rx="3" stroke="currentColor" stroke-width="1.7"/>
+              <path d="m5 7 7 5 7-5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </span>
+          <span class="profile-action-copy">
+            <small>CAMBIO DE CORREO</small>
+            <strong>Actualizar correo</strong>
+            <span>Verifica y cambia el correo principal de tu cuenta.</span>
+          </span>
+          <span class="profile-action-arrow" aria-hidden="true">↗</span>
+        </a>
+
+        <a class="profile-action-card" th:href="${seguridadUrl + '/account/password'}">
+          <span class="profile-action-icon profile-action-security" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none">
+              <path d="M12 3 20 6v6.1c0 4.8-3.3 8.9-8 10.6-4.7-1.7-8-5.8-8-10.6V6l8-3Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+              <path d="m9 12 2 2 4-4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </span>
+          <span class="profile-action-copy">
+            <small>ACCESO A TU CUENTA</small>
+            <strong>Cambiar contraseña</strong>
+            <span>Actualiza tu contraseña mediante el proceso de verificación.</span>
+          </span>
+          <span class="profile-action-arrow" aria-hidden="true">↗</span>
+        </a>
+      </aside>
+    </div>
+
+    <section class="profile-card profile-sitm-card" aria-labelledby="sitm-profile-title"
+             th:if="${puedeCambiarSitm}">
+      <header class="profile-card-heading">
+        <span class="profile-section-icon profile-section-icon-teal" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none">
+            <path d="M5 18V6a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v12M3 18h18M7 21h10" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="8" cy="14" r="1" fill="currentColor"/><circle cx="16" cy="14" r="1" fill="currentColor"/>
+          </svg>
+        </span>
+        <div>
+          <p class="profile-card-kicker">TRANSPORTE</p>
+          <h2 id="sitm-profile-title">Sistema integrado de transporte</h2>
+          <p>Selecciona el sistema que usas para viajar.</p>
+        </div>
+      </header>
+
+      <div class="sitm-status" th:if="${sitmDisponible and sitmActual != null}">
+        <span class="sitm-status-dot" aria-hidden="true"></span>
+        <span>SITM actual</span>
+        <strong th:text="${sitmActualNombre}">Transcaribe</strong>
+      </div>
+      <div class="sitm-status sitm-status-empty" th:if="${sitmDisponible and sitmActual == null}">
+        Aún no tienes un sistema de transporte seleccionado.
+      </div>
+      <p class="profile-field-hint" th:if="${!sitmDisponible and sitmError == null}">
+        Vuelve a cargar tu perfil para consultar la información de transporte.
+      </p>
+      <div class="profile-alert profile-alert-error" th:if="${sitmError}" th:text="${sitmError}" role="alert"></div>
+      <p class="sitm-moderator-notice" th:if="${esModeradorTransporte}">
+        Tu asignación de moderador está vinculada a este SITM. Si solicitas otro, no se cambiará automáticamente; enviaremos un correo para que contactes a soporte.
+      </p>
+
+      <form th:if="${sitmDisponible}" th:action="@{/cuenta/perfil/sitm}" method="post" class="profile-sitm-form">
+        <label for="sitm">Cambiar sistema</label>
+        <select id="sitm" name="sitm" required>
+          <option value="" th:selected="${sitmActual == null}" disabled>Selecciona un sistema</option>
+          <option th:each="option : ${sitms}" th:value="${option.code}"
+                  th:text="${option.name}" th:selected="${option.code == sitmActual}"></option>
+        </select>
+        <button class="profile-sitm-submit" type="submit"
+                th:text="${esModeradorTransporte ? 'Solicitar cambio a soporte' : 'Actualizar sistema'}">
+          Actualizar sistema
+        </button>
+      </form>
+    </section>
+  </main>
+
+  <div class="profile-footer"><th:block th:replace="~{fragments/footer :: footer}"></th:block></div>
   <th:block th:replace="~{fragments/loading-indicator :: overlay}"></th:block>
 </body>
 </html>

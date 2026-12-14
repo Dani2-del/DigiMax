@@ -82,6 +82,15 @@ public class AccountSecurityClient {
                 .retrieve().body(new org.springframework.core.ParameterizedTypeReference<java.util.List<ActivityEvent>>() { });
     }
 
+    public ActivityPage securityEventHistory(String token, int page) {
+        return client.get().uri(uriBuilder -> uriBuilder
+                        .path("/api/internal/account-security/events/history")
+                        .queryParam("page", Math.max(0, page))
+                        .build())
+                .headers(headers -> addHeaders(headers, token))
+                .retrieve().body(ActivityPage.class);
+    }
+
     public MfaStatus mfaStatus(String token) {
         return client.get().uri("/api/internal/account-security/mfa/status")
                 .headers(headers -> addHeaders(headers, token)).retrieve().body(MfaStatus.class);
@@ -117,6 +126,7 @@ public class AccountSecurityClient {
     public record EmailChangeResponse(String email, String name, String token, long expiresAtEpochSeconds) { }
     public record RecoveryResponse(boolean success, String status) { }
     public record ActivityEvent(String type, String description, java.time.Instant occurredAt) { }
+    public record ActivityPage(java.util.List<ActivityEvent> events, int page, int totalPages, long totalEvents) { }
     public record MfaStatus(boolean enabled, int recoveryCodesRemaining) { }
     public record MfaSetup(String secret, String otpauthUri) { }
     public record MfaConfirm(boolean enabled, java.util.List<String> recoveryCodes) { }

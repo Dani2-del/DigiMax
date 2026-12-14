@@ -11,6 +11,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.slf4j.MDC;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 
@@ -18,13 +21,18 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 public class EmailService {
 
     private static final Pattern VERIFICATION_CODE = Pattern.compile("\\b\\d{6}\\b");
+    private static final Pattern EMAIL_ADDRESS = Pattern.compile("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$");
+    private static final int BULK_BCC_SIZE = 50;
+    private static final Logger LOGGER = LoggerFactory.getLogger(EmailService.class);
 
     private final RestClient restClient;
     private final String apiKey;
+    private final String appPublicUrl;
 
     public EmailService(
             @Value("${app.mail.base-url}") String mailServiceUrl,
-            @Value("${app.mail.api-key}") String apiKey) {
+            @Value("${app.mail.api-key}") String apiKey,
+            @Value("${app.public-url:http://localhost:8080}") String appPublicUrl) {
         if (!StringUtils.hasText(apiKey)) {
             throw new IllegalArgumentException("MAIL_SERVICE_API_KEY debe tener un valor.");
         }
@@ -32,10 +40,18 @@ public class EmailService {
         requestFactory.setConnectTimeout(Duration.ofSeconds(3));
         requestFactory.setReadTimeout(Duration.ofSeconds(5));
         this.restClient = RestClient.builder()
+                .requestInterceptor((request, body, execution) -> {
+                    String correlationId = MDC.get("correlationId");
+                    if (correlationId != null && !correlationId.isBlank()) {
+                        request.getHeaders().set("X-Correlation-ID", correlationId);
+                    }
+                    return execution.execute(request, body);
+                })
                 .baseUrl(mailServiceUrl)
                 .requestFactory(requestFactory)
                 .build();
         this.apiKey = apiKey;
+        this.appPublicUrl = appPublicUrl == null ? "http://localhost:8080" : appPublicUrl.replaceAll("/+$", "");
     }
 
     public void enviarCodigoVerificacion(String correo, String nombre, String codigo) {
@@ -80,6 +96,50 @@ public class EmailService {
                         + "\n\nSi no reconoces esta actividad, inicia sesión, revisa tus sesiones activas y protege tu cuenta.");
     }
 
+    public int enviarNotificacionMensajeAdministracion(List<String> destinatarios, String asunto, String cuerpo) {
+        List<String> suppliedRecipients = destinatarios == null ? List.of() : destinatarios;
+        int invalidRecipients = (int) suppliedRecipients.stream()
+                .filter(email -> !StringUtils.hasText(email)
+                        || !EMAIL_ADDRESS.matcher(email.trim()).matches())
+                .count();
+        List<String> validRecipients = suppliedRecipients.stream()
+                .filter(StringUtils::hasText).map(String::trim)
+                .filter(email -> EMAIL_ADDRESS.matcher(email).matches()).distinct().toList();
+        if (suppliedRecipients.isEmpty()) return 0;
+
+        String safeSubject = asunto == null ? "" : asunto.replaceAll("[\\r\\n]+", " ").trim();
+        String messageBody = cuerpo == null ? "" : cuerpo;
+        String emailSubject = "Te ha llegado un mensaje de la administración | " + safeSubject;
+        String text = "Hola,\n\nTe ha llegado un mensaje de la administración de Digitrans.\n\n"
+                + "Asunto: " + safeSubject + "\n\n"
+                + "Mensaje:\n" + messageBody + "\n\n"
+                + "Puedes abrir Comunicaciones en Digitrans para consultar este mensaje.";
+        String accessUrl = appPublicUrl + "/servicios";
+        text += "\n\nAbre Digitrans: " + accessUrl;
+        EmailContent content = crearContenido("Mensaje de la administración", text, accessUrl);
+        int failed = invalidRecipients;
+        if (validRecipients.isEmpty()) return failed;
+
+        for (int start = 0; start < validRecipients.size(); start += BULK_BCC_SIZE) {
+            List<String> chunk = validRecipients.subList(start,
+                    Math.min(start + BULK_BCC_SIZE, validRecipients.size()));
+            try {
+                restClient.post()
+                        .uri("/api/emails/bulk")
+                        .header("X-Mail-Service-Key", apiKey)
+                        .body(new BulkEmailRequest(List.copyOf(chunk), emailSubject,
+                                content.text(), content.html()))
+                        .retrieve()
+                        .toBodilessEntity();
+            } catch (RestClientException exception) {
+                failed += chunk.size();
+                LOGGER.warn("Correo no pudo entregar el aviso administrativo a un lote de {} cuentas.",
+                        chunk.size(), exception);
+            }
+        }
+        return failed;
+    }
+
     private void enviar(String destinatario, String asunto, String texto) {
         EmailContent content = crearContenido(asunto, texto);
         try {
@@ -96,6 +156,10 @@ public class EmailService {
     }
 
     static EmailContent crearContenido(String asunto, String texto) {
+        return crearContenido(asunto, texto, null);
+    }
+
+    private static EmailContent crearContenido(String asunto, String texto, String actionUrl) {
         Matcher matcher = VERIFICATION_CODE.matcher(texto);
         StringBuilder contenidoHtml = new StringBuilder();
         int inicio = 0;
@@ -109,6 +173,13 @@ public class EmailService {
             inicio = matcher.end();
         }
         contenidoHtml.append(escaparHtml(texto.substring(inicio)));
+        String callToAction = StringUtils.hasText(actionUrl)
+                ? """
+                        <tr><td align="center" style="padding:0 32px 28px;">
+                          <a href="%s" style="display:inline-block;padding:13px 22px;border-radius:10px;background:#f59a23;color:#172235;text-decoration:none;font-weight:bold;">Abrir Digitrans</a>
+                        </td></tr>
+                        """.formatted(escaparHtml(actionUrl))
+                : "";
         String html = """
                 <!doctype html>
                 <html lang="es">
@@ -123,6 +194,7 @@ public class EmailService {
                         <tr><td style="padding:30px 32px;font-size:15px;line-height:1.8;color:#455267;">
                           <div style="white-space:pre-line;overflow-wrap:anywhere;">%s</div>
                         </td></tr>
+                        %s
                         <tr><td style="padding:16px 32px;border-top:1px solid #edf1f4;color:#8490a0;font-size:12px;line-height:1.5;">
                           Mensaje automático · Digitrans · Cartagena de Indias, Colombia
                         </td></tr>
@@ -131,7 +203,7 @@ public class EmailService {
                   </table>
                 </body>
                 </html>
-                """.formatted(escaparHtml(asunto), contenidoHtml);
+                """.formatted(escaparHtml(asunto), contenidoHtml, callToAction);
         return new EmailContent(texto, html);
     }
 
@@ -148,5 +220,9 @@ public class EmailService {
 
     @JsonInclude(JsonInclude.Include.NON_NULL)
     private record SendEmailRequest(List<String> to, String subject, String text, String html) {
+    }
+
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private record BulkEmailRequest(List<String> recipients, String subject, String text, String html) {
     }
 }

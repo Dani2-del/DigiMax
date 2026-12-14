@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0f172a">
   <title>Seguridad de la cuenta | Digitrans</title>
-  <link rel="stylesheet" th:href="@{/css/security.css}">
+  <link rel="stylesheet" th:href="@{/css/security.css(v=20261212-2)}">
 </head>
 <body>
   <nav th:replace="~{fragments/security-nav :: securityNav}"></nav>
@@ -138,26 +138,36 @@
       </div>
     </section>
 
-    <section class="panel" id="activity" aria-labelledby="activity-title">
-      <div class="panel-heading">
+    <section class="panel activity-panel" id="activity" aria-labelledby="activity-title">
+      <div class="panel-heading activity-heading">
         <div>
           <p class="eyebrow">Actividad de la cuenta</p>
           <h2 id="activity-title">Historial de seguridad</h2>
-          <p class="muted">Inicios de sesión y cambios importantes recientes.</p>
+          <p class="muted">Tus cinco eventos más recientes.</p>
         </div>
+        <span class="activity-count" th:if="${!activityUnavailable}"
+              th:text="|${#lists.size(activityEvents)} recientes|">5 recientes</span>
       </div>
       <div class="notice error" th:if="${activityUnavailable}" role="alert">No pudimos consultar el historial en este momento.</div>
       <div class="empty-state" th:if="${#lists.isEmpty(activityEvents) and !activityUnavailable}">
         <h3>Aún no hay actividad registrada</h3>
       </div>
-      <div class="session-list" th:if="${!#lists.isEmpty(activityEvents)}">
-        <article class="session-item" th:each="event : ${activityEvents}">
-          <div class="device-icon" aria-hidden="true">&#8226;</div>
-          <div class="session-info">
+      <div class="activity-list" th:if="${!#lists.isEmpty(activityEvents)}">
+        <article class="activity-item" th:each="event : ${activityEvents}">
+          <div class="activity-icon" th:classappend="${event.type() == 'LOGIN_MFA' ? ' activity-icon-login' : (event.type() == 'MFA_ENABLED' ? ' activity-icon-enabled' : (event.type() == 'MFA_DISABLED' ? ' activity-icon-disabled' : ''))}" aria-hidden="true">
+            <span th:if="${event.type() == 'LOGIN_MFA' or event.type() == 'LOGIN'}">&#8594;</span>
+            <span th:if="${event.type() == 'MFA_ENABLED'}">&#10003;</span>
+            <span th:if="${event.type() == 'MFA_DISABLED'}">&#8226;</span>
+            <span th:if="${event.type() != 'LOGIN_MFA' and event.type() != 'LOGIN' and event.type() != 'MFA_ENABLED' and event.type() != 'MFA_DISABLED'}">&#8226;</span>
+          </div>
+          <div class="activity-info">
             <h3 th:text="${event.description()}">Actividad de la cuenta</h3>
             <p><time th:datetime="${event.occurredAt()}" th:text="${#temporals.format(event.occurredAt(), 'dd/MM/yyyy HH:mm')}">fecha</time></p>
           </div>
         </article>
+      </div>
+      <div class="activity-footer">
+        <a class="button button-secondary activity-history-link" th:href="@{/activity}">Ver historial completo <span aria-hidden="true">&#8594;</span></a>
       </div>
     </section>
 

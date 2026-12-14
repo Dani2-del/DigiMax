@@ -14,6 +14,7 @@ public class AdminAuditEvent {
     private String administratorId;
     private String administratorEmail;
     private String action;
+    private String correlationId;
     private String targetId;
     private String details;
     private LocalDateTime createdAt = LocalDateTime.now();
@@ -26,6 +27,8 @@ public class AdminAuditEvent {
     public void setAdministratorEmail(String administratorEmail) { this.administratorEmail = administratorEmail; }
     public String getAction() { return action; }
     public void setAction(String action) { this.action = action; }
+    public String getCorrelationId() { return correlationId; }
+    public void setCorrelationId(String correlationId) { this.correlationId = correlationId; }
     public String getTargetId() { return targetId; }
     public void setTargetId(String targetId) { this.targetId = targetId; }
     public String getDetails() { return details; }

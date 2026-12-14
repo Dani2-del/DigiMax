@@ -92,6 +92,8 @@ Para alternar las cuatro bases MongoDB al iniciar toda la plataforma, usa uno de
 
 Las direcciones de los servicios pueden personalizarse con `ACCESO_BASE_URL`, `BILLETERA_BASE_URL`, `PAGOS_BASE_URL`, `TRANSPORTE_URL`, `RECARGAS_URL`, `MAIL_SERVICE_URL` y `SEGURIDAD_URL`; sus valores locales predeterminados apuntan a los puertos indicados arriba.
 
+`APP_PUBLIC_URL` define el destino del boton **Abrir Digitrans** incluido en los correos de mensajes administrativos. Para desarrollo local usa `http://localhost:8080`; en produccion configuralo con el dominio publico de la aplicacion.
+
 La consola global de Acceso consulta las bases de Transporte, Billetera y Recargas para consolidar transacciones. Usa las URI de MongoDB de cada módulo indicadas en la tabla; si personalizas una base, configura la misma URI en la variable correspondiente para que la consola pueda leer sus datos. El total global consolida operaciones por ID cuando los módulos comparten la misma referencia. Los reportes Excel permiten escoger conjuntos de datos, servicios y fechas.
 
 ## Orquestador local
@@ -189,6 +191,11 @@ Para correr una clase específica en Gradle, añade `--tests nombre.completo.DeL
 ```powershell
 .\Billetera\gradlew.bat -p Billetera test --tests com.Servicio.Billetera.service.BilleteraServiceTest
 ```
+
+## OperaciÃ³n
+
+- Crear respaldos MongoDB y consultar el procedimiento de recuperaciÃ³n: [guÃ­a de respaldo](docs/operacion/respaldo-y-recuperacion.md).
+- Las solicitudes exponen `X-Correlation-ID`; el identificador se propaga por los flujos conectados de pago y aparece en los logs.
 
 ## Estructura
 

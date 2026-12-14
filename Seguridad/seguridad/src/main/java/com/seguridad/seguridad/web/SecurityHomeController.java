@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.RequestAttribute;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import org.springframework.web.client.RestClientException;
 
@@ -66,10 +67,13 @@ public class SecurityHomeController {
             model.addAttribute("accessUnavailable", true);
         }
         try {
-            model.addAttribute("activityEvents", activityRows(accountSecurityClient.securityEvents(token)));
+            AccountSecurityClient.ActivityPage activityPage = accountSecurityClient.securityEventHistory(token, 0);
+            model.addAttribute("activityEvents", activityRows(activityPage.events()));
+            model.addAttribute("activityCount", activityPage.totalEvents());
             model.addAttribute("activityUnavailable", false);
         } catch (RestClientException | IllegalStateException exception) {
             model.addAttribute("activityEvents", List.of());
+            model.addAttribute("activityCount", 0L);
             model.addAttribute("activityUnavailable", true);
         }
         try {
@@ -80,6 +84,39 @@ public class SecurityHomeController {
             model.addAttribute("mfaUnavailable", true);
         }
         return "security/sessions";
+    }
+
+    @GetMapping("/activity")
+    public String activityHistory(
+            @AuthenticationPrincipal AuthenticatedIdentity identity,
+            @RequestAttribute(RemoteAccessAuthenticationFilter.TOKEN_ATTRIBUTE) String token,
+            @RequestAttribute("_csrf") CsrfToken csrf,
+            @RequestParam(defaultValue = "0") int page,
+            Model model) {
+        csrf.getToken();
+        model.addAttribute("identity", identity);
+        model.addAttribute("csrf", csrf);
+        int requestedPage = Math.max(0, page);
+        try {
+            AccountSecurityClient.ActivityPage result = accountSecurityClient.securityEventHistory(token, requestedPage);
+            List<ActivityRow> rows = activityRows(result.events());
+            model.addAttribute("activityEvents", rows);
+            model.addAttribute("activityPage", result.page());
+            model.addAttribute("activityTotalPages", result.totalPages());
+            model.addAttribute("activityCount", result.totalEvents());
+            model.addAttribute("activityHasPrevious", result.page() > 0);
+            model.addAttribute("activityHasNext", result.page() + 1 < result.totalPages());
+            model.addAttribute("activityUnavailable", false);
+        } catch (RestClientException | IllegalStateException exception) {
+            model.addAttribute("activityEvents", List.of());
+            model.addAttribute("activityPage", 0);
+            model.addAttribute("activityTotalPages", 0);
+            model.addAttribute("activityCount", 0L);
+            model.addAttribute("activityHasPrevious", false);
+            model.addAttribute("activityHasNext", false);
+            model.addAttribute("activityUnavailable", true);
+        }
+        return "security/activity";
     }
 
     @PostMapping("/sessions/{sessionId}/close")
@@ -144,8 +181,12 @@ public class SecurityHomeController {
     private static List<ActivityRow> activityRows(List<AccountSecurityClient.ActivityEvent> events) {
         if (events == null) return List.of();
         ZoneId zone = ZoneId.of("America/Bogota");
-        return events.stream().map(event -> new ActivityRow(event.type(), event.description(),
-                LocalDateTime.ofInstant(event.occurredAt(), zone))).toList();
+        return events.stream()
+                .filter(event -> event != null && event.occurredAt() != null)
+                .sorted(java.util.Comparator.comparing(AccountSecurityClient.ActivityEvent::occurredAt).reversed())
+                .map(event -> new ActivityRow(event.type(), event.description(),
+                        LocalDateTime.ofInstant(event.occurredAt(), zone)))
+                .toList();
     }
 
     private static String deviceLabel(String userAgent) {

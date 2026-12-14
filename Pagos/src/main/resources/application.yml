@@ -5,6 +5,10 @@ spring:
 server:
   port: ${SERVER_PORT:8085}
 
+logging:
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss.SSS} %-5level [%thread] [corr:%X{correlationId:-none}] %logger{36} - %msg%n"
+
 pagos:
   proveedor: simulado
   simulacion:

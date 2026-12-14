@@ -40,4 +40,14 @@ public class EmailController {
         }
         emailSender.send(request);
     }
+
+    @PostMapping("/bulk")
+    public void sendBulk(@RequestHeader(name = API_KEY_HEADER, required = false) String suppliedApiKey,
+            @Valid @RequestBody BulkEmailRequest request) {
+        if (suppliedApiKey == null || !MessageDigest.isEqual(
+                apiKey, suppliedApiKey.getBytes(StandardCharsets.UTF_8))) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Credencial de servicio invalida.");
+        }
+        emailSender.sendBlindCopy(request);
+    }
 }

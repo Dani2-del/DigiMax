@@ -65,16 +65,7 @@ public class AccountProfileController {
     @GetMapping("/cuenta/perfil")
     public String perfil(@AuthenticationPrincipal UserDetails principal, Model model) {
         Usuario usuario = usuarios.findByCorreoIgnoreCase(principal.getUsername()).orElseThrow();
-        model.addAttribute("nombre", usuario.getNombre());
-        model.addAttribute("correo", usuario.getCorreo());
-        model.addAttribute("seguridadUrl", seguridadUrl);
-        model.addAttribute("sitms", List.of(
-                new SitmOption("TRANSCARIBE", "Transcaribe"),
-                new SitmOption("TRANSMILENIO", "TransMilenio"),
-                new SitmOption("TRANSMETRO", "Transmetro")));
-        model.addAttribute("puedeCambiarSitm", Usuario.ROLE_USER.equals(usuario.getRole())
-                || Usuario.ROLE_MODERATOR.equals(usuario.getRole()));
-        model.addAttribute("esModeradorTransporte", esModeradorTransporte(usuario));
+        addProfileBasics(usuario, model);
         try {
             SitmInfo sitmInfo = transportSitmClient.getSitm(jwtService.generateToken(principal));
             model.addAttribute("sitmActual", sitmInfo.currentSitm());
@@ -87,6 +78,21 @@ public class AccountProfileController {
                     "No se pudo consultar tu SITM ahora. Inténtalo nuevamente más tarde.");
         }
         return "cuenta-perfil";
+    }
+
+    private void addProfileBasics(Usuario usuario, Model model) {
+        model.addAttribute("nombre", usuario.getNombre());
+        model.addAttribute("correo", usuario.getCorreo());
+        model.addAttribute("usuarioVerificado", usuario.isVerificado());
+        model.addAttribute("seguridadUrl", seguridadUrl);
+        model.addAttribute("sitmDisponible", false);
+        model.addAttribute("sitms", List.of(
+                new SitmOption("TRANSCARIBE", "Transcaribe"),
+                new SitmOption("TRANSMILENIO", "TransMilenio"),
+                new SitmOption("TRANSMETRO", "Transmetro")));
+        model.addAttribute("puedeCambiarSitm", Usuario.ROLE_USER.equals(usuario.getRole())
+                || Usuario.ROLE_MODERATOR.equals(usuario.getRole()));
+        model.addAttribute("esModeradorTransporte", esModeradorTransporte(usuario));
     }
 
     @PostMapping("/cuenta/perfil/sitm")
@@ -162,9 +168,8 @@ public class AccountProfileController {
         AccountService.ProfileUpdateResult result =
                 accountService.validateNameUpdate(principal.getUsername(), nombre);
         if (result != AccountService.ProfileUpdateResult.READY) {
+            addProfileBasics(usuarios.findByCorreoIgnoreCase(principal.getUsername()).orElseThrow(), model);
             model.addAttribute("nombre", nombre);
-            model.addAttribute("correo", principal.getUsername());
-            model.addAttribute("seguridadUrl", seguridadUrl);
             model.addAttribute("error", profileError(result));
             return "cuenta-perfil";
         }
@@ -175,9 +180,8 @@ public class AccountProfileController {
             emailService.enviarCodigoCambioPerfil(
                     usuario.getCorreo(), usuario.getNombre(), code);
         } catch (MailDeliveryException exception) {
+            addProfileBasics(usuario, model);
             model.addAttribute("nombre", nombre);
-            model.addAttribute("correo", principal.getUsername());
-            model.addAttribute("seguridadUrl", seguridadUrl);
             model.addAttribute("error", "No se pudo enviar el código al correo actual. Inténtalo nuevamente.");
             return "cuenta-perfil";
         }
@@ -274,7 +278,7 @@ public class AccountProfileController {
 
     private String profileError(AccountService.ProfileUpdateResult result) {
         return switch (result) {
-            case INVALID_INPUT -> "Ingresa un nombre y un correo válidos.";
+            case INVALID_INPUT -> "Ingresa un nombre válido.";
             case EMAIL_IN_USE -> "Ese correo ya está asociado a otra cuenta.";
             case ACCOUNT_NOT_FOUND -> "No encontramos tu cuenta.";
             case READY -> "";

@@ -1,0 +1,660 @@
+<!doctype html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101f35">
+  <title>Mensajes enviados | Digitrans</title>
+  <link rel="stylesheet" th:href="@{/css/admin-global.css(v=20261214-4)}">
+  <th:block th:replace="~{fragments/loading-indicator :: styles}"></th:block>
+</head>
+<body class="global-admin-page">
+  <div class="global-admin-shell">
+    <aside class="global-sidebar">
+      <a class="global-brand" th:href="@{/admin/global}">
+        <img th:src="@{/images/digitrans-mark.svg}" width="40" height="40" alt="">
+        <span><strong>Digitrans</strong><small>Administración global</small></span>
+      </a>
+      <p class="sidebar-caption">PLATAFORMA</p>
+      <nav class="global-nav" aria-label="Navegación administrativa">
+        <a th:href="@{/admin/global}"><span>▦</span> Resumen</a>
+        <a th:href="@{/admin/global/usuarios}"><span>♙</span> Usuarios</a>
+        <a class="active" th:href="@{/admin/global/mensajes}"><span>✉</span> Mensajes</a>
+        <a th:href="@{/admin/global/transacciones}"><span>⇄</span> Transacciones</a>
+        <a th:href="@{/admin/global/analitica}"><span>◷</span> Analítica global</a>
+        <a th:href="@{/admin/global/chats}"><span>⌁</span> Chats operativos</a>
+        <a th:href="@{/admin/global/reportes}"><span>▤</span> Reportes Excel</a>
+        <a th:href="@{/admin/global/modelo-predictivo}"><span>⌁</span> Modelo predictivo</a>
+      </nav>
+      <div class="sidebar-bottom">
+        <a th:href="@{/servicios}" class="sidebar-back">← Volver a servicios</a>
+        <form th:action="@{/logout}" method="post">
+          <input type="hidden" th:if="${_csrf}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+          <button type="submit" class="sidebar-logout">Cerrar sesión</button>
+        </form>
+      </div>
+    </aside>
+
+    <main class="global-main">
+      <header class="global-topbar">
+        <div><p class="global-eyebrow">COMUNICACIÓN CON USUARIOS</p><h1>Centro de mensajes</h1></div>
+        <a class="back-dashboard" href="#message-compose-title">Redactar mensaje</a>
+      </header>
+
+      <div th:if="${mensaje}" class="global-alert success" role="status" th:text="${mensaje}"></div>
+      <div th:if="${error}" class="global-alert error" role="alert" th:text="${error}"></div>
+
+      <section class="users-panel message-compose-panel" aria-labelledby="message-compose-title">
+        <div class="users-panel-heading">
+          <div>
+            <h2 id="message-compose-title">Redactar mensaje</h2>
+            <p>Elige una cuenta activa o envía un aviso a todos los usuarios activos.</p>
+          </div>
+        </div>
+
+        <fieldset class="message-recipient-mode" aria-label="Tipo de envío">
+          <label><input type="radio" name="recipientMode" value="individual" checked> A un usuario</label>
+          <label><input type="radio" name="recipientMode" value="group"> A un grupo (2 o más)</label>
+          <label><input type="radio" name="recipientMode" value="broadcast"> A todos los usuarios activos</label>
+        </fieldset>
+
+        <div class="recipient-picker" th:attr="data-search-url=@{/admin/global/mensajes/destinatarios}">
+          <label id="recipient-search-label" for="recipient-search">Destinatario</label>
+          <input id="recipient-search" type="search" autocomplete="off" maxlength="80"
+                 placeholder="Escribe un nombre o correo" aria-controls="recipient-results" aria-autocomplete="list">
+          <div id="recipient-results" class="recipient-results" role="listbox" aria-label="Cuentas encontradas" hidden></div>
+          <p id="recipient-search-status" class="recipient-search-status" role="status" aria-live="polite">Escribe al menos dos caracteres para buscar.</p>
+          <div id="recipient-selected" class="recipient-selected" hidden>
+            <span class="recipient-selected-icon" aria-hidden="true">✓</span>
+            <span><strong id="recipient-selected-name"></strong><small id="recipient-selected-email"></small></span>
+            <button id="recipient-change" type="button">Cambiar</button>
+          </div>
+          <div id="group-recipient-selected" class="group-recipient-selected" hidden>
+            <div class="group-recipient-heading">
+              <strong id="group-recipient-count">0 seleccionados</strong>
+              <button id="group-recipient-clear" type="button">Limpiar selección</button>
+            </div>
+            <div id="group-recipient-chips" class="group-recipient-chips"></div>
+            <p id="group-recipient-hint">Selecciona al menos dos cuentas para enviar el mensaje al grupo.</p>
+          </div>
+        </div>
+
+        <form id="admin-message-form" class="admin-message-form" method="post" enctype="multipart/form-data"
+              th:action="@{/admin/global/mensajes/enviar}"
+              th:attr="data-broadcast-url=@{/admin/global/mensajes/envio-masivo}">
+          <input type="hidden" th:if="${_csrf}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+          <input id="broadcast-recipient-mode" type="hidden" name="recipientMode" value="INDIVIDUAL">
+          <fieldset id="message-fields" disabled>
+            <input id="recipient-id" type="hidden" name="recipientId">
+            <label>Plantilla
+              <select class="message-template-picker">
+                <option value="">Escribir desde cero</option>
+                <option value="aviso" data-category="GENERAL" data-subject="Aviso de Digitrans" data-body="Queremos compartir contigo la siguiente información:">Aviso general</option>
+                <option value="importante" data-category="IMPORTANTE" data-subject="Información importante" data-body="Tenemos información importante para ti:">Información importante</option>
+                <option value="accion" data-category="ACCION_REQUERIDA" data-subject="Acción requerida en tu cuenta" data-body="Por favor, revisa la siguiente información y completa la acción indicada:">Acción requerida</option>
+                <option value="mantenimiento" data-category="IMPORTANTE" data-subject="Mantenimiento programado" data-body="Te informamos que realizaremos un mantenimiento programado:">Mantenimiento programado</option>
+              </select>
+            </label>
+            <div class="admin-message-fields-grid">
+              <label>Categoría
+                <select name="categoria" required>
+                  <option value="GENERAL">General</option>
+                  <option value="IMPORTANTE">Importante</option>
+                  <option value="ACCION_REQUERIDA">Requiere acción</option>
+                </select>
+              </label>
+              <label>Asunto
+                <input name="asunto" required maxlength="120" placeholder="Información importante">
+              </label>
+            </div>
+            <label>Mensaje
+              <textarea name="mensaje" required maxlength="3000" rows="5" placeholder="Escribe el mensaje para su bandeja personal"></textarea>
+            </label>
+            <label id="message-image-label">Imagen opcional (PNG o JPG, máximo 2 MB)
+              <input id="message-image-input" type="file" name="imagen" accept="image/png,image/jpeg">
+            </label>
+            <p id="broadcast-image-note" class="broadcast-image-note" hidden>Los envíos a grupos y a todos no incluyen imágenes para que el proceso sea rápido y confiable.</p>
+            <div class="admin-message-submit-row">
+              <span id="message-submit-hint">El mensaje aparecerá en la bandeja de entrada del destinatario.</span>
+              <button class="message-dialog-submit" type="submit">Enviar mensaje</button>
+            </div>
+          </fieldset>
+        </form>
+
+      </section>
+
+      <dialog id="broadcast-preview-dialog" class="broadcast-dialog" aria-labelledby="broadcast-preview-title">
+        <div class="broadcast-dialog-header">
+          <div><p class="global-eyebrow">CONFIRMACIÓN 1 DE 2</p><h2 id="broadcast-preview-title">Revisa el mensaje</h2></div>
+          <button class="broadcast-dialog-close" type="button" data-close-dialog="broadcast-preview-dialog" aria-label="Cerrar">×</button>
+        </div>
+        <p class="broadcast-dialog-intro">Confirma que el destinatario y el contenido sean correctos antes de continuar.</p>
+        <div class="broadcast-preview-card">
+          <div><span>Destinatarios</span><strong id="broadcast-preview-audience"></strong></div>
+          <div id="broadcast-preview-group" hidden><span>Personas del grupo</span><p id="broadcast-preview-recipients"></p></div>
+          <div><span>Categoría</span><strong id="broadcast-preview-category"></strong></div>
+          <div><span>Asunto</span><strong id="broadcast-preview-subject"></strong></div>
+          <div class="broadcast-preview-body"><span>Mensaje</span><p id="broadcast-preview-body"></p></div>
+          <p class="broadcast-dialog-intro">Cada destinatario recibirÃ¡ tambiÃ©n un correo con el asunto y el contenido del mensaje.</p>
+        </div>
+        <div class="broadcast-dialog-actions">
+          <button type="button" class="back-dashboard" data-close-dialog="broadcast-preview-dialog">Editar mensaje</button>
+          <button type="button" id="broadcast-review-button" class="message-dialog-submit">Continuar</button>
+        </div>
+      </dialog>
+
+      <dialog id="broadcast-final-dialog" class="broadcast-dialog broadcast-final-dialog" aria-labelledby="broadcast-final-title">
+        <div class="broadcast-dialog-header">
+          <div><p class="global-eyebrow">CONFIRMACIÓN 2 DE 2</p><h2 id="broadcast-final-title">¿Confirmas el envío?</h2></div>
+          <button class="broadcast-dialog-close" type="button" data-close-dialog="broadcast-final-dialog" aria-label="Cerrar">×</button>
+        </div>
+        <p id="broadcast-final-summary" class="broadcast-dialog-intro"></p>
+        <label class="broadcast-final-check"><input id="broadcast-final-check" type="checkbox"> Confirmo que revisé el destinatario y el contenido del mensaje.</label>
+        <div class="broadcast-dialog-actions">
+          <button type="button" class="back-dashboard" data-close-dialog="broadcast-final-dialog">Volver</button>
+          <button type="button" id="broadcast-confirm-button" class="message-dialog-submit" disabled>Confirmar y enviar</button>
+        </div>
+      </dialog>
+
+      <dialog id="broadcast-progress-dialog" class="broadcast-dialog broadcast-progress-dialog" aria-labelledby="broadcast-progress-title">
+        <div class="broadcast-dialog-header">
+          <div><p class="global-eyebrow">ENVÍO EN CURSO</p><h2 id="broadcast-progress-title">Preparando el envío</h2></div>
+        </div>
+        <section id="broadcast-progress" class="broadcast-progress" aria-live="polite">
+          <div class="broadcast-progress-heading">
+            <strong id="broadcast-progress-status">Procesando destinatarios</strong>
+            <span id="broadcast-progress-percent">0%</span>
+          </div>
+          <div id="broadcast-progress-track" class="broadcast-progress-track" role="progressbar"
+               aria-label="Progreso del envío" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+            <span id="broadcast-progress-fill"></span>
+          </div>
+          <p id="broadcast-progress-detail">Preparando el envío…</p>
+        </section>
+      </dialog>
+
+      <dialog id="broadcast-complete-dialog" class="broadcast-dialog broadcast-complete-dialog" aria-labelledby="broadcast-complete-title">
+        <div class="broadcast-complete-mark" aria-hidden="true">✓</div>
+        <p class="global-eyebrow">RESULTADO DEL ENVÍO</p>
+        <h2 id="broadcast-complete-title">Mensajes enviados</h2>
+        <p id="broadcast-complete-summary" class="broadcast-complete-summary"></p>
+        <button id="broadcast-complete-close" class="message-dialog-submit" type="button">Volver al centro de mensajes</button>
+      </dialog>
+
+      <section class="users-panel message-history-panel" aria-labelledby="message-history-title">
+        <div class="users-panel-heading">
+          <div>
+            <h2 id="message-history-title">Historial de mensajes</h2>
+            <p>Mostrando los cinco envíos más recientes. El total incluye todo el historial.</p>
+          </div>
+          <span class="user-count" th:if="${!historyUnavailable}" th:text="|${totalMessages} enviados en total|">0 enviados en total</span>
+        </div>
+
+        <div class="global-alert error" th:if="${historyUnavailable}" role="alert">
+          No se pudo consultar el historial. Revisa que Comunicaciones esté disponible e inténtalo nuevamente.
+        </div>
+        <div class="message-history-empty" th:if="${!historyUnavailable and #lists.isEmpty(messages)}">
+          <span aria-hidden="true">✉</span>
+          <strong>Aún no se han enviado mensajes</strong>
+          <p>Cuando envíes un mensaje individual o masivo desde este centro, aparecerá aquí.</p>
+          <a href="#message-compose-title">Redactar el primer mensaje</a>
+        </div>
+
+        <div class="table-scroll" th:if="${!#lists.isEmpty(messages)}">
+          <table class="global-users-table message-history-table">
+            <thead>
+              <tr><th>Destinatario</th><th>Mensaje</th><th>Adjunto</th><th>Fecha de envío</th></tr>
+            </thead>
+            <tbody>
+              <tr th:each="message : ${messages}">
+                <td><strong th:text="${message.recipientName()}">Nombre del usuario</strong><small th:text="${message.recipientId()}">Identificador</small></td>
+                <td class="history-message-copy">
+                  <strong th:text="${message.subject()}">Asunto</strong>
+                  <small class="history-message-category" th:text="${message.categoryLabel()}">General</small>
+                  <small class="history-read-state" th:text="${message.readAt() == null ? 'Pendiente de lectura' : 'Leído'}">Pendiente de lectura</small>
+                  <small th:if="${message.readAt() != null}"
+                         th:text="|Leído el ${#temporals.format(message.readAt(), 'dd/MM/yyyy HH:mm')}|">Fecha de lectura</small>
+                  <details>
+                    <summary>Ver mensaje</summary>
+                    <p th:text="${message.body()}">Contenido del mensaje</p>
+                  </details>
+                </td>
+                <td>
+                  <span class="history-image-link" th:if="${message.hasImage()}">Imagen adjunta</span>
+                  <span class="history-no-image" th:unless="${message.hasImage()}">Sin imagen</span>
+                </td>
+                <td th:text="${message.createdAt() == null ? '—' : #temporals.format(message.createdAt(), 'dd/MM/yyyy HH:mm')}">Fecha</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+      </section>
+      <footer class="global-footer">Digitrans · Historial de comunicaciones administrativas</footer>
+    </main>
+  </div>
+  <script>
+    (() => {
+      const picker = document.querySelector(".recipient-picker");
+      const search = document.getElementById("recipient-search");
+      const results = document.getElementById("recipient-results");
+      const status = document.getElementById("recipient-search-status");
+      const selectedPanel = document.getElementById("recipient-selected");
+      const selectedName = document.getElementById("recipient-selected-name");
+      const selectedEmail = document.getElementById("recipient-selected-email");
+      const recipientId = document.getElementById("recipient-id");
+      const fields = document.getElementById("message-fields");
+      const changeButton = document.getElementById("recipient-change");
+      const templatePicker = document.querySelector(".message-template-picker");
+      const form = document.getElementById("admin-message-form");
+      const modeInputs = document.querySelectorAll("input[name='recipientMode']");
+      const searchLabel = document.getElementById("recipient-search-label");
+      const groupPanel = document.getElementById("group-recipient-selected");
+      const groupCount = document.getElementById("group-recipient-count");
+      const groupChips = document.getElementById("group-recipient-chips");
+      const groupHint = document.getElementById("group-recipient-hint");
+      const groupClear = document.getElementById("group-recipient-clear");
+      const recipientModeField = document.getElementById("broadcast-recipient-mode");
+      const imageLabel = document.getElementById("message-image-label");
+      const imageInput = document.getElementById("message-image-input");
+      const broadcastImageNote = document.getElementById("broadcast-image-note");
+      const submitHint = document.getElementById("message-submit-hint");
+      const previewDialog = document.getElementById("broadcast-preview-dialog");
+      const finalDialog = document.getElementById("broadcast-final-dialog");
+      const progressDialog = document.getElementById("broadcast-progress-dialog");
+      const completionDialog = document.getElementById("broadcast-complete-dialog");
+      const finalCheck = document.getElementById("broadcast-final-check");
+      const finalConfirm = document.getElementById("broadcast-confirm-button");
+      if (!picker || !search || !results || !status || !fields) return;
+
+      let debounceTimer;
+      let activeRequest;
+      let matches = [];
+      const groupRecipients = new Map();
+      let broadcastInProgress = false;
+      const currentMode = () => document.querySelector("input[name='recipientMode']:checked")?.value || "individual";
+      const openBroadcastDialog = (dialog) => {
+        document.documentElement.classList.add("broadcast-modal-open");
+        document.body.classList.add("broadcast-modal-open");
+        dialog.showModal();
+      };
+      const releaseBroadcastScrollLock = () => window.setTimeout(() => {
+        if (!document.querySelector("dialog[open]")) {
+          document.documentElement.classList.remove("broadcast-modal-open");
+          document.body.classList.remove("broadcast-modal-open");
+        }
+      }, 0);
+      [previewDialog, finalDialog, progressDialog, completionDialog].forEach((dialog) =>
+        dialog.addEventListener("close", releaseBroadcastScrollLock));
+      const renderGroupRecipients = () => {
+        groupCount.textContent = `${groupRecipients.size} seleccionado${groupRecipients.size === 1 ? "" : "s"}`;
+        groupChips.replaceChildren();
+        groupRecipients.forEach((user, id) => {
+          const chip = document.createElement("span");
+          chip.className = "group-recipient-chip";
+          const name = document.createElement("span");
+          name.textContent = `${user.name || "Cuenta Digitrans"} · ${user.email || ""}`;
+          const remove = document.createElement("button");
+          remove.type = "button";
+          remove.textContent = "×";
+          remove.setAttribute("aria-label", `Quitar a ${user.name || user.email || "este destinatario"}`);
+          remove.addEventListener("click", () => {
+            groupRecipients.delete(id);
+            renderGroupRecipients();
+            fields.disabled = groupRecipients.size < 2;
+          });
+          chip.append(name, remove);
+          groupChips.append(chip);
+        });
+        groupHint.textContent = groupRecipients.size < 2
+          ? "Selecciona al menos dos cuentas para enviar el mensaje al grupo."
+          : `El mensaje se enviará a estas ${groupRecipients.size} cuentas activas.`;
+      };
+      const setRecipientMode = () => {
+        const mode = currentMode();
+        const broadcast = mode === "broadcast";
+        const group = mode === "group";
+        picker.hidden = broadcast;
+        recipientModeField.value = broadcast ? "ALL" : group ? "GROUP" : "INDIVIDUAL";
+        if (broadcast) {
+          recipientId.value = "";
+          selectedPanel.hidden = true;
+          groupPanel.hidden = true;
+          fields.disabled = false;
+          imageLabel.hidden = true;
+          imageInput.disabled = true;
+          broadcastImageNote.hidden = false;
+          searchLabel.textContent = "Destinatario";
+          submitHint.textContent = "Se notificará a todas las cuentas activas. Puedes seguir esta tarea en el progreso.";
+          form.querySelector("button[type='submit']").textContent = "Enviar a todos";
+        } else if (group) {
+          recipientId.value = "";
+          selectedPanel.hidden = true;
+          search.hidden = false;
+          status.hidden = false;
+          groupPanel.hidden = false;
+          fields.disabled = groupRecipients.size < 2;
+          imageLabel.hidden = true;
+          imageInput.disabled = true;
+          broadcastImageNote.hidden = false;
+          searchLabel.textContent = "Destinatarios del grupo";
+          search.placeholder = "Busca por nombre o correo y agrega personas";
+          submitHint.textContent = `El mensaje se enviará a ${groupRecipients.size} personas seleccionadas.`;
+          form.querySelector("button[type='submit']").textContent = "Enviar al grupo";
+          renderGroupRecipients();
+        } else {
+          groupPanel.hidden = true;
+          imageLabel.hidden = false;
+          imageInput.disabled = false;
+          broadcastImageNote.hidden = true;
+          searchLabel.textContent = "Destinatario";
+          search.placeholder = "Escribe un nombre o correo";
+          fields.disabled = !recipientId.value;
+          submitHint.textContent = "El mensaje aparecerá en la bandeja de entrada del destinatario.";
+          form.querySelector("button[type='submit']").textContent = "Enviar mensaje";
+        }
+      };
+      const clearResults = () => {
+        results.replaceChildren();
+        results.hidden = true;
+        matches = [];
+      };
+      const selectRecipient = (user) => {
+        if (currentMode() === "group") {
+          if (!groupRecipients.has(user.id) && groupRecipients.size < 500) {
+            groupRecipients.set(user.id, user);
+            renderGroupRecipients();
+          }
+          fields.disabled = groupRecipients.size < 2;
+          search.value = "";
+          clearResults();
+          status.textContent = groupRecipients.size >= 500
+            ? "Alcanzaste el máximo de 500 destinatarios por grupo."
+            : "Puedes seguir buscando para agregar más personas.";
+          return;
+        }
+        recipientId.value = user.id;
+        selectedName.textContent = user.name || "Cuenta Digitrans";
+        selectedEmail.textContent = user.email || "";
+        selectedPanel.hidden = false;
+        search.hidden = true;
+        status.hidden = true;
+        clearResults();
+        fields.disabled = false;
+        templatePicker?.focus();
+      };
+      const renderResults = (users) => {
+        clearResults();
+        matches = users;
+        if (!users.length) {
+          status.textContent = "No encontramos cuentas activas con ese nombre o correo.";
+          return;
+        }
+        const fragment = document.createDocumentFragment();
+        users.forEach((user, index) => {
+          const option = document.createElement("button");
+          option.type = "button";
+          option.className = "recipient-result";
+          option.setAttribute("role", "option");
+          option.dataset.index = String(index);
+          const name = document.createElement("strong");
+          name.textContent = user.name || "Cuenta Digitrans";
+          const email = document.createElement("small");
+          email.textContent = user.email || "";
+          option.append(name, email);
+          option.addEventListener("click", () => selectRecipient(user));
+          fragment.append(option);
+        });
+        results.append(fragment);
+        results.hidden = false;
+        status.textContent = currentMode() === "group"
+          ? `${users.length} cuentas encontradas. Selecciona una para agregarla al grupo.`
+          : `${users.length} cuenta${users.length === 1 ? " encontrada" : "s encontradas"}. Selecciona el destinatario.`;
+      };
+      const findRecipients = async () => {
+        const term = search.value.trim();
+        activeRequest?.abort();
+        clearResults();
+        if (term.length < 2) {
+          status.textContent = "Escribe al menos dos caracteres para buscar.";
+          return;
+        }
+        activeRequest = new AbortController();
+        status.textContent = "Buscando cuentas…";
+        try {
+          const url = new URL(picker.dataset.searchUrl, window.location.origin);
+          url.searchParams.set("q", term);
+          const response = await fetch(url, {
+            credentials: "same-origin", cache: "no-store",
+            headers: { "Accept": "application/json" }, signal: activeRequest.signal
+          });
+          if (!response.ok) throw new Error("Search failed");
+          renderResults(await response.json());
+        } catch (error) {
+          if (error.name !== "AbortError") status.textContent = "No se pudo realizar la búsqueda. Intenta de nuevo.";
+        }
+      };
+      search.addEventListener("input", () => {
+        window.clearTimeout(debounceTimer);
+        debounceTimer = window.setTimeout(findRecipients, 240);
+      });
+      search.addEventListener("keydown", (event) => {
+        if (event.key === "Escape") clearResults();
+        if (event.key === "ArrowDown" && matches.length) {
+          event.preventDefault();
+          results.querySelector(".recipient-result")?.focus();
+        }
+      });
+      results.addEventListener("keydown", (event) => {
+        const option = event.target.closest(".recipient-result");
+        if (!option) return;
+        const index = Number(option.dataset.index);
+        if (event.key === "ArrowDown") {
+          event.preventDefault();
+          results.querySelector(`[data-index="${Math.min(index + 1, matches.length - 1)}"]`)?.focus();
+        } else if (event.key === "ArrowUp") {
+          event.preventDefault();
+          if (index === 0) search.focus();
+          else results.querySelector(`[data-index="${index - 1}"]`)?.focus();
+        } else if (event.key === "Escape") {
+          clearResults();
+          search.focus();
+        }
+      });
+      changeButton.addEventListener("click", () => {
+        recipientId.value = "";
+        selectedPanel.hidden = true;
+        search.hidden = false;
+        status.hidden = false;
+        fields.disabled = true;
+        search.focus();
+      });
+      groupClear.addEventListener("click", () => {
+        groupRecipients.clear();
+        renderGroupRecipients();
+        fields.disabled = true;
+        search.focus();
+      });
+      templatePicker?.addEventListener("change", () => {
+        const option = templatePicker.selectedOptions[0];
+        if (!option?.dataset.subject) return;
+        form.elements.asunto.value = option.dataset.subject;
+        form.elements.mensaje.value = option.dataset.body;
+        form.elements.categoria.value = option.dataset.category;
+        form.elements.mensaje.focus();
+        form.elements.mensaje.setSelectionRange(form.elements.mensaje.value.length, form.elements.mensaje.value.length);
+      });
+
+      modeInputs.forEach((input) => input.addEventListener("change", setRecipientMode));
+      setRecipientMode();
+
+      const updateBroadcastProgress = (job) => {
+        const fill = document.getElementById("broadcast-progress-fill");
+        const percent = document.getElementById("broadcast-progress-percent");
+        const track = document.getElementById("broadcast-progress-track");
+        const title = document.getElementById("broadcast-progress-title");
+        const status = document.getElementById("broadcast-progress-status");
+        const detail = document.getElementById("broadcast-progress-detail");
+        const value = Math.max(0, Math.min(100, Number(job.progress) || 0));
+        fill.style.width = `${value}%`;
+        percent.textContent = `${value}%`;
+        track.setAttribute("aria-valuenow", String(value));
+        const destination = currentMode() === "group" ? "grupo" : "masivo";
+        title.textContent = job.state === "RUNNING" ? `Envío al ${destination}`
+          : job.state === "FAILED" ? "Envío interrumpido" : `Envío al ${destination} completado`;
+        status.textContent = job.state === "RUNNING" ? "Procesando destinatarios"
+          : job.state === "FAILED" ? "El proceso se detuvo" : "Proceso finalizado";
+        const emailFailed = Number(job.emailFailed) || 0;
+        const emailStatus = emailFailed > 0
+          ? ` No se pudo enviar el aviso por correo a ${emailFailed.toLocaleString()} cuentas.` : "";
+        detail.textContent = `${job.detail} ${Number(job.sent).toLocaleString()} enviados de ${Number(job.total).toLocaleString()}; ${Number(job.failed).toLocaleString()} con error.${emailStatus}`;
+      };
+      const showBroadcastResult = (job, errorMessage) => {
+        const title = document.getElementById("broadcast-complete-title");
+        const summary = document.getElementById("broadcast-complete-summary");
+        const mode = currentMode();
+        if (errorMessage) {
+          title.textContent = "No se pudo completar el envío";
+          summary.textContent = errorMessage;
+        } else if (job.state === "FAILED") {
+          title.textContent = "El envío se interrumpió";
+          summary.textContent = `${Number(job.sent).toLocaleString()} mensajes enviados; el proceso se detuvo antes de completar los ${Number(job.total).toLocaleString()} destinatarios.`;
+        } else if (Number(job.total) === 0) {
+          title.textContent = "No hay cuentas activas";
+          summary.textContent = "No encontramos cuentas activas para recibir este mensaje.";
+        } else if (Number(job.failed) > 0) {
+          title.textContent = "Envío finalizado con errores";
+          summary.textContent = `El mensaje llegó a ${Number(job.sent).toLocaleString()} destinatarios. No se pudo entregar a ${Number(job.failed).toLocaleString()}.`;
+        } else {
+          title.textContent = mode === "group" ? "Mensaje enviado al grupo" : "Mensajes enviados a todos los usuarios";
+          summary.textContent = mode === "group"
+            ? `El mensaje llegó a las ${Number(job.sent).toLocaleString()} personas seleccionadas.`
+            : `El mensaje llegó a las ${Number(job.sent).toLocaleString()} cuentas activas.`;
+        }
+        const emailFailed = Number(job.emailFailed) || 0;
+        if (emailFailed > 0) {
+          if (Number(job.failed) === 0 && job.state !== "FAILED") {
+            title.textContent = "Mensajes enviados; aviso de correo pendiente";
+          }
+          summary.textContent += ` No se pudo enviar el aviso por correo a ${emailFailed.toLocaleString()} cuentas; los mensajes siguen disponibles en sus bandejas.`;
+        }
+        progressDialog.close();
+        openBroadcastDialog(completionDialog);
+      };
+      const pollBroadcast = async (jobId) => {
+        while (broadcastInProgress) {
+          const response = await fetch(`${form.dataset.broadcastUrl}/${encodeURIComponent(jobId)}`, {
+            credentials: "same-origin", cache: "no-store",
+            headers: { "Accept": "application/json", "X-Skip-Global-Loading": "true" }
+          });
+          if (!response.ok) throw new Error("No se pudo consultar el progreso del envío.");
+          const job = await response.json();
+          updateBroadcastProgress(job);
+          if (job.state !== "RUNNING") {
+            if (Number(job.progress) >= 100) await new Promise((resolve) => window.setTimeout(resolve, 420));
+            broadcastInProgress = false;
+            fields.disabled = false;
+            form.querySelector("button[type='submit']").disabled = false;
+            showBroadcastResult(job);
+            return;
+          }
+          await new Promise((resolve) => window.setTimeout(resolve, 900));
+        }
+      };
+      document.querySelectorAll("[data-close-dialog]").forEach((button) => {
+        button.addEventListener("click", () => document.getElementById(button.dataset.closeDialog)?.close());
+      });
+      document.getElementById("broadcast-review-button").addEventListener("click", () => {
+        previewDialog.close();
+        const subject = form.elements.asunto.value.trim();
+        const body = form.elements.mensaje.value.trim();
+        const category = form.elements.categoria.selectedOptions[0]?.textContent.trim() || "General";
+        const mode = currentMode();
+        const audience = mode === "group"
+          ? `${groupRecipients.size} personas seleccionadas`
+          : "Todas las cuentas activas";
+        document.getElementById("broadcast-final-title").textContent = "¿Confirmas el envío?";
+        document.getElementById("broadcast-final-summary").textContent =
+          `Se enviará “${subject}” (${category}) a ${audience}. El mensaje no se puede retirar una vez enviado.`;
+        document.getElementById("broadcast-final-summary").textContent +=
+          " Tambi\u00e9n se enviar\u00e1 un correo a cada destinatario con el asunto y el contenido del mensaje.";
+        finalCheck.checked = false;
+        finalConfirm.disabled = true;
+        openBroadcastDialog(finalDialog);
+      });
+      finalCheck.addEventListener("change", () => { finalConfirm.disabled = !finalCheck.checked; });
+      progressDialog.addEventListener("cancel", (event) => {
+        if (broadcastInProgress) event.preventDefault();
+      });
+
+      const startBroadcast = async () => {
+        const mode = currentMode();
+        broadcastInProgress = true;
+        const formData = new FormData(form);
+        formData.set("recipientMode", mode === "group" ? "GROUP" : "ALL");
+        formData.delete("recipientIds");
+        if (mode === "group") groupRecipients.forEach((user, id) => formData.append("recipientIds", id));
+        form.querySelector("button[type='submit']").disabled = true;
+        fields.disabled = true;
+        openBroadcastDialog(progressDialog);
+        document.getElementById("broadcast-progress-title").textContent = "Iniciando el envío";
+        document.getElementById("broadcast-progress-status").textContent = "Preparando destinatarios";
+        document.getElementById("broadcast-progress-detail").textContent = "Conectando con Comunicaciones…";
+        try {
+          const response = await fetch(form.dataset.broadcastUrl, {
+            method: "POST", credentials: "same-origin", body: formData,
+            headers: { "Accept": "application/json", "X-Skip-Global-Loading": "true" }
+          });
+          if (!response.ok) throw new Error(response.status === 401
+            ? "Tu sesión expiró. Inicia sesión nuevamente."
+            : response.status === 400 && mode === "group"
+              ? "No se pudo validar el grupo. Comprueba que las cuentas sigan activas y vuelve a seleccionarlas."
+              : "No se pudo iniciar el envío. Revisa el asunto y el mensaje.");
+          const job = await response.json();
+          updateBroadcastProgress(job);
+          await pollBroadcast(job.id);
+        } catch (error) {
+          broadcastInProgress = false;
+          fields.disabled = false;
+          form.querySelector("button[type='submit']").disabled = false;
+          showBroadcastResult(null, error.message);
+        }
+      };
+      document.getElementById("broadcast-complete-close").addEventListener("click", () => {
+        completionDialog.close();
+        window.location.reload();
+      });
+      finalConfirm.addEventListener("click", () => {
+        if (!finalCheck.checked || broadcastInProgress) return;
+        finalDialog.close();
+        startBroadcast();
+      });
+      form.addEventListener("submit", async (event) => {
+        const mode = currentMode();
+        if (mode === "individual") return;
+        event.preventDefault();
+        if (broadcastInProgress) return;
+        if (mode === "group" && groupRecipients.size < 2) {
+          groupHint.textContent = "Agrega al menos dos personas antes de enviar.";
+          search.focus();
+          return;
+        }
+        document.getElementById("broadcast-preview-audience").textContent = mode === "group"
+          ? `${groupRecipients.size} personas seleccionadas` : "Todas las cuentas activas";
+        document.getElementById("broadcast-preview-category").textContent =
+          form.elements.categoria.selectedOptions[0]?.textContent.trim() || "General";
+        document.getElementById("broadcast-preview-subject").textContent = form.elements.asunto.value.trim();
+        document.getElementById("broadcast-preview-body").textContent = form.elements.mensaje.value.trim();
+        const groupPreview = document.getElementById("broadcast-preview-group");
+        groupPreview.hidden = mode !== "group";
+        if (mode === "group") {
+          document.getElementById("broadcast-preview-recipients").textContent = [...groupRecipients.values()]
+            .map((user) => `${user.name || "Cuenta Digitrans"} (${user.email || "sin correo"})`).join(" · ");
+        }
+        openBroadcastDialog(previewDialog);
+      });
+    })();
+  </script>
+  <th:block th:replace="~{fragments/loading-indicator :: overlay}"></th:block>
+</body>
+</html>

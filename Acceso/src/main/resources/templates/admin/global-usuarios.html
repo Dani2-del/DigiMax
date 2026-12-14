@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Usuarios globales — Digitrans</title>
-  <link rel="stylesheet" th:href="@{/css/admin-global.css(v=20261031-1)}">
+  <link rel="stylesheet" th:href="@{/css/admin-global.css(v=20261212-4)}">
   <th:block th:replace="~{fragments/loading-indicator :: styles}"></th:block>
 </head>
 <body class="global-admin-page">
@@ -18,6 +18,7 @@
       <nav class="global-nav" aria-label="Navegación administrativa">
         <a th:href="@{/admin/global}"><span>▦</span> Resumen</a>
         <a class="active" th:href="@{/admin/global/usuarios}"><span>♙</span> Usuarios</a>
+        <a th:href="@{/admin/global/mensajes}"><span>✉</span> Mensajes</a>
         <a th:href="@{/admin/global/transacciones}"><span>⇄</span> Transacciones</a>
         <a th:href="@{/admin/global/analitica}"><span>◷</span> Analítica global</a>
         <a th:href="@{/admin/global/chats}"><span>⌁</span> Chats operativos</a>
@@ -85,9 +86,15 @@
             <tbody>
               <tr th:each="usuario : ${usuarios}">
                 <td><strong th:text="${usuario.nombre}">Nombre</strong><small th:text="${usuario.correo}">correo@ejemplo.com</small></td>
-                <td><span class="role-pill" th:text="${usuario.role}">ROLE_USER</span>
-                  <small th:if="${usuario.servicioAsignadoNombre != null}"
-                         th:text="${usuario.servicioAsignadoNombre}">Transcaribe</small>
+                <td>
+                  <div class="user-role-cell">
+                    <div class="user-role-details">
+                      <span class="role-pill" th:text="${usuario.role}">ROLE_USER</span>
+                      <small th:if="${usuario.servicioAsignadoNombre != null}"
+                             th:text="${usuario.servicioAsignadoNombre}">Transcaribe</small>
+                    </div>
+
+                  </div>
                 </td>
                 <td><span class="state-pill" th:classappend="${usuario.activo ? ' is-active' : ' is-inactive'}"
                           th:text="${usuario.activo ? 'Activa' : 'Suspendida'}">Activa</span></td>

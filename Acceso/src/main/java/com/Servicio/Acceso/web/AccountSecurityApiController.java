@@ -124,6 +124,24 @@ public class AccountSecurityApiController {
                 .orElseGet(java.util.List::of);
     }
 
+    @GetMapping("/events/history")
+    public ActivityPageResponse securityEventHistory(
+            @AuthenticationPrincipal UserDetails principal,
+            @RequestHeader(name = SERVICE_KEY_HEADER, required = false) String suppliedKey,
+            @org.springframework.web.bind.annotation.RequestParam(defaultValue = "0") int page) {
+        requireServiceKey(suppliedKey);
+        return users.findByCorreoIgnoreCase(principal.getUsername())
+                .map(user -> {
+                    var result = activity.page(user.getId(), page, 5);
+                    var entries = result.getContent().stream()
+                            .map(event -> new ActivityResponse(event.getTipo(), event.getDescripcion(), event.getOcurrioEn()))
+                            .toList();
+                    return new ActivityPageResponse(entries, result.getNumber(), result.getTotalPages(),
+                            result.getTotalElements());
+                })
+                .orElseGet(() -> new ActivityPageResponse(java.util.List.of(), 0, 0, 0));
+    }
+
     @GetMapping("/mfa/status")
     public MfaStatusResponse mfaStatus(@AuthenticationPrincipal UserDetails principal,
             @RequestHeader(name = SERVICE_KEY_HEADER, required = false) String suppliedKey) {
@@ -270,6 +288,8 @@ public class AccountSecurityApiController {
             @NotBlank String newPassword) { }
     public record RecoveryResponse(boolean success, String status) { }
     public record ActivityResponse(String type, String description, java.time.Instant occurredAt) { }
+    public record ActivityPageResponse(java.util.List<ActivityResponse> events, int page,
+            int totalPages, long totalEvents) { }
     public record MfaCodeRequest(@NotBlank String code) { }
     public record MfaLoginRequest(@NotBlank @Email String email, @NotBlank String code) { }
     public record MfaStatusResponse(boolean enabled, int recoveryCodesRemaining) { }

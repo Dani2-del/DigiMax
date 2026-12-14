@@ -76,4 +76,32 @@ public class EmailSender {
             throw new IllegalStateException("No se pudo enviar el correo.", exception);
         }
     }
+
+    public void sendBlindCopy(BulkEmailRequest request) {
+        if (!StringUtils.hasText(request.text()) && !StringUtils.hasText(request.html())) {
+            throw new IllegalArgumentException("El correo debe incluir contenido de texto o HTML.");
+        }
+
+        MimeMessage message = mailSender.createMimeMessage();
+        try {
+            MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
+            helper.setBcc(request.recipients().toArray(String[]::new));
+            helper.setSubject(request.subject());
+            if (StringUtils.hasText(sender)) {
+                helper.setFrom(sender);
+            }
+            if (StringUtils.hasText(request.text()) && StringUtils.hasText(request.html())) {
+                helper.setText(request.text(), request.html());
+            } else if (StringUtils.hasText(request.html())) {
+                helper.setText(request.html(), true);
+            } else {
+                helper.setText(request.text());
+            }
+            mailSender.send(message);
+        } catch (MessagingException exception) {
+            throw new IllegalStateException("No se pudo preparar el correo.", exception);
+        } catch (MailException exception) {
+            throw new IllegalStateException("No se pudo enviar el correo.", exception);
+        }
+    }
 }

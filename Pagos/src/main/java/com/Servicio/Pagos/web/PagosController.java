@@ -2,6 +2,8 @@ package com.Servicio.Pagos.web;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -23,6 +25,8 @@ import jakarta.validation.Valid;
 @RequestMapping("/api/pagos")
 public class PagosController {
 
+    private static final Logger LOGGER = LoggerFactory.getLogger(PagosController.class);
+
     private final ProveedorPago proveedorPago;
     private final ObjectProvider<SimuladorPago> simuladorPagoProvider;
 
@@ -34,13 +38,16 @@ public class PagosController {
 
     @PostMapping
     public ResponseEntity<ResultadoInicio> iniciar(@Valid @RequestBody SolicitudPago solicitud) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(proveedorPago.iniciar(solicitud));
+        ResultadoInicio result = proveedorPago.iniciar(solicitud);
+        LOGGER.info("Pago iniciado: providerId={}, estado={}", result.idProveedor(), result.estado());
+        return ResponseEntity.status(HttpStatus.CREATED).body(result);
     }
 
     @GetMapping("/{idProveedor}")
     public ResponseEntity<?> consultar(@PathVariable String idProveedor) {
         try {
             EstadoPago estado = proveedorPago.consultar(idProveedor);
+            LOGGER.info("Estado de pago consultado: providerId={}, estado={}", idProveedor, estado);
             return ResponseEntity.ok(new EstadoPagoResponse(idProveedor, estado));
         } catch (IllegalArgumentException exception) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND)
