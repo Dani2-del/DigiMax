@@ -78,6 +78,27 @@ $services = @(
         MainClass = 'com.Servicio.Comunicaciones.ComunicacionesApplication'
         Folder = 'Comunicaciones'
         Command = '.\gradlew.bat --no-daemon bootRun'
+    },
+    @{
+        Name = 'Transferencia'
+        Port = 8090
+        MainClass = 'com.Transferencia.Transferencia.TransferenciaApplication'
+        Folder = 'Transferencia/Transferencia'
+        Command = '.\gradlew.bat --no-daemon bootRun'
+    },
+    @{
+        Name = 'Streaming'
+        Port = 8091
+        MainClass = 'com.Streaming.Streaming.StreamingApplication'
+        Folder = 'Streaming/Streaming'
+        Command = '.\gradlew.bat --no-daemon bootRun'
+    },
+    @{
+        Name = 'Juegos'
+        Port = 8092
+        MainClass = 'com.Juegos.Juegos.JuegosApplication'
+        Folder = 'Juegos/Juegos'
+        Command = '.\gradlew.bat --no-daemon bootRun'
     }
 )
 
@@ -321,7 +342,7 @@ try {
         Write-Warning "No se encontró publicar_predicciones.py en $carpetaModelo. Se omite el modelo predictivo."
     }
 
-    Write-Host "Los nueve módulos están iniciados usando MongoDB $DatabaseProfile."
+    Write-Host "Los doce módulos están iniciados usando MongoDB $DatabaseProfile."
 }
 catch {
     Write-Error $_

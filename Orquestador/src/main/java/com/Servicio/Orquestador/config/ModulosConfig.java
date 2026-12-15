@@ -19,7 +19,10 @@ public class ModulosConfig {
             new ModuloConfig("RecargasMovil", "RecargasMovil", ".\\gradlew.bat --no-daemon bootRun", 8083),
             new ModuloConfig("Lector",        "Lector",        ".\\gradlew.bat --no-daemon bootRun", 8086),
             new ModuloConfig("Seguridad",     "Seguridad/seguridad", ".\\gradlew.bat --no-daemon bootRun", 8088),
-            new ModuloConfig("Comunicaciones", "Comunicaciones", ".\\gradlew.bat --no-daemon bootRun", 8089)
+            new ModuloConfig("Comunicaciones", "Comunicaciones", ".\\gradlew.bat --no-daemon bootRun", 8089),
+            new ModuloConfig("Transferencia",  "Transferencia/Transferencia", ".\\gradlew.bat --no-daemon bootRun", 8090),
+            new ModuloConfig("Streaming",      "Streaming/Streaming",         ".\\gradlew.bat --no-daemon bootRun", 8091),
+            new ModuloConfig("Juegos",          "Juegos/Juegos",               ".\\gradlew.bat --no-daemon bootRun", 8092)
     );
 
     public List<ModuloConfig> todos() {

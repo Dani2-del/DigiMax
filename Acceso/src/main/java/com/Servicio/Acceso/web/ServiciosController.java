@@ -24,6 +24,9 @@ public class ServiciosController {
     private final String billeteraUrl;
     private final String seguridadUrl;
     private final String comunicacionesUrl;
+    private final String streamingUrl;
+    private final String transferenciaUrl;
+    private final String juegosUrl;
     private final UsuarioRepository usuarios;
 
     public ServiciosController(
@@ -32,12 +35,18 @@ public class ServiciosController {
             @Value("${app.services.billetera-url}") String billeteraUrl,
             @Value("${app.services.seguridad-url:http://localhost:8088}") String seguridadUrl,
             @Value("${app.services.comunicaciones-url:http://localhost:8089}") String comunicacionesUrl,
+            @Value("${app.services.streaming-url:http://localhost:8091}") String streamingUrl,
+            @Value("${app.services.transferencia-url:http://localhost:8090}") String transferenciaUrl,
+            @Value("${app.services.juegos-url:http://localhost:8092}") String juegosUrl,
             UsuarioRepository usuarios) {
         this.transporteUrl = transporteUrl;
         this.recargasUrl = recargasUrl;
         this.billeteraUrl = billeteraUrl;
         this.seguridadUrl = seguridadUrl;
         this.comunicacionesUrl = comunicacionesUrl;
+        this.streamingUrl = streamingUrl;
+        this.transferenciaUrl = transferenciaUrl;
+        this.juegosUrl = juegosUrl;
         this.usuarios = usuarios;
     }
 
@@ -53,6 +62,9 @@ public class ServiciosController {
         model.addAttribute("billeteraUrl", billeteraUrl);
         model.addAttribute("seguridadUrl", seguridadUrl);
         model.addAttribute("comunicacionesUrl", comunicacionesUrl);
+        model.addAttribute("streamingUrl", streamingUrl);
+        model.addAttribute("transferenciaUrl", transferenciaUrl);
+        model.addAttribute("juegosUrl", juegosUrl);
         Usuario usuario = usuarios.findByCorreoIgnoreCase(authentication.getName()).orElse(null);
         String nombreCuenta = java.util.Optional.ofNullable(usuario)
                 .map(Usuario::getNombre)

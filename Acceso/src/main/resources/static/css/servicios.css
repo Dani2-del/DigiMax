@@ -367,36 +367,34 @@ body.login-page .services-page-shell {
 }
 
 .service-choice-streaming {
-  --service-color: #d34b85;
-  --service-tint: #fdebf3;
+  --service-color: #3b82f6;
+  --service-tint: #eff6ff;
 }
 
 .service-choice-banks {
-  --service-color: #267b63;
-  --service-tint: #e7f5ef;
+  --service-color: #a16207;
+  --service-tint: #fef9c3;
 }
 
 .service-choice-games {
-  --service-color: #b77b17;
-  --service-tint: #fff4dc;
+  --service-color: #ef4444;
+  --service-tint: #fef2f2;
 }
 
 .service-choice-upcoming {
-  --service-color: #667085;
-  --service-tint: #edf0f3;
-  cursor: default;
-  border-color: #e1e5e9;
-  background: #f7f8fa;
+  cursor: pointer;
+  border-color: color-mix(in srgb, var(--service-color) 22%, white);
+  background: #fff;
 }
 
 .service-choice-upcoming:hover {
-  border-color: var(--services-line);
-  box-shadow: 0 5px 14px rgba(16, 35, 56, 0.035);
-  transform: none;
+  border-color: var(--service-color);
+  box-shadow: 0 10px 22px rgba(16, 35, 56, 0.08);
+  transform: translateY(-2px);
 }
 
 .service-choice-upcoming:hover::after {
-  transform: none;
+  transform: scale(1.08);
 }
 
 .service-coming-soon {
@@ -405,9 +403,9 @@ body.login-page .services-page-shell {
   margin-top: auto;
   align-self: center;
   padding: 6px 10px;
-  border: 1px solid #d9dee4;
+  border: 1px solid color-mix(in srgb, var(--service-color) 25%, white);
   border-radius: 999px;
-  background: #e9edf1;
+  background: var(--service-tint);
   color: var(--service-color);
   font-size: 0.72rem;
   font-weight: 750;

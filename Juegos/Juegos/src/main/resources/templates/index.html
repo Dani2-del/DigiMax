@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f7fb">
+  <title th:text="|${serviceName} · Digitrans|">Juegos · Digitrans</title>
+  <link rel="stylesheet" th:href="@{/css/coming-soon.css}">
+</head>
+<body th:class="${themeClass}">
+  <header class="preview-nav">
+    <nav class="preview-nav-inner" aria-label="Navegación principal">
+      <a class="preview-brand" th:href="${portalUrl}" aria-label="Digitrans, volver a servicios">
+        <span class="preview-brand-mark">D</span><strong>Digitrans</strong>
+      </a>
+      <a class="preview-nav-back" th:href="${portalUrl}"><span aria-hidden="true">←</span> Volver a servicios</a>
+    </nav>
+  </header>
+  <main class="preview-layout">
+    <section class="preview-card" aria-labelledby="preview-title">
+      <span class="preview-icon" aria-hidden="true" th:text="${symbol}">✦</span>
+      <p class="preview-kicker">Estamos trabajando</p>
+      <h1 id="preview-title">Este servicio llegará próximamente</h1>
+      <p class="preview-description"><strong th:text="${serviceName}">Tarjetas de juegos</strong>: <span th:text="${description}">Estamos preparando este servicio para ti.</span></p>
+      <div class="preview-status"><span aria-hidden="true"></span> Vista previa del servicio · En desarrollo</div>
+    </section>
+    <footer class="preview-footer">DIGITRANS <span aria-hidden="true">·</span> UN SOLO ACCESO, MUCHAS POSIBILIDADES</footer>
+  </main>
+</body>
+</html>
