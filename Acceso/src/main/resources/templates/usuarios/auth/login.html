@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <link rel="stylesheet" th:href="@{/css/usuario.css(v=20261026-10)}" />
+  <link rel="stylesheet" th:href="@{/css/usuario.css(v=20261214-1)}" />
   <title>Iniciar sesión - Digitrans</title>
     <th:block th:replace="~{fragments/loading-indicator :: styles}"></th:block>
 </head>
@@ -47,6 +47,10 @@
           <div class="register-row">
             <span>¿No tienes cuenta?</span>
             <a th:href="@{/registro}" class="registration-login-link">Regístrate</a>
+          </div>
+
+          <div class="login-back-row">
+            <a th:href="@{/}" class="login-back-link">← Volver al inicio</a>
           </div>
 
           <div class="registration-feedback messages">

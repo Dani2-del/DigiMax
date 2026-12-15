@@ -197,6 +197,10 @@ try {
     $env:LECTOR_BASE_URL = 'http://localhost:8086'
 
     $env:SPRING_PROFILES_ACTIVE = "db-$DatabaseProfile"
+    if ([string]::IsNullOrWhiteSpace($env:PAGOS_PROVIDER)) {
+        $env:PAGOS_PROVIDER = 'simulado'
+        Write-Host 'Pagos usa el proveedor simulado para este arranque local.'
+    }
     if ($DatabaseProfile -eq 'atlas') {
         foreach ($variable in $mongoDatabases.Keys) {
             $uri = [Environment]::GetEnvironmentVariable($variable, 'User')

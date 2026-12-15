@@ -16,16 +16,18 @@
 * { box-sizing: border-box; }
 
 body.mfa-page {
+  position: relative;
   min-width: 320px;
   min-height: 100vh;
   margin: 0;
   background:
-    radial-gradient(ellipse at 15% 12%, rgba(251, 133, 0, .12), transparent 32rem),
-    radial-gradient(ellipse at 90% 88%, rgba(29, 78, 140, .10), transparent 35rem),
-    #f3f4f6;
+    linear-gradient(115deg, rgba(9, 19, 35, .76), rgba(14, 27, 47, .48)),
+    url("/images/digitrans_bg_naranja.jpg") center / cover fixed;
 }
 
 .mfa-layout {
+  position: relative;
+  z-index: 1;
   min-height: 100vh;
   display: flex;
   flex-direction: column;
@@ -39,11 +41,12 @@ body.mfa-page {
   align-items: center;
   gap: 11px;
   margin: 0 0 24px;
-  color: var(--mfa-ink);
+  color: #fff;
   font-size: 17px;
   font-weight: 800;
   letter-spacing: -.035em;
   text-decoration: none;
+  animation: mfa-brand-enter .55s cubic-bezier(.2,.75,.25,1) both;
 }
 
 .mfa-brand img {
@@ -65,6 +68,7 @@ body.mfa-page {
   border-radius: 22px;
   background: rgba(255, 255, 255, .96);
   box-shadow: 0 24px 70px rgba(26, 42, 68, .12);
+  animation: mfa-card-enter .7s cubic-bezier(.2,.75,.25,1) .08s both;
 }
 
 .mfa-card::after {
@@ -91,6 +95,7 @@ body.mfa-page {
   border-radius: 18px;
   color: var(--mfa-orange-dark);
   background: #fff3e7;
+  animation: mfa-emblem-enter .65s ease-out .42s both;
 }
 
 .mfa-emblem svg { width: 34px; height: 34px; }
@@ -231,7 +236,7 @@ body.mfa-page {
 
 .mfa-footer {
   margin-top: 19px;
-  color: #8993a2;
+  color: rgba(255, 255, 255, .76);
   font-size: 10px;
   font-weight: 750;
   letter-spacing: .1em;
@@ -239,6 +244,22 @@ body.mfa-page {
 }
 
 .mfa-footer span { padding: 0 5px; color: var(--mfa-orange); }
+
+@keyframes mfa-brand-enter {
+  from { opacity: 0; transform: translateY(-8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes mfa-card-enter {
+  from { opacity: 0; transform: translateY(18px) scale(.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes mfa-emblem-enter {
+  0% { opacity: 0; transform: scale(.82) rotate(-8deg); box-shadow: 0 0 0 0 rgba(251, 133, 0, .22); }
+  65% { opacity: 1; transform: scale(1.04) rotate(2deg); box-shadow: 0 0 0 10px rgba(251, 133, 0, 0); }
+  100% { opacity: 1; transform: scale(1) rotate(0); box-shadow: 0 0 0 0 rgba(251, 133, 0, 0); }
+}
 
 @media (max-width: 480px) {
   .mfa-layout { justify-content: flex-start; padding: 38px 14px 20px; }
@@ -249,5 +270,10 @@ body.mfa-page {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
 }

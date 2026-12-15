@@ -51,6 +51,13 @@ if ($SoloOrquestador) {
     }
     Save-OrquestadorEnvironmentValue 'ORQUESTADOR_PASSWORD' $orquestadorPassword
 
+    $pagosProvider = Get-OrquestadorEnvironmentValue 'PAGOS_PROVIDER'
+    if ([string]::IsNullOrWhiteSpace($pagosProvider)) {
+        $pagosProvider = 'simulado'
+        Write-Host 'Pagos usara el simulador local si inicias modulos desde el panel.'
+    }
+    Save-OrquestadorEnvironmentValue 'PAGOS_PROVIDER' $pagosProvider
+
     $apiToken = Get-OrquestadorEnvironmentValue 'ORQUESTADOR_API_TOKEN'
     if ([string]::IsNullOrWhiteSpace($apiToken)) {
         $bytes = New-Object byte[] 32
@@ -98,6 +105,13 @@ function Save-EnvironmentValue([string]$Name, [string]$Value) {
     [Environment]::SetEnvironmentVariable($Name, $Value, 'User')
     [Environment]::SetEnvironmentVariable($Name, $Value, 'Process')
 }
+
+$pagosProvider = Get-AvailableEnvironmentValue 'PAGOS_PROVIDER'
+if ([string]::IsNullOrWhiteSpace($pagosProvider)) {
+    $pagosProvider = 'simulado'
+    Write-Host 'Pagos usa el proveedor simulado para este arranque local.'
+}
+Save-EnvironmentValue 'PAGOS_PROVIDER' $pagosProvider
 
 foreach ($name in $requiredSecrets) {
     $value = Get-AvailableEnvironmentValue $name

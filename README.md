@@ -55,6 +55,8 @@ Configura estas variables de entorno para tu usuario o para las terminales donde
 | `SMTP_PASSWORD` | Contraseña o contraseña de aplicación SMTP. |
 | `SMTP_FROM` | Dirección visible del remitente; por defecto usa `SMTP_USERNAME`. |
 | `LECTOR_API_KEY` | Clave compartida por Lector, Billetera y Transporte para proteger las llamadas internas de RFID. |
+| `PAGOS_SERVICE_API_KEY` | Clave compartida entre Pagos y sus servicios clientes. |
+| `PAGOS_PROVIDER` | Proveedor de pagos. Debe configurarse explícitamente como `simulado` para desarrollo local; no hay un proveedor real implementado todavía. |
 | `ORQUESTADOR_API_TOKEN` | Token requerido por la API de control de Orquestador. |
 
 En Google Cloud Console, registra este URI de redirección para el cliente OAuth local:
@@ -145,7 +147,7 @@ RecargasMovil inicia un pago en Pagos y deja la recarga en `PAGO_PENDIENTE`. Por
 
 La carga de Billetera permite seleccionar PSE con correo y contraseña ficticios, o tarjeta de débito con número ficticio. Billetera revisa automáticamente las cargas pendientes vencidas sin depender de que el usuario deje la página abierta. Esos campos solo se validan en el navegador y no se envían ni almacenan; el sistema conserva únicamente el método elegido. Las cargas quedan pendientes hasta que Pagos las apruebe automáticamente después de 10 segundos. Luego pulsa **Revisar pago** en Billetera. Para probar otros resultados, puedes llamar a `POST http://localhost:8085/api/pagos/{idProveedor}/rechazar` o `/cancelar` antes de la aprobación automática. El saldo se acredita de forma atómica una sola vez cuando el pago queda `APROBADO`; el historial conserva método, ID y resultado. No ingreses contraseñas PSE ni datos de tarjeta. Reintentar una misma carga usa la referencia original y no crea un segundo pago.
 
-Pagos también expone `POST http://localhost:8085/api/pagos` para iniciar pagos y `GET http://localhost:8085/api/pagos/{idProveedor}` para consultar su estado. Reutilizar la misma referencia con los mismos datos devuelve el pago original; usarla con datos distintos responde `409`. Las acciones manuales de aprobar, rechazar y cancelar son para pruebas locales, no deben exponerse sin protección en producción. La demora automática se configura con `pagos.simulacion.aprobacion-automatica-segundos` en `Pagos/src/main/resources/application.yml`. Los pagos, sus referencias idempotentes y su historial de estados se guardan en `digitrans_pagos`; los pagos pendientes se recuperan al iniciar el servicio. El proveedor sigue siendo simulado y no procesa cobros reales.
+Pagos también expone `POST http://localhost:8085/api/pagos` para iniciar pagos y `GET http://localhost:8085/api/pagos/{idProveedor}` para consultar su estado. Reutilizar la misma referencia con los mismos datos devuelve el pago original; usarla con datos distintos responde `409`. El proveedor simulado y sus acciones de aprobar, rechazar y cancelar solo se habilitan si se configura explícitamente `PAGOS_PROVIDER=simulado`; los lanzadores locales lo activan para desarrollo. Compose exige que se defina esa variable. No uses el simulador para procesar pagos reales ni en producción: todavía no hay un proveedor real integrado y la aplicación falla al iniciar si no se selecciona uno disponible. Los pagos y su historial se guardan en `digitrans_pagos`.
 
 Con todos los módulos activos, la página principal está en <http://localhost:8080>.
 

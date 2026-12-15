@@ -23,7 +23,7 @@ import com.Servicio.Pagos.dominio.EstadoPago;
 import com.Servicio.Pagos.model.PagoPersistido;
 
 @Component
-@ConditionalOnProperty(name = "pagos.proveedor", havingValue = "simulado", matchIfMissing = true)
+@ConditionalOnProperty(name = "pagos.proveedor", havingValue = "simulado")
 public class ProveedorSimulado implements ProveedorPago, SimuladorPago {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(ProveedorSimulado.class);

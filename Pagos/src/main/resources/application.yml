@@ -16,7 +16,8 @@ logging:
 
 pagos:
   api-key: ${PAGOS_SERVICE_API_KEY:}
-  proveedor: simulado
+  # Fail closed: select `simulado` explicitly for local development.
+  proveedor: ${PAGOS_PROVIDER:}
   persistencia: mongodb
   simulacion:
-    aprobacion-automatica-segundos: 0
+    aprobacion-automatica-segundos: ${PAGOS_SIMULATED_APPROVAL_DELAY_SECONDS:10}

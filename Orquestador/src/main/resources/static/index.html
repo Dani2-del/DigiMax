@@ -94,7 +94,7 @@
     .action-buttons button:disabled { cursor: not-allowed; opacity: .55; transform: none; }
     .restart-button:disabled { cursor: wait; opacity: .65; transform: none; }
     .empty { padding: 28px; text-align: center; color: var(--muted); }
-    .logs-dialog { width: min(1000px, calc(100% - 28px)); max-width: none; max-height: min(82vh, 820px); padding: 0; overflow: hidden; border: 1px solid #555; border-radius: 18px; color: #f4f4f4; background: #111; box-shadow: 0 24px 80px #0009; }
+    .logs-dialog { width: min(1000px, calc(100% - 28px)); max-width: none; max-height: min(82vh, 820px); padding: 0; overflow: hidden; overscroll-behavior: contain; border: 1px solid #555; border-radius: 18px; color: #f4f4f4; background: #111; box-shadow: 0 24px 80px #0009; }
     .logs-dialog::backdrop { background: #000b; backdrop-filter: blur(3px); }
     .logs-heading { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 18px 22px; border-bottom: 1px solid #3b3b3b; }
     .logs-heading h2 { overflow-wrap: anywhere; }
@@ -105,7 +105,7 @@
     .logs-status.live::before { background: #39c86a; box-shadow: 0 0 10px #39c86a99; }
     .logs-status.error { color: #ffb6b6; }
     .logs-status.error::before { background: #e15555; }
-    .logs-output { min-height: 220px; max-height: 62vh; margin: 0; overflow: auto; padding: 18px 22px; color: #d7e3d7; background: #090b09; font: 12px/1.6 Consolas, "Cascadia Code", ui-monospace, monospace; white-space: pre-wrap; overflow-wrap: anywhere; tab-size: 4; }
+    .logs-output { min-height: 220px; max-height: 62vh; margin: 0; overflow: auto; overscroll-behavior: contain; padding: 18px 22px; color: #d7e3d7; background: #090b09; font: 12px/1.6 Consolas, "Cascadia Code", ui-monospace, monospace; white-space: pre-wrap; overflow-wrap: anywhere; tab-size: 4; }
     .logs-actions { display: flex; justify-content: flex-end; gap: 9px; padding: 13px 18px; border-top: 1px solid #3b3b3b; }
     .footer { padding-top: 20px; color: #aaa; font-size: 12px; text-align: center; letter-spacing: .08em; text-transform: uppercase; }
     @keyframes slide-down { from { opacity: 0; transform: translateY(-14px); } to { opacity: 1; transform: translateY(0); } }
@@ -125,6 +125,7 @@
   </style>
 </head>
 <body>
+  <div id="page-shell">
   <header class="topbar">
     <div class="topbar-inner">
       <span class="brand-mark" aria-hidden="true">D</span>
@@ -173,6 +174,7 @@
     </section>
     <footer class="footer">Digitrans · Orquestador local · Puerto 8087</footer>
   </main>
+  </div>
 
   <dialog id="logs-dialog" class="logs-dialog" aria-labelledby="logs-title">
     <div class="logs-heading">
@@ -231,6 +233,7 @@
       }
     }
     const logsDialog = document.getElementById('logs-dialog');
+    const pageShell = document.getElementById('page-shell');
     const logsOutput = document.getElementById('logs-output');
     const logsStatus = document.getElementById('logs-status');
     let activeLogsModule = null;
@@ -240,6 +243,34 @@
     let logGeneration = 0;
     let renderedLogText = '';
     const maxRenderedLogChars = 600000;
+    let backgroundScrollY = 0;
+    let bodyStyleBeforeLogs = null;
+
+    function lockPageBackground() {
+      backgroundScrollY = window.scrollY;
+      bodyStyleBeforeLogs = {
+        position: document.body.style.position,
+        top: document.body.style.top,
+        width: document.body.style.width,
+        overflow: document.body.style.overflow,
+        paddingRight: document.body.style.paddingRight
+      };
+      pageShell.inert = true;
+      const scrollbarWidth = Math.max(0, window.innerWidth - document.documentElement.clientWidth);
+      document.body.style.position = 'fixed';
+      document.body.style.top = `-${backgroundScrollY}px`;
+      document.body.style.width = '100%';
+      document.body.style.overflow = 'hidden';
+      if (scrollbarWidth) document.body.style.paddingRight = `${scrollbarWidth}px`;
+    }
+
+    function unlockPageBackground() {
+      if (!bodyStyleBeforeLogs) return;
+      pageShell.inert = false;
+      Object.assign(document.body.style, bodyStyleBeforeLogs);
+      bodyStyleBeforeLogs = null;
+      window.scrollTo(0, backgroundScrollY);
+    }
 
     function setLogsStatus(message, state = '') {
       logsStatus.textContent = message;
@@ -269,7 +300,10 @@
       logsOutput.textContent = 'Conectando con el archivo de logs…';
       document.getElementById('logs-title').textContent = `Logs · ${moduleName}`;
       setLogsStatus('Conectando');
-      if (!logsDialog.open) logsDialog.showModal();
+      if (!logsDialog.open) {
+        logsDialog.showModal();
+        lockPageBackground();
+      }
       pollModuleLogs(logGeneration);
     }
 
@@ -315,7 +349,10 @@
       }
     }
 
-    logsDialog.addEventListener('close', stopLogPolling);
+    logsDialog.addEventListener('close', () => {
+      stopLogPolling();
+      unlockPageBackground();
+    });
     document.getElementById('close-logs').addEventListener('click', () => logsDialog.close());
     document.getElementById('copy-logs').addEventListener('click', async () => {
       try {

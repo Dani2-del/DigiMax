@@ -2325,6 +2325,38 @@ body.registration-page::after {
   margin: -2px 0 0;
 }
 
+.login-page .login-back-row {
+  display: flex;
+  justify-content: center;
+  margin-top: 14px;
+}
+
+.login-page .login-back-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 42px;
+  padding: 9px 16px;
+  border: 1px solid #d9e0e8;
+  border-radius: 11px;
+  color: #52627a;
+  font-weight: 650;
+  text-decoration: none;
+  transition: border-color .18s ease, background .18s ease, color .18s ease, transform .18s ease;
+}
+
+.login-page .login-back-link:hover {
+  transform: translateY(-1px);
+  border-color: #e87500;
+  background: #fff7ed;
+  color: #9a4f00;
+}
+
+.login-page .login-back-link:focus-visible {
+  outline: 3px solid rgba(232, 117, 0, .28);
+  outline-offset: 2px;
+}
+
 .login-page .oauth-section {
   margin-top: 20px;
   animation: registration-field-enter 0.45s 0.58s both;
