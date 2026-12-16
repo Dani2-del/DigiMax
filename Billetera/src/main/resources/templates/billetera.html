@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title th:text="${rfidProfile != null ? 'Tarjeta Digitrans (RFID) | Digitrans' : 'Tarjeta universal | Digitrans'}">Tarjeta Digitrans</title>
-    <link rel="stylesheet" th:href="@{/css/billetera.css(v=20261027-1)}">
+    <link rel="stylesheet" th:href="@{/css/billetera.css(v=20261214-4)}">
 </head>
 <body>
 <nav class="wallet-section-nav" aria-label="Navegación de tu Billetera">
@@ -13,9 +13,7 @@
         <strong>Digitrans</strong>
     </a>
     <a th:if="${walletExists}" href="#mi-tarjeta">Mi tarjeta</a>
-    <a th:if="${walletExists}" href="#tarjeta-rfid">Tarjeta Digitrans (RFID)</a>
-    <a th:if="${walletExists}" href="#diseno-seguridad">Diseño y seguridad</a>
-    <a th:if="${walletExists and wallet.estado.name() == 'ACTIVA'}" href="#cargar-saldo">Cargar saldo</a>
+    <a th:if="${walletExists and wallet.estado.name() == 'ACTIVA'}" href="#llave-digitrans">Mi llave</a>
     <a th:if="${walletExists}" href="#movimientos">Movimientos</a>
     <a th:unless="${walletExists}" href="#activar-tarjeta">Activar tarjeta</a>
     <a th:href="${accesoUrl + '/servicios'}">Servicios</a>
@@ -89,11 +87,119 @@
         </div>
     </section>
 
-    <section th:if="${walletExists}" id="tarjeta-rfid" class="panel">
+    <section th:if="${walletExists and wallet.estado.name() == 'ACTIVA'}" id="llave-digitrans" class="panel wallet-key-panel">
+        <div class="wallet-key-heading">
+            <div>
+                <p class="eyebrow">PARA RECIBIR DINERO</p>
+                <h2>Tu Llave Digitrans</h2>
+                <p class="muted">Elige un identificador único para que otras personas encuentren tu cuenta y puedan enviarte dinero.</p>
+            </div>
+            <span class="wallet-key-symbol" aria-hidden="true">@</span>
+        </div>
+
+        <div th:if="${wallet.llaveDigitrans == null and wallet.llaveDigitransPendiente == null}">
+            <form th:action="@{/llave/guardar}" method="post" class="wallet-key-form">
+                <input type="hidden" th:if="${_csrf}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                <label for="llave-inicial">Crea tu llave</label>
+                <div class="wallet-key-input-row">
+                    <span aria-hidden="true">@</span>
+                    <input id="llave-inicial" name="llave" type="text" minlength="4" maxlength="20"
+                           pattern="[A-Za-z0-9][A-Za-z0-9._]{3,19}" autocomplete="off"
+                           placeholder="ej. juan1234" th:value="${llaveIngresada}" required>
+                    <button type="submit">Reservar llave</button>
+                </div>
+                <small>De 4 a 20 caracteres: letras sin tilde, números, punto o guion bajo. La llave no es una contraseña.</small>
+                <div th:if="${llaveSugerencias != null and !#lists.isEmpty(llaveSugerencias)}" class="wallet-key-suggestions">
+                    <span>Prueba una de estas:</span>
+                    <button th:each="sugerencia : ${llaveSugerencias}" type="button"
+                            class="wallet-key-suggestion" th:attr="data-key-suggestion=${sugerencia}"
+                            th:text="|@${sugerencia}|">@juan1234</button>
+                </div>
+            </form>
+        </div>
+
+        <div th:if="${wallet.llaveDigitransPendiente != null}" class="wallet-key-state is-pending" role="status"
+             th:attr="data-key-activation-at=${wallet.llaveDigitransActivaDesde}">
+            <div>
+                <strong th:if="${wallet.llaveDigitrans != null}">Tu llave actual sigue activa</strong>
+                <strong th:if="${wallet.llaveDigitrans == null}">Estamos preparando tu llave</strong>
+                <p th:if="${wallet.llaveDigitrans != null}" class="muted" th:text="|@${wallet.llaveDigitrans}|">@llave-actual</p>
+                <p class="muted">La nueva llave <strong th:text="|@${wallet.llaveDigitransPendiente}|">@llave-nueva</strong>
+                    estará disponible desde
+                    <strong th:text="${#temporals.format(wallet.llaveDigitransActivaDesde, 'dd/MM/yyyy HH:mm')}">fecha y hora</strong>.
+                    Se activará automáticamente.</p>
+            </div>
+            <span class="wallet-key-badge">Pendiente · 5 min</span>
+        </div>
+
+        <div th:if="${wallet.llaveDigitrans != null and wallet.llaveDigitransPendiente == null}" class="wallet-key-state">
+            <div>
+                <span class="wallet-key-badge is-active">Activa</span>
+                <p class="wallet-key-current" th:text="|@${wallet.llaveDigitrans}|">@llave-digitrans</p>
+                <p class="muted">Las llaves son identificadores públicos; nunca compartas contraseñas ni códigos de verificación.</p>
+            </div>
+            <details class="wallet-key-change">
+                <summary th:if="${llaveCambioDisponible}">Cambiar llave</summary>
+                <span th:unless="${llaveCambioDisponible}" class="wallet-key-cooldown"
+                      th:text="|Podrás cambiarla después del ${#temporals.format(llaveCambioDisponibleEn, 'dd/MM/yyyy HH:mm')}|">
+                    Podrás cambiarla más adelante
+                </span>
+                <form th:if="${llaveCambioDisponible}" th:action="@{/llave/guardar}" method="post" class="wallet-key-form">
+                    <input type="hidden" th:if="${_csrf}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                    <label for="llave-nueva">Nueva llave</label>
+                    <div class="wallet-key-input-row">
+                        <span aria-hidden="true">@</span>
+                        <input id="llave-nueva" name="llave" type="text" minlength="4" maxlength="20"
+                               pattern="[A-Za-z0-9][A-Za-z0-9._]{3,19}" autocomplete="off"
+                               placeholder="ej. juan1234" th:value="${llaveIngresada}" required>
+                        <button type="submit">Solicitar cambio</button>
+                    </div>
+                    <small>Solo puedes cambiar tu llave una vez cada 24 horas. La actual seguirá funcionando durante los cinco minutos de activación.</small>
+                    <div th:if="${llaveSugerencias != null and !#lists.isEmpty(llaveSugerencias)}" class="wallet-key-suggestions">
+                        <span>Prueba una de estas:</span>
+                        <button th:each="sugerencia : ${llaveSugerencias}" type="button"
+                                class="wallet-key-suggestion" th:attr="data-key-suggestion=${sugerencia}"
+                                th:text="|@${sugerencia}|">@juan1234</button>
+                    </div>
+                </form>
+            </details>
+        </div>
+    </section>
+
+    <section th:if="${walletExists}" class="wallet-quick-actions" aria-label="Acciones de Billetera">
+        <button th:if="${wallet.estado.name() == 'ACTIVA'}" type="button" class="wallet-action-card"
+                data-open-dialog="cargar-saldo" aria-haspopup="dialog">
+            <span class="wallet-action-icon wallet-action-icon-load" aria-hidden="true">＋</span>
+            <span class="wallet-action-copy"><strong>Cargar saldo</strong><small>Agrega fondos a tu tarjeta</small></span>
+            <span class="wallet-action-arrow" aria-hidden="true">↗</span>
+        </button>
+        <button th:if="${wallet.estado.name() != 'ACTIVA'}" type="button" class="wallet-action-card is-unavailable"
+                disabled aria-label="Cargar saldo, disponible cuando reactives la tarjeta">
+            <span class="wallet-action-icon wallet-action-icon-load" aria-hidden="true">＋</span>
+            <span class="wallet-action-copy"><strong>Cargar saldo</strong><small>Disponible al reactivar la tarjeta</small></span>
+        </button>
+        <button type="button" class="wallet-action-card" data-open-dialog="transferir-saldo" aria-haspopup="dialog">
+            <span class="wallet-action-icon wallet-action-icon-transfer" aria-hidden="true">⇄</span>
+            <span class="wallet-action-copy"><strong>Enviar dinero</strong><small>A una cuenta Digitrans o a otro banco</small></span>
+            <span class="wallet-action-arrow" aria-hidden="true">↗</span>
+        </button>
+        <button type="button" class="wallet-action-card" data-open-dialog="tarjeta-rfid" aria-haspopup="dialog">
+            <span class="wallet-action-icon wallet-action-icon-card" aria-hidden="true">▣</span>
+            <span class="wallet-action-copy"><strong>Tarjeta física y ajustes</strong><small>RFID, diseño y seguridad</small></span>
+            <span class="wallet-action-arrow" aria-hidden="true">↗</span>
+        </button>
+    </section>
+
+    <dialog th:if="${walletExists}" id="tarjeta-rfid" class="wallet-action-dialog panel" aria-labelledby="rfid-dialog-title">
+        <div class="wallet-dialog-topbar">
+            <span class="eyebrow">TU TARJETA DIGITRANS</span>
+            <button type="button" class="wallet-dialog-close" data-close-dialog aria-label="Cerrar ventana">×</button>
+        </div>
+        <section class="wallet-rfid-panel">
         <div class="section-heading">
             <div>
                 <p class="eyebrow">MÓDULO LECTOR</p>
-                <h2>Tarjeta Digitrans (RFID)</h2>
+                <h2 id="rfid-dialog-title">Tarjeta física y ajustes</h2>
             </div>
             <span class="section-icon" aria-hidden="true">▣</span>
         </div>
@@ -177,6 +283,7 @@
             </div>
         </details>
     </section>
+    </dialog>
 
     <section th:if="${!walletExists and !creacionPendiente}" id="activar-tarjeta" class="panel">
         <h2>Tu tarjeta universal no está activa</h2>
@@ -202,11 +309,16 @@
         </p>
     </section>
 
-    <section th:if="${walletExists and wallet.estado.name() == 'ACTIVA'}" id="cargar-saldo" class="panel">
+    <dialog th:if="${walletExists and wallet.estado.name() == 'ACTIVA'}" id="cargar-saldo"
+            class="wallet-action-dialog panel" aria-labelledby="load-dialog-title">
+        <div class="wallet-dialog-topbar">
+            <span class="eyebrow">CARGA SEGURA</span>
+            <button type="button" class="wallet-dialog-close" data-close-dialog aria-label="Cerrar ventana">×</button>
+        </div>
         <div class="section-heading">
             <div>
                 <p class="eyebrow">FONDOS</p>
-                <h2>Cargar saldo</h2>
+                <h2 id="load-dialog-title">Cargar saldo</h2>
             </div>
             <span class="section-icon" aria-hidden="true">＋</span>
         </div>
@@ -263,7 +375,34 @@
             </div>
             <button type="submit">Iniciar pago simulado</button>
         </form>
-    </section>
+    </dialog>
+
+    <dialog th:if="${walletExists}" id="transferir-saldo" class="wallet-action-dialog panel wallet-transfer-dialog"
+            aria-labelledby="transfer-dialog-title">
+        <div class="wallet-dialog-topbar">
+            <span class="eyebrow">ENVÍO DE DINERO</span>
+            <button type="button" class="wallet-dialog-close" data-close-dialog aria-label="Cerrar ventana">×</button>
+        </div>
+        <h2 id="transfer-dialog-title">¿A dónde quieres enviar?</h2>
+        <p class="muted">Elige el destino. Todo el flujo de envío comenzará desde Billetera.</p>
+        <div class="wallet-transfer-options" role="group" aria-label="Destino de la transferencia">
+            <button type="button" class="wallet-transfer-option" data-transfer-destination="digitrans"
+                    aria-pressed="false">
+                <span class="wallet-action-icon wallet-action-icon-transfer" aria-hidden="true">⇄</span>
+                <div><strong>A una cuenta Digitrans</strong><p>Envíos entre personas con cuenta Digitrans.</p></div>
+                <span class="wallet-coming-soon">En preparación</span>
+            </button>
+            <button type="button" class="wallet-transfer-option" data-transfer-destination="banco"
+                    aria-pressed="false">
+                <span class="wallet-action-icon wallet-action-icon-bank" aria-hidden="true">↗</span>
+                <div><strong>A otro banco</strong><p>Transferencias hacia otras entidades financieras.</p></div>
+                <span class="wallet-coming-soon">En espera</span>
+            </button>
+        </div>
+        <p class="wallet-transfer-note" role="status" aria-live="polite" data-transfer-status>
+            Aún no se realizan transferencias ni se mueve dinero desde esta vista previa.
+        </p>
+    </dialog>
 
     <section th:if="${walletExists}" id="movimientos" class="panel history-panel">
         <div class="section-heading">
@@ -359,6 +498,50 @@
     <footer class="page-footer">DIGITRANS · Tu movilidad, en un solo lugar</footer>
 </main>
 <script>
+    document.querySelectorAll("[data-open-dialog]").forEach((trigger) => {
+        trigger.addEventListener("click", () => {
+            const dialog = document.getElementById(trigger.dataset.openDialog);
+            if (dialog instanceof HTMLDialogElement && !dialog.open) dialog.showModal();
+        });
+    });
+
+    document.querySelectorAll(".wallet-action-dialog").forEach((dialog) => {
+        dialog.querySelectorAll("[data-close-dialog]").forEach((button) => {
+            button.addEventListener("click", () => dialog.close());
+        });
+        dialog.addEventListener("click", (event) => {
+            if (event.target === dialog) dialog.close();
+        });
+    });
+
+    const transferStatus = document.querySelector("[data-transfer-status]");
+    const transferDestinations = [...document.querySelectorAll("[data-transfer-destination]")];
+    transferDestinations.forEach((option) => {
+        option.addEventListener("click", () => {
+            transferDestinations.forEach((item) => item.setAttribute("aria-pressed", String(item === option)));
+            transferStatus.textContent = option.dataset.transferDestination === "digitrans"
+                ? "El envío a otra cuenta Digitrans se gestionará desde Billetera. Estamos preparando la búsqueda del destinatario y la confirmación segura. Aún no se mueve dinero."
+                : "Las transferencias a otros bancos quedan en espera para una etapa posterior. Aún no se mueve dinero.";
+        });
+    });
+
+    document.querySelectorAll("[data-key-suggestion]").forEach((suggestion) => {
+        suggestion.addEventListener("click", () => {
+            const input = suggestion.closest("form")?.querySelector('input[name="llave"]');
+            if (!input) return;
+            input.value = suggestion.dataset.keySuggestion;
+            input.focus();
+        });
+    });
+
+    const pendingKeyState = document.querySelector("[data-key-activation-at]");
+    if (pendingKeyState) {
+        const activationAt = new Date(pendingKeyState.dataset.keyActivationAt).getTime();
+        if (Number.isFinite(activationAt)) {
+            window.setTimeout(() => window.location.reload(), Math.max(0, activationAt - Date.now() + 15000));
+        }
+    }
+
     const activationFirst = document.querySelector("[data-activation-first]");
     const activationFinal = document.querySelector("[data-activation-final]");
     const deactivateFirst = document.querySelector("[data-deactivate-first]");
@@ -393,9 +576,12 @@
     const expirationField = document.querySelector("#fechaVencimiento");
     const expirationNow = new Date();
 
-    expirationField.min = `${expirationNow.getFullYear()}-${String(expirationNow.getMonth() + 1).padStart(2, "0")}`;
+    if (expirationField) {
+        expirationField.min = `${expirationNow.getFullYear()}-${String(expirationNow.getMonth() + 1).padStart(2, "0")}`;
+    }
 
     function updatePaymentFields() {
+        if (!pseFields || !cardFields) return;
         const selectedMethod = paymentMethods.find((input) => input.checked)?.value;
         const pseActive = selectedMethod === "PSE";
         pseFields.hidden = !pseActive;

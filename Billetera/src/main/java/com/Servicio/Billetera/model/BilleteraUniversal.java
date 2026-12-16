@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 import java.time.LocalDateTime;
+import java.util.Collections;
 
 import org.springframework.data.annotation.Id;
 import org.springframework.data.mongodb.core.index.CompoundIndex;
@@ -40,6 +41,34 @@ public class BilleteraUniversal {
     @Field("tarjetas_desactivadas")
     private List<TarjetaDesactivada> tarjetasDesactivadas = new ArrayList<>();
 
+    @Indexed(name = "llaves_digitrans_reservadas_unique_idx", unique = true, sparse = true)
+    @Field("llaves_digitrans_reservadas")
+    private List<String> llavesDigitransReservadas;
+
+    @Field("llave_digitrans")
+    private String llaveDigitrans;
+
+    @Field("llave_digitrans_pendiente")
+    private String llaveDigitransPendiente;
+
+    @Field("llave_digitrans_solicitada_en")
+    private LocalDateTime llaveDigitransSolicitadaEn;
+
+    @Field("llave_digitrans_activa_desde")
+    private LocalDateTime llaveDigitransActivaDesde;
+
+    @Field("llave_digitrans_activada_en")
+    private LocalDateTime llaveDigitransActivadaEn;
+
+    @Field("llave_digitrans_ultimo_cambio_en")
+    private LocalDateTime llaveDigitransUltimoCambioEn;
+
+    @Field("llave_digitrans_anterior")
+    private String llaveDigitransAnterior;
+
+    @Field("llave_digitrans_anterior_liberar_en")
+    private LocalDateTime llaveDigitransAnteriorLiberarEn;
+
     public String getUsuarioId() { return usuarioId; }
     public void setUsuarioId(String usuarioId) { this.usuarioId = usuarioId; }
 
@@ -74,6 +103,52 @@ public class BilleteraUniversal {
     }
     public void setTarjetasDesactivadas(List<TarjetaDesactivada> tarjetasDesactivadas) {
         this.tarjetasDesactivadas = tarjetasDesactivadas;
+    }
+
+    public List<String> getLlavesDigitransReservadas() {
+        return llavesDigitransReservadas == null ? List.of() : Collections.unmodifiableList(llavesDigitransReservadas);
+    }
+    public void setLlavesDigitransReservadas(List<String> llavesDigitransReservadas) {
+        this.llavesDigitransReservadas = llavesDigitransReservadas == null
+                ? new ArrayList<>() : new ArrayList<>(llavesDigitransReservadas);
+    }
+
+    public String getLlaveDigitrans() { return llaveDigitrans; }
+    public void setLlaveDigitrans(String llaveDigitrans) { this.llaveDigitrans = llaveDigitrans; }
+
+    public String getLlaveDigitransPendiente() { return llaveDigitransPendiente; }
+    public void setLlaveDigitransPendiente(String llaveDigitransPendiente) {
+        this.llaveDigitransPendiente = llaveDigitransPendiente;
+    }
+
+    public LocalDateTime getLlaveDigitransSolicitadaEn() { return llaveDigitransSolicitadaEn; }
+    public void setLlaveDigitransSolicitadaEn(LocalDateTime llaveDigitransSolicitadaEn) {
+        this.llaveDigitransSolicitadaEn = llaveDigitransSolicitadaEn;
+    }
+
+    public LocalDateTime getLlaveDigitransActivaDesde() { return llaveDigitransActivaDesde; }
+    public void setLlaveDigitransActivaDesde(LocalDateTime llaveDigitransActivaDesde) {
+        this.llaveDigitransActivaDesde = llaveDigitransActivaDesde;
+    }
+
+    public LocalDateTime getLlaveDigitransActivadaEn() { return llaveDigitransActivadaEn; }
+    public void setLlaveDigitransActivadaEn(LocalDateTime llaveDigitransActivadaEn) {
+        this.llaveDigitransActivadaEn = llaveDigitransActivadaEn;
+    }
+
+    public LocalDateTime getLlaveDigitransUltimoCambioEn() { return llaveDigitransUltimoCambioEn; }
+    public void setLlaveDigitransUltimoCambioEn(LocalDateTime llaveDigitransUltimoCambioEn) {
+        this.llaveDigitransUltimoCambioEn = llaveDigitransUltimoCambioEn;
+    }
+
+    public String getLlaveDigitransAnterior() { return llaveDigitransAnterior; }
+    public void setLlaveDigitransAnterior(String llaveDigitransAnterior) {
+        this.llaveDigitransAnterior = llaveDigitransAnterior;
+    }
+
+    public LocalDateTime getLlaveDigitransAnteriorLiberarEn() { return llaveDigitransAnteriorLiberarEn; }
+    public void setLlaveDigitransAnteriorLiberarEn(LocalDateTime llaveDigitransAnteriorLiberarEn) {
+        this.llaveDigitransAnteriorLiberarEn = llaveDigitransAnteriorLiberarEn;
     }
 
     public static class TarjetaDesactivada {

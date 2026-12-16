@@ -1,6 +1,7 @@
 package com.Servicio.Billetera.web;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.Comparator;
 import java.util.List;
@@ -79,6 +80,13 @@ public class BilleteraController {
         model.addAttribute("identity", identity);
         model.addAttribute("wallet", wallet.orElse(null));
         model.addAttribute("walletExists", wallet.isPresent());
+        BilleteraUniversal currentWallet = wallet.orElse(null);
+        LocalDateTime nextKeyChangeAt = currentWallet == null
+                || currentWallet.getLlaveDigitransUltimoCambioEn() == null
+                ? null : currentWallet.getLlaveDigitransUltimoCambioEn().plusHours(24);
+        model.addAttribute("llaveCambioDisponible",
+                billeteraService.puedeCambiarLlaveDigitrans(currentWallet));
+        model.addAttribute("llaveCambioDisponibleEn", nextKeyChangeAt);
         LectorClient.Profile rfidProfile = null;
         boolean lectorDisponible = false;
         String lectorEstado = null;
@@ -122,6 +130,29 @@ public class BilleteraController {
         model.addAttribute("accesoUrl", accesoUrl);
         model.addAttribute("adminUrl", "/admin/dashboard");
         return "billetera";
+    }
+
+    @PostMapping("/llave/guardar")
+    public String saveDigitransKey(
+            @AuthenticationPrincipal AuthenticatedIdentity identity,
+            @RequestParam String llave,
+            RedirectAttributes redirectAttributes) {
+        try {
+            BilleteraService.ReservaLlaveDigitrans reserva =
+                    billeteraService.reservarLlaveDigitrans(identity.id(), llave);
+            redirectAttributes.addFlashAttribute("mensaje", reserva.cambio()
+                    ? "Reservamos tu nueva llave. La anterior seguirá funcionando mientras se activa."
+                    : "Reservamos tu Llave Digitrans. Estará lista para recibir dinero en cinco minutos.");
+        } catch (BilleteraService.LlaveDigitransOcupadaException exception) {
+            redirectAttributes.addFlashAttribute("error", exception.getMessage());
+            redirectAttributes.addFlashAttribute("llaveSugerencias", exception.getSugerencias());
+            redirectAttributes.addFlashAttribute("llaveIngresada", llave);
+        } catch (IllegalArgumentException | IllegalStateException
+                | BilleteraService.WalletNotFoundException exception) {
+            redirectAttributes.addFlashAttribute("error", exception.getMessage());
+            redirectAttributes.addFlashAttribute("llaveIngresada", llave);
+        }
+        return "redirect:/#llave-digitrans";
     }
 
     @PostMapping("/rfid/registrar")

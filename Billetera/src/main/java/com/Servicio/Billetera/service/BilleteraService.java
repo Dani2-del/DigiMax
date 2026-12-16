@@ -8,6 +8,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.UUID;
 import java.util.regex.Pattern;
 
@@ -44,6 +45,7 @@ public class BilleteraService {
     private static final String TOP_UP_PENDING = "ABONO_PENDIENTE";
     private static final String TOP_UP_REJECTED = "ABONO_RECHAZADO";
     private static final String PAYMENT_INITIATING = "INICIANDO";
+    private static final Pattern LLAVE_DIGITRANS_PATTERN = Pattern.compile("^[a-z0-9][a-z0-9._]{3,19}$");
 
     private final BilleteraUniversalRepository billeteras;
     private final MongoOperations mongoOperations;
@@ -72,6 +74,144 @@ public class BilleteraService {
         return billeteras.findById(usuarioId)
                 .filter(BilleteraUniversal::isActivadaPorUsuario)
                 .filter(wallet -> wallet.getEstado() != EstadoTarjeta.DESACTIVADA);
+    }
+
+    public ReservaLlaveDigitrans reservarLlaveDigitrans(String usuarioId, String llaveIngresada) {
+        String llave = normalizarLlaveDigitrans(llaveIngresada);
+        BilleteraUniversal wallet = obtener(usuarioId);
+        LocalDateTime ahora = LocalDateTime.now();
+        if (wallet.getEstado() != EstadoTarjeta.ACTIVA) {
+            throw new IllegalStateException("Activa tu tarjeta para crear una Llave Digitrans.");
+        }
+        if (wallet.getLlaveDigitransPendiente() != null) {
+            throw new IllegalStateException("Ya tienes una llave pendiente de activación. Espera a que termine el proceso.");
+        }
+        if (llave.equals(wallet.getLlaveDigitrans())) {
+            throw new IllegalArgumentException("Esa ya es tu Llave Digitrans actual.");
+        }
+        LocalDateTime ultimoCambio = wallet.getLlaveDigitransUltimoCambioEn();
+        if (ultimoCambio != null && ahora.isBefore(ultimoCambio.plusHours(24))) {
+            throw new CambioLlaveNoDisponibleException(ultimoCambio.plusHours(24));
+        }
+        if (mongoOperations.exists(
+                Query.query(Criteria.where("llavesDigitransReservadas").is(llave)),
+                BilleteraUniversal.class)) {
+            throw new LlaveDigitransOcupadaException(llave, sugerirLlavesDisponibles(llave));
+        }
+
+        boolean cambio = wallet.getLlaveDigitrans() != null;
+        Criteria puedeReservar = new Criteria().andOperator(
+                Criteria.where("_id").is(usuarioId),
+                Criteria.where("activadaPorUsuario").is(true),
+                Criteria.where("estado").is(EstadoTarjeta.ACTIVA.name()),
+                Criteria.where("llaveDigitransPendiente").is(null),
+                Criteria.where("llavesDigitransReservadas").ne(llave),
+                new Criteria().orOperator(
+                        Criteria.where("llaveDigitransUltimoCambioEn").exists(false),
+                        Criteria.where("llaveDigitransUltimoCambioEn").is(null),
+                        Criteria.where("llaveDigitransUltimoCambioEn").lte(ahora.minusHours(24))));
+        Update reserva = new Update()
+                .set("llaveDigitransPendiente", llave)
+                .set("llaveDigitransSolicitadaEn", ahora)
+                .set("llaveDigitransActivaDesde", ahora.plusMinutes(5))
+                .addToSet("llavesDigitransReservadas", llave);
+        try {
+            BilleteraUniversal actualizada = mongoOperations.findAndModify(
+                    Query.query(puedeReservar), reserva,
+                    FindAndModifyOptions.options().returnNew(true), BilleteraUniversal.class);
+            if (actualizada == null) {
+                BilleteraUniversal actual = obtener(usuarioId);
+                if (actual.getLlaveDigitransPendiente() != null) {
+                    throw new IllegalStateException("Ya tienes una llave pendiente de activación. Espera a que termine el proceso.");
+                }
+                LocalDateTime cambioDisponible = actual.getLlaveDigitransUltimoCambioEn() == null
+                        ? null : actual.getLlaveDigitransUltimoCambioEn().plusHours(24);
+                if (cambioDisponible != null && ahora.isBefore(cambioDisponible)) {
+                    throw new CambioLlaveNoDisponibleException(cambioDisponible);
+                }
+                throw new IllegalStateException("La tarjeta debe estar activa para reservar una llave.");
+            }
+        } catch (DuplicateKeyException exception) {
+            throw new LlaveDigitransOcupadaException(llave, sugerirLlavesDisponibles(llave));
+        }
+        return new ReservaLlaveDigitrans(llave, ahora.plusMinutes(5), cambio);
+    }
+
+    public boolean puedeCambiarLlaveDigitrans(BilleteraUniversal wallet) {
+        return wallet != null && wallet.getLlaveDigitrans() != null
+                && wallet.getLlaveDigitransPendiente() == null
+                && (wallet.getLlaveDigitransUltimoCambioEn() == null
+                || !LocalDateTime.now().isBefore(wallet.getLlaveDigitransUltimoCambioEn().plusHours(24)));
+    }
+
+    @Scheduled(fixedDelayString = "${wallet.keys.reconciliation-interval-ms:10000}")
+    public void activarLlavesDigitransPendientes() {
+        LocalDateTime ahora = LocalDateTime.now();
+        List<BilleteraUniversal> pendientes = mongoOperations.find(
+                Query.query(Criteria.where("llaveDigitransPendiente").ne(null)
+                        .and("llaveDigitransActivaDesde").lte(ahora)),
+                BilleteraUniversal.class);
+        for (BilleteraUniversal wallet : pendientes) {
+            String llavePendiente = wallet.getLlaveDigitransPendiente();
+            if (llavePendiente == null) continue;
+            Query activacion = Query.query(Criteria.where("_id").is(wallet.getUsuarioId())
+                    .and("llaveDigitransPendiente").is(llavePendiente)
+                    .and("llaveDigitransActivaDesde").lte(ahora));
+            Update activar = new Update()
+                    .set("llaveDigitrans", llavePendiente)
+                    .set("llaveDigitransActivadaEn", ahora)
+                    .set("llaveDigitransUltimoCambioEn", ahora)
+                    .unset("llaveDigitransPendiente")
+                    .unset("llaveDigitransSolicitadaEn")
+                    .unset("llaveDigitransActivaDesde");
+            if (wallet.getLlaveDigitrans() != null) {
+                activar.set("llaveDigitransAnterior", wallet.getLlaveDigitrans())
+                        .set("llaveDigitransAnteriorLiberarEn", ahora.plusHours(24));
+            }
+            mongoOperations.findAndModify(activacion, activar,
+                    FindAndModifyOptions.options().returnNew(true), BilleteraUniversal.class);
+        }
+
+        List<BilleteraUniversal> expiradas = mongoOperations.find(
+                Query.query(Criteria.where("llaveDigitransAnterior").ne(null)
+                        .and("llaveDigitransAnteriorLiberarEn").lte(ahora)),
+                BilleteraUniversal.class);
+        for (BilleteraUniversal wallet : expiradas) {
+            String llaveAnterior = wallet.getLlaveDigitransAnterior();
+            if (llaveAnterior == null) continue;
+            mongoOperations.updateFirst(
+                    Query.query(Criteria.where("_id").is(wallet.getUsuarioId())
+                            .and("llaveDigitransAnterior").is(llaveAnterior)
+                            .and("llaveDigitransAnteriorLiberarEn").lte(ahora)),
+                    new Update().pull("llavesDigitransReservadas", llaveAnterior)
+                            .unset("llaveDigitransAnterior")
+                            .unset("llaveDigitransAnteriorLiberarEn"),
+                    BilleteraUniversal.class);
+        }
+    }
+
+    private List<String> sugerirLlavesDisponibles(String llaveBase) {
+        String prefijo = llaveBase.substring(0, Math.min(llaveBase.length(), 15));
+        List<String> sugerencias = new ArrayList<>();
+        for (int intento = 0; intento < 30 && sugerencias.size() < 3; intento++) {
+            String candidata = prefijo + ThreadLocalRandom.current().nextInt(100, 10000);
+            if (!mongoOperations.exists(Query.query(Criteria.where("llavesDigitransReservadas").is(candidata)),
+                    BilleteraUniversal.class) && !sugerencias.contains(candidata)) {
+                sugerencias.add(candidata);
+            }
+        }
+        return sugerencias;
+    }
+
+    private static String normalizarLlaveDigitrans(String valor) {
+        if (valor == null) {
+            throw new IllegalArgumentException("Escribe la llave que quieres usar.");
+        }
+        String llave = valor.trim().toLowerCase(java.util.Locale.ROOT);
+        if (!LLAVE_DIGITRANS_PATTERN.matcher(llave).matches()) {
+            throw new IllegalArgumentException("Usa de 4 a 20 caracteres: letras sin tilde, números, punto o guion bajo; empieza con una letra o número.");
+        }
+        return llave;
     }
 
     public BilleteraUniversal crear(String usuarioId) {
@@ -999,6 +1139,31 @@ public class BilleteraService {
 
     public record DashboardSummary(
             long totalCuentas, long tarjetasActivas, long tarjetasCongeladas, BigDecimal saldoAdministrado) {
+    }
+
+    public record ReservaLlaveDigitrans(String llave, LocalDateTime activaEn, boolean cambio) {
+    }
+
+    public static class LlaveDigitransOcupadaException extends IllegalArgumentException {
+        private final List<String> sugerencias;
+
+        public LlaveDigitransOcupadaException(String llave, List<String> sugerencias) {
+            super("La llave " + llave + " ya está ocupada. Prueba una de estas alternativas.");
+            this.sugerencias = List.copyOf(sugerencias);
+        }
+
+        public List<String> getSugerencias() { return sugerencias; }
+    }
+
+    public static class CambioLlaveNoDisponibleException extends IllegalStateException {
+        private final LocalDateTime disponibleEn;
+
+        public CambioLlaveNoDisponibleException(LocalDateTime disponibleEn) {
+            super("Puedes cambiar tu Llave Digitrans nuevamente después de " + disponibleEn + ".");
+            this.disponibleEn = disponibleEn;
+        }
+
+        public LocalDateTime getDisponibleEn() { return disponibleEn; }
     }
 
     public static class WalletNotFoundException extends RuntimeException {
