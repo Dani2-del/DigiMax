@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Streaming | Digitrans</title>
+    <link rel="stylesheet" th:href="@{/css/streaming.css}">
+</head>
+<body>
+<nav class="topbar" aria-label="Navegación">
+    <a class="brand" th:href="${portalUrl}"><span class="brand-mark">S</span> Streaming</a>
+    <a href="#catalogo">Catálogo</a>
+    <a href="#activar">Activar código</a>
+    <a href="#suscripciones">Mis suscripciones</a>
+    <a href="#compras">Mis compras</a>
+    <span class="spacer"></span>
+    <a th:if="${esAdmin}" th:href="@{/admin}">Administración</a>
+    <a th:href="${portalUrl}">Servicios</a>
+</nav>
+
+<main>
+    <header class="hero">
+        <div>
+            <p class="eyebrow">Digitrans Streaming</p>
+            <h1>Tu streaming, con código de activación</h1>
+            <p>Compra Netflix, Prime Video, YouTube Premium, Spotify, Disney+, HBO Max o Paramount+ con tu billetera.
+                Al aprobarse el pago te enviamos un código a
+                <strong th:text="${identity.email()}">tu correo</strong>.</p>
+        </div>
+    </header>
+
+    <div class="notice" th:if="${mensaje}" th:text="${mensaje}" role="status"></div>
+    <div class="notice error" th:if="${error}" th:text="${error}" role="alert"></div>
+
+    <section id="catalogo">
+        <div class="section-heading">
+            <div>
+                <h2>Catálogo</h2>
+                <p>Precios en pesos colombianos (COP), IVA incluido. Cada plan indica si se cobra por mes o por año.</p>
+            </div>
+        </div>
+        <div class="notice info">Proyecto académico: el pago es simulado y la activación ocurre dentro de Digitrans;
+            no se vincula ninguna cuenta real de las plataformas.</div>
+        <div class="platform-grid">
+            <article class="platform" th:each="p : ${plataformas}"
+                     th:if="${planesPorPlataforma.get(p) != null and !planesPorPlataforma.get(p).isEmpty()}"
+                     th:style="'--brand:' + ${p.color}">
+                <div class="platform-head">
+                    <span class="platform-logo" th:text="${p.nombre.substring(0,1)}">N</span>
+                    <div>
+                        <h3 th:text="${p.nombre}">Netflix</h3>
+                        <span th:text="${p.tipo}">Video</span>
+                    </div>
+                </div>
+                <ul class="plans">
+                    <li class="plan" th:each="plan : ${planesPorPlataforma.get(p)}">
+                        <div class="plan-info">
+                            <strong th:text="${plan.nombre}">Estándar</strong>
+                            <span th:text="${plan.descripcion}">Descripción</span>
+                            <ul class="features" th:if="${!plan.caracteristicas.isEmpty()}">
+                                <li th:each="item : ${plan.caracteristicas}" th:text="${item}">Beneficio</li>
+                            </ul>
+                        </div>
+                        <form class="plan-buy" method="post" th:action="@{/comprar}">
+                            <input type="hidden" name="planId" th:value="${plan.id}">
+                            <input type="hidden" name="operationId" th:value="${operationIds.get(plan.id)}">
+                            <label class="verify" th:if="${plan.requiereVerificacion}">
+                                <input type="checkbox" name="confirmaVerificacion" value="true" required>
+                                Confirmo que cuento con la verificación de estudiante de la plataforma (SheerID)
+                            </label>
+                            <div class="buy-row">
+                                <div class="price-box">
+                                    <span class="price" th:text="'$' + ${#numbers.formatDecimal(plan.precio,0,'POINT',0,'COMMA')}">$29.900</span>
+                                    <span class="price-note" th:text="${plan.anual} ? 'por año' : 'por mes'">por mes</span>
+                                </div>
+                                <button class="btn small" type="submit">Comprar</button>
+                            </div>
+                        </form>
+                    </li>
+                </ul>
+            </article>
+        </div>
+    </section>
+
+    <section id="activar">
+        <div class="section-heading">
+            <div>
+                <h2>Activar un código</h2>
+                <p>Escribe el código que llegó a tu correo después de pagar.</p>
+            </div>
+        </div>
+        <form class="activate-form" method="post" th:action="@{/activar}">
+            <label>Código de activación
+                <input type="text" name="codigo" maxlength="64" autocomplete="off" spellcheck="false"
+                       placeholder="NFLX-XXXX-XXXX-XXXX-XXXX" required>
+            </label>
+            <button class="btn" type="submit">Activar</button>
+        </form>
+        <p class="hint">Cada código funciona una sola vez y solo en la cuenta que hizo la compra.
+            Si pediste varios reenvíos, usa el correo más reciente.</p>
+    </section>
+
+    <section id="suscripciones">
+        <div class="section-heading">
+            <div>
+                <h2>Mis suscripciones</h2>
+                <p>Servicios que ya activaste.</p>
+            </div>
+        </div>
+        <p class="empty" th:if="${suscripciones.isEmpty()}">Todavía no has activado ningún servicio.</p>
+        <div class="subs" th:unless="${suscripciones.isEmpty()}">
+            <div class="sub" th:each="s : ${suscripciones}" th:style="'--brand:' + ${s.plataforma.color}">
+                <strong th:text="${s.plataforma.nombre} + ' · ' + ${s.planNombre}">Netflix · Estándar</strong>
+                <span th:if="${s.venceEn != null}"
+                      th:class="${s.estaVigente(ahora)} ? 'vigencia' : 'vencida'"
+                      th:text="${s.estaVigente(ahora)} ? 'Vigente hasta ' + ${#temporals.format(s.venceEn,'dd/MM/yyyy')} : 'Venció el ' + ${#temporals.format(s.venceEn,'dd/MM/yyyy')}">Vigente</span>
+            </div>
+        </div>
+    </section>
+
+    <section id="compras">
+        <div class="section-heading">
+            <div>
+                <h2>Mis compras</h2>
+                <p>Historial de pagos y envío del código.</p>
+            </div>
+        </div>
+        <p class="empty" th:if="${compras.isEmpty()}">Aún no tienes compras.</p>
+        <div class="table-wrap" th:unless="${compras.isEmpty()}">
+            <table>
+                <thead>
+                <tr><th>Fecha</th><th>Servicio</th><th>Monto</th><th>Estado</th><th>Correo</th><th></th></tr>
+                </thead>
+                <tbody>
+                <tr th:each="c : ${compras}">
+                    <td th:text="${#temporals.format(c.fecha,'dd/MM/yyyy HH:mm')}">01/01/2026</td>
+                    <td><span th:text="${c.plataforma.nombre}">Netflix</span>
+                        <span class="sub-note" th:text="${c.planNombre}">Estándar</span></td>
+                    <td th:text="'$' + ${#numbers.formatDecimal(c.monto,0,'POINT',0,'COMMA')}">$29.900</td>
+                    <td><span class="badge" th:classappend="${clasesCompra.get(c.estado)}"
+                              th:text="${etiquetasCompra.get(c.estado)}">Pagada</span></td>
+                    <td th:text="${c.estadoCorreo != null} ? ${etiquetasCorreo.get(c.estadoCorreo)} : '—'">Enviado</td>
+                    <td><a class="btn secondary small" th:href="@{/compras/{id}(id=${c.operacionId})}">Ver</a></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <p class="page-footer"><a th:href="${portalUrl}">← Volver a servicios de Digitrans</a></p>
+</main>
+</body>
+</html>

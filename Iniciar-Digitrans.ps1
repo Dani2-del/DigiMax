@@ -12,6 +12,7 @@ $mongoDatabases = [ordered]@{
     BILLETERA_MONGODB_URI = 'digitrans_billetera'
     LECTOR_MONGODB_URI = 'digitrans_lector'
     RECARGAS_MONGODB_URI = 'digitrans_recargas'
+    STREAMING_MONGODB_URI = 'digitrans_streaming'
     COMUNICACIONES_MONGODB_URI = 'digitrans_comunicaciones'
 }
 
@@ -256,6 +257,16 @@ try {
                 if (-not [string]::IsNullOrWhiteSpace($accessUri)) {
                     $uri = ([regex]'^(mongodb\+srv://[^/]+/)[^/?]+').Replace(
                         $accessUri, '${1}digitrans_comunicaciones', 1)
+                }
+            }
+            if ($variable -eq 'STREAMING_MONGODB_URI' -and [string]::IsNullOrWhiteSpace($uri)) {
+                $accessUri = [Environment]::GetEnvironmentVariable('ACCESO_MONGODB_URI', 'Process')
+                if ([string]::IsNullOrWhiteSpace($accessUri)) {
+                    $accessUri = [Environment]::GetEnvironmentVariable('ACCESO_MONGODB_URI', 'User')
+                }
+                if (-not [string]::IsNullOrWhiteSpace($accessUri)) {
+                    $uri = ([regex]'^(mongodb\+srv://[^/]+/)[^/?]+').Replace(
+                        $accessUri, '${1}digitrans_streaming', 1)
                 }
             }
             $expectedDatabase = [regex]::Escape($mongoDatabases[$variable])

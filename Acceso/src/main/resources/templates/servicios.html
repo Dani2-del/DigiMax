@@ -105,7 +105,7 @@
             <p class="services-eyebrow">TU CUENTA DIGITRANS</p>
             <h2>Servicios disponibles</h2>
           </div>
-          <span class="service-section-count"><span aria-hidden="true"></span> 3 disponibles</span>
+          <span class="service-section-count"><span aria-hidden="true"></span> 4 disponibles</span>
         </div>
 
         <div class="service-choices" aria-label="Servicios disponibles">
@@ -159,6 +159,21 @@
             <span class="service-card-arrow" aria-hidden="true">↗</span>
           </a>
 
+          <a class="service-choice service-choice-streaming" th:href="${streamingUrl}" aria-label="Abrir Servicios de Streaming">
+            <span class="service-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none">
+                <rect x="3" y="5" width="18" height="14" rx="3" stroke="currentColor" stroke-width="1.7"/>
+                <path d="m10 9 5 3-5 3V9Z" fill="currentColor"/>
+              </svg>
+            </span>
+            <span class="service-card-copy">
+              <span class="service-card-kicker">ENTRETENIMIENTO</span>
+              <strong>Servicios de Streaming</strong>
+              <span>Netflix, Spotify, Disney+ y más con código de activación</span>
+            </span>
+            <span class="service-card-arrow" aria-hidden="true">↗</span>
+          </a>
+
         </div>
 
         <section class="upcoming-section" aria-labelledby="upcoming-title">
@@ -170,21 +185,6 @@
             <span>En desarrollo</span>
           </header>
           <div class="upcoming-choices">
-          <a class="service-choice service-choice-streaming service-choice-upcoming" th:href="${streamingUrl}" aria-label="Abrir vista previa de Servicios de Streaming">
-            <span class="service-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none">
-                <rect x="3" y="5" width="18" height="14" rx="3" stroke="currentColor" stroke-width="1.7"/>
-                <path d="m10 9 5 3-5 3V9Z" fill="currentColor"/>
-              </svg>
-            </span>
-            <span class="service-card-copy">
-              <span class="service-card-kicker">ENTRETENIMIENTO</span>
-              <strong>Servicios de Streaming</strong>
-              <span>Catálogo de plataformas y recargas</span>
-            </span>
-            <span class="service-coming-soon">Próximamente</span>
-          </a>
-
           <a class="service-choice service-choice-banks service-choice-upcoming" th:href="${transferenciaUrl}" aria-label="Abrir vista previa de Transferir a otros bancos">
             <span class="service-icon" aria-hidden="true">
               <svg viewBox="0 0 24 24" fill="none">
