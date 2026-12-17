@@ -4,18 +4,22 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Streaming | Digitrans</title>
-    <link rel="stylesheet" th:href="@{/css/streaming.css}">
+    <link rel="stylesheet" th:href="@{/css/streaming.css(v=20261217-2)}">
 </head>
 <body>
 <nav class="topbar" aria-label="Navegación">
-    <a class="brand" th:href="${portalUrl}"><span class="brand-mark">S</span> Streaming</a>
+    <a class="brand" th:href="${portalUrl}" aria-label="DigiTrans, volver a servicios">
+        <span class="brand-mark" aria-hidden="true">D</span>
+        <span class="brand-name">DigiTrans</span>
+    </a>
+    <span class="nav-current" aria-current="page">Streaming</span>
     <a href="#catalogo">Catálogo</a>
     <a href="#activar">Activar código</a>
     <a href="#suscripciones">Mis suscripciones</a>
     <a href="#compras">Mis compras</a>
     <span class="spacer"></span>
     <a th:if="${esAdmin}" th:href="@{/admin}">Administración</a>
-    <a th:href="${portalUrl}">Servicios</a>
+    <a th:href="${portalUrl}">Volver a servicios</a>
 </nav>
 
 <main>
@@ -36,50 +40,70 @@
         <div class="section-heading">
             <div>
                 <h2>Catálogo</h2>
-                <p>Precios en pesos colombianos (COP), IVA incluido. Cada plan indica si se cobra por mes o por año.</p>
+                <p>Elige una plataforma para consultar sus planes y precios en pesos colombianos (COP), IVA incluido.</p>
             </div>
         </div>
         <div class="notice info">Proyecto académico: el pago es simulado y la activación ocurre dentro de Digitrans;
             no se vincula ninguna cuenta real de las plataformas.</div>
-        <div class="platform-grid">
-            <article class="platform" th:each="p : ${plataformas}"
-                     th:if="${planesPorPlataforma.get(p) != null and !planesPorPlataforma.get(p).isEmpty()}"
-                     th:style="'--brand:' + ${p.color}">
-                <div class="platform-head">
-                    <span class="platform-logo" th:text="${p.nombre.substring(0,1)}">N</span>
-                    <div>
-                        <h3 th:text="${p.nombre}">Netflix</h3>
-                        <span th:text="${p.tipo}">Video</span>
-                    </div>
-                </div>
-                <ul class="plans">
-                    <li class="plan" th:each="plan : ${planesPorPlataforma.get(p)}">
-                        <div class="plan-info">
-                            <strong th:text="${plan.nombre}">Estándar</strong>
-                            <span th:text="${plan.descripcion}">Descripción</span>
-                            <ul class="features" th:if="${!plan.caracteristicas.isEmpty()}">
-                                <li th:each="item : ${plan.caracteristicas}" th:text="${item}">Beneficio</li>
-                            </ul>
-                        </div>
-                        <form class="plan-buy" method="post" th:action="@{/comprar}">
-                            <input type="hidden" name="planId" th:value="${plan.id}">
-                            <input type="hidden" name="operationId" th:value="${operationIds.get(plan.id)}">
-                            <label class="verify" th:if="${plan.requiereVerificacion}">
-                                <input type="checkbox" name="confirmaVerificacion" value="true" required>
-                                Confirmo que cuento con la verificación de estudiante de la plataforma (SheerID)
-                            </label>
-                            <div class="buy-row">
-                                <div class="price-box">
-                                    <span class="price" th:text="'$' + ${#numbers.formatDecimal(plan.precio,0,'POINT',0,'COMMA')}">$29.900</span>
-                                    <span class="price-note" th:text="${plan.anual} ? 'por año' : 'por mes'">por mes</span>
-                                </div>
-                                <button class="btn small" type="submit">Comprar</button>
-                            </div>
-                        </form>
-                    </li>
-                </ul>
-            </article>
+        <div class="platform-picker" role="group" aria-label="Selecciona una plataforma">
+            <button class="platform-choice" type="button" th:each="p : ${plataformas}"
+                    th:if="${planesPorPlataforma.get(p) != null and !planesPorPlataforma.get(p).isEmpty()}"
+                    th:attr="data-platform-select=${p.name()},aria-controls=|planes-${p.name()}|"
+                    aria-pressed="false" th:style="'--brand:' + ${p.color}">
+                <span class="platform-choice-logo" th:text="${p.nombre.substring(0,1)}">N</span>
+                <span class="platform-choice-copy">
+                    <strong th:text="${p.nombre}">Netflix</strong>
+                    <small th:text="${p.tipo}">Video</small>
+                    <small th:text="|${#lists.size(planesPorPlataforma.get(p))} planes disponibles|">3 planes disponibles</small>
+                </span>
+                <span class="platform-choice-arrow" aria-hidden="true">→</span>
+            </button>
         </div>
+        <div class="catalog-empty-state" data-platform-empty>
+            <span aria-hidden="true">▣</span>
+            <strong>Elige tu servicio de streaming</strong>
+            <p>Al seleccionarlo verás sus planes, características y precios.</p>
+        </div>
+        <article class="platform-detail" th:each="p : ${plataformas}"
+                 th:if="${planesPorPlataforma.get(p) != null and !planesPorPlataforma.get(p).isEmpty()}"
+                 th:id="'planes-' + ${p.name()}" th:attr="data-platform-panel=${p.name()}"
+                 th:style="'--brand:' + ${p.color}" hidden>
+            <header class="platform-detail-head">
+                <span class="platform-choice-logo" th:text="${p.nombre.substring(0,1)}">N</span>
+                <div>
+                    <p class="eyebrow">Planes disponibles</p>
+                    <h3 th:text="${p.nombre}">Netflix</h3>
+                    <span th:text="${p.tipo}">Video</span>
+                </div>
+                <button class="platform-change" type="button" data-change-platform>Elegir otra</button>
+            </header>
+            <ul class="plans">
+                <li class="plan" th:each="plan : ${planesPorPlataforma.get(p)}">
+                    <div class="plan-info">
+                        <strong th:text="${plan.nombre}">Estándar</strong>
+                        <span th:text="${plan.descripcion}">Descripción</span>
+                        <ul class="features" th:if="${!plan.caracteristicas.isEmpty()}">
+                            <li th:each="item : ${plan.caracteristicas}" th:text="${item}">Beneficio</li>
+                        </ul>
+                    </div>
+                    <form class="plan-buy" method="post" th:action="@{/comprar}">
+                        <input type="hidden" name="planId" th:value="${plan.id}">
+                        <input type="hidden" name="operationId" th:value="${operationIds.get(plan.id)}">
+                        <label class="verify" th:if="${plan.requiereVerificacion}">
+                            <input type="checkbox" name="confirmaVerificacion" value="true" required>
+                            Confirmo que cuento con la verificación de estudiante de la plataforma (SheerID)
+                        </label>
+                        <div class="buy-row">
+                            <div class="price-box">
+                                <span class="price" th:text="'$' + ${#numbers.formatDecimal(plan.precio,0,'POINT',0,'COMMA')}">$29.900</span>
+                                <span class="price-note" th:text="${plan.anual} ? 'por año' : 'por mes'">por mes</span>
+                            </div>
+                            <button class="btn small" type="submit">Comprar</button>
+                        </div>
+                    </form>
+                </li>
+            </ul>
+        </article>
     </section>
 
     <section id="activar">
@@ -149,5 +173,35 @@
 
     <p class="page-footer"><a th:href="${portalUrl}">← Volver a servicios de Digitrans</a></p>
 </main>
+<script>
+    (() => {
+        const choices = [...document.querySelectorAll("[data-platform-select]")];
+        const panels = [...document.querySelectorAll("[data-platform-panel]")];
+        const emptyState = document.querySelector("[data-platform-empty]");
+        if (!choices.length || !panels.length || !emptyState) return;
+
+        const selectPlatform = (name, moveToPlans = true) => {
+            const selected = choices.find((choice) => choice.dataset.platformSelect === name);
+            const selectedPanel = panels.find((panel) => panel.dataset.platformPanel === name);
+            if (!selected || !selectedPanel) return;
+
+            choices.forEach((choice) => choice.setAttribute("aria-pressed", String(choice === selected)));
+            panels.forEach((panel) => panel.hidden = panel !== selectedPanel);
+            emptyState.hidden = true;
+            if (moveToPlans) selectedPanel.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        };
+
+        choices.forEach((choice) => choice.addEventListener("click", () => {
+            selectPlatform(choice.dataset.platformSelect);
+        }));
+        panels.forEach((panel) => panel.querySelector("[data-change-platform]")?.addEventListener("click", () => {
+            panels.forEach((item) => item.hidden = true);
+            choices.forEach((choice) => choice.setAttribute("aria-pressed", "false"));
+            emptyState.hidden = false;
+            document.querySelector("#catalogo")?.scrollIntoView({ behavior: "smooth", block: "start" });
+            choices[0]?.focus({ preventScroll: true });
+        }));
+    })();
+</script>
 </body>
 </html>
