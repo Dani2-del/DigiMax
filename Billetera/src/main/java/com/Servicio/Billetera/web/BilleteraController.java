@@ -38,13 +38,16 @@ import com.Servicio.Billetera.model.DisenoTarjeta;
 import com.Servicio.Billetera.model.EstadoTarjeta;
 import com.Servicio.Billetera.model.MovimientoBilletera;
 import com.Servicio.Billetera.security.AuthenticatedIdentity;
+import com.Servicio.Billetera.security.RemoteAccessAuthenticationFilter;
 import com.Servicio.Billetera.service.BilleteraService;
 import com.Servicio.Billetera.service.LectorClient;
 import com.Servicio.Billetera.service.MailDeliveryException;
 import com.Servicio.Billetera.service.ReciboPdfGenerator;
 import com.Servicio.Billetera.service.SaldoInsuficienteException;
+import com.Servicio.Billetera.service.WalletUserDirectoryClient;
 import com.Servicio.Billetera.service.VerificacionTarjetaService;
 import com.Servicio.Billetera.service.VerificacionTarjetaService.ErrorVerificacionTarjeta;
+import com.Servicio.Billetera.service.VerificacionTransferenciaService;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMax;
@@ -53,6 +56,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
+import jakarta.servlet.http.HttpServletRequest;
 
 @Controller
 @Validated
@@ -62,22 +66,34 @@ public class BilleteraController {
     private final VerificacionTarjetaService verificacionService;
     private final String accesoUrl;
     private final LectorClient lectorClient;
+    private final WalletUserDirectoryClient userDirectory;
+    private final VerificacionTransferenciaService verificacionTransferenciaService;
 
     public BilleteraController(
             BilleteraService billeteraService,
             VerificacionTarjetaService verificacionService,
             @Value("${app.acceso.base-url}") String accesoUrl,
-            LectorClient lectorClient) {
+            LectorClient lectorClient,
+            WalletUserDirectoryClient userDirectory,
+            VerificacionTransferenciaService verificacionTransferenciaService) {
         this.billeteraService = billeteraService;
         this.verificacionService = verificacionService;
         this.accesoUrl = accesoUrl;
         this.lectorClient = lectorClient;
+        this.userDirectory = userDirectory;
+        this.verificacionTransferenciaService = verificacionTransferenciaService;
     }
 
     @GetMapping("/")
     public String index(@AuthenticationPrincipal AuthenticatedIdentity identity, Model model) {
         Optional<BilleteraUniversal> wallet = billeteraService.buscar(identity.id());
         model.addAttribute("identity", identity);
+        verificacionTransferenciaService.pendiente(identity.id()).ifPresentOrElse(verification -> {
+            model.addAttribute("transferenciaCorreoPendiente", true);
+            model.addAttribute("transferenciaCorreoOperacionId", verification.getOperacionId());
+            model.addAttribute("transferenciaCorreoLlave", verification.getLlaveDestinatario());
+            model.addAttribute("transferenciaCorreoMonto", verification.getMonto());
+        }, () -> model.addAttribute("transferenciaCorreoPendiente", false));
         model.addAttribute("wallet", wallet.orElse(null));
         model.addAttribute("walletExists", wallet.isPresent());
         BilleteraUniversal currentWallet = wallet.orElse(null);
@@ -127,6 +143,7 @@ public class BilleteraController {
                         .toList())
                 .orElse(List.of()));
         model.addAttribute("cargaOperationId", UUID.randomUUID().toString());
+        model.addAttribute("transferOperationId", UUID.randomUUID().toString());
         model.addAttribute("accesoUrl", accesoUrl);
         model.addAttribute("adminUrl", "/admin/dashboard");
         return "billetera";
@@ -352,6 +369,138 @@ public class BilleteraController {
         return "redirect:/";
     }
 
+    @GetMapping("/api/transferencias/destinatario")
+    public ResponseEntity<?> lookupTransferRecipient(
+            @AuthenticationPrincipal AuthenticatedIdentity identity,
+            HttpServletRequest request,
+            @RequestParam @NotBlank @Size(max = 22) String llave) {
+        try {
+            BilleteraService.DestinatarioDigitrans recipient =
+                    billeteraService.buscarDestinatarioDigitrans(llave);
+            if (recipient.usuarioId().equals(identity.id())) {
+                return ResponseEntity.badRequest().cacheControl(org.springframework.http.CacheControl.noStore())
+                        .body(new ApiError("No puedes enviarte dinero a tu propia Billetera."));
+            }
+            String token = (String) request.getAttribute(RemoteAccessAuthenticationFilter.TOKEN_ATTRIBUTE);
+            WalletUserDirectoryClient.TransferRecipient user =
+                    userDirectory.findTransferRecipient(recipient.usuarioId(), token);
+            if (user == null) {
+                return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                        .cacheControl(org.springframework.http.CacheControl.noStore())
+                        .body(new ApiError("No encontramos una cuenta activa con esa llave."));
+            }
+            return ResponseEntity.ok().cacheControl(org.springframework.http.CacheControl.noStore())
+                    .body(new TransferRecipientPreview(user.id(), recipient.llave(), user.name()));
+        } catch (BilleteraService.DestinatarioDigitransNoEncontradoException exception) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .cacheControl(org.springframework.http.CacheControl.noStore())
+                    .body(new ApiError(exception.getMessage()));
+        } catch (RestClientResponseException exception) {
+            if (exception.getStatusCode().value() == 404) {
+                String responseBody = exception.getResponseBodyAsString();
+                if (responseBody != null && (responseBody.contains("\"status\"")
+                        || responseBody.contains("Whitelabel Error Page")
+                        || responseBody.contains("/api/auth/transfer-recipient/"))) {
+                    return ResponseEntity.status(HttpStatus.BAD_GATEWAY)
+                            .cacheControl(org.springframework.http.CacheControl.noStore())
+                            .body(new ApiError(
+                                    "Acceso no reconoce la ruta de verificación. Actualiza y reinicia Acceso."));
+                }
+                return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                        .cacheControl(org.springframework.http.CacheControl.noStore())
+                        .body(new ApiError(mensajeErrorAcceso(exception,
+                                "La llave no corresponde a una cuenta Digitrans activa y verificada.")));
+            }
+            if (exception.getStatusCode().value() == 401) {
+                return ResponseEntity.status(HttpStatus.BAD_GATEWAY)
+                        .cacheControl(org.springframework.http.CacheControl.noStore())
+                        .body(new ApiError(
+                                "Acceso rechazó la sesión al validar al destinatario (HTTP 401). Cierra sesión e ingresa nuevamente."));
+            }
+            if (exception.getStatusCode().value() == 403) {
+                return ResponseEntity.status(HttpStatus.BAD_GATEWAY)
+                        .cacheControl(org.springframework.http.CacheControl.noStore())
+                        .body(new ApiError(mensajeErrorAcceso(exception,
+                                "Acceso no autorizó la validación del destinatario (HTTP 403).")));
+            }
+            return ResponseEntity.status(HttpStatus.BAD_GATEWAY)
+                    .cacheControl(org.springframework.http.CacheControl.noStore())
+                    .body(new ApiError("Acceso respondió HTTP " + exception.getStatusCode().value()
+                            + " al validar al destinatario."));
+        } catch (ResourceAccessException exception) {
+            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                    .cacheControl(org.springframework.http.CacheControl.noStore())
+                    .body(new ApiError("Acceso no esta disponible para verificar el destinatario."));
+        }
+    }
+
+    private static String mensajeErrorAcceso(RestClientResponseException exception, String fallback) {
+        try {
+            ApiError error = exception.getResponseBodyAs(ApiError.class);
+            if (error != null && error.message() != null && !error.message().isBlank()) {
+                return error.message();
+            }
+        } catch (RuntimeException ignored) {
+            // Some Accesso errors are HTML or empty responses; retain the safe fallback.
+        }
+        return fallback;
+    }
+
+    @PostMapping("/transferencias/digitrans")
+    public String sendDigitransTransfer(
+            @AuthenticationPrincipal AuthenticatedIdentity identity,
+            @RequestParam @NotBlank @Size(max = 22) String llave,
+            @RequestParam @NotBlank @Size(max = 100) String destinatarioId,
+            @RequestParam @NotNull @DecimalMin("0.01") @DecimalMax("1000000.00") BigDecimal monto,
+            @RequestParam @NotBlank @Size(max = 100) String operationId,
+            @RequestParam(required = false) @Size(max = 120) String concepto,
+            RedirectAttributes redirectAttributes) {
+        try {
+            if (monto.compareTo(VerificacionTransferenciaService.UMBRAL_CORREO) > 0) {
+                verificacionTransferenciaService.solicitar(identity.id(), identity.email(), identity.name(),
+                        llave, destinatarioId, monto, operationId, concepto);
+                redirectAttributes.addFlashAttribute("transferenciaCorreoPendiente", true);
+                redirectAttributes.addFlashAttribute("transferenciaCorreoOperacionId", operationId);
+                redirectAttributes.addFlashAttribute("transferenciaCorreoLlave", llave.replaceFirst("^@", ""));
+                redirectAttributes.addFlashAttribute("transferenciaCorreoMonto", monto);
+                redirectAttributes.addFlashAttribute("mensaje",
+                        "Enviamos un código a tu correo. La transferencia no se ejecutará hasta que la confirmes.");
+                return "redirect:/";
+            }
+            billeteraService.enviarDigitrans(identity.id(), identity.email(), llave,
+                    destinatarioId, monto, operationId, concepto);
+            return "redirect:/transacciones/" + operationId + "?cargando=true";
+        } catch (SaldoInsuficienteException | BilleteraService.WalletNotFoundException
+                | BilleteraService.WalletFrozenException
+                | IllegalArgumentException exception) {
+            redirectAttributes.addFlashAttribute("error", exception.getMessage());
+        } catch (MailDeliveryException exception) {
+            redirectAttributes.addFlashAttribute("error", exception.getMessage());
+        } catch (IllegalStateException exception) {
+            redirectAttributes.addFlashAttribute("error", exception.getMessage());
+        }
+        return "redirect:/";
+    }
+
+    @PostMapping("/transferencias/confirmar-correo")
+    public String confirmDigitransTransferByEmail(
+            @AuthenticationPrincipal AuthenticatedIdentity identity,
+            @RequestParam @NotBlank @Size(max = 36) String operationId,
+            @RequestParam @NotBlank @Pattern(regexp = "\\d{6}") String codigo,
+            RedirectAttributes redirectAttributes) {
+        try {
+            var verification = verificacionTransferenciaService.confirmar(identity.id(), operationId, codigo);
+            billeteraService.enviarDigitrans(identity.id(), verification.getCorreo(),
+                    verification.getLlaveDestinatario(), verification.getDestinatarioId(),
+                    verification.getMonto(), verification.getOperacionId(), verification.getConcepto());
+            return "redirect:/transacciones/" + verification.getOperacionId() + "?cargando=true";
+        } catch (SaldoInsuficienteException | BilleteraService.WalletNotFoundException
+                | BilleteraService.WalletFrozenException | IllegalArgumentException | IllegalStateException exception) {
+            redirectAttributes.addFlashAttribute("error", exception.getMessage());
+        }
+        return "redirect:/";
+    }
+
     @PostMapping("/saldo/{operationId}/revisar")
     public String reviewSimulatedBalance(
             @AuthenticationPrincipal AuthenticatedIdentity identity,
@@ -377,6 +526,22 @@ public class BilleteraController {
         return "redirect:/";
     }
 
+    @PostMapping("/transferencias/{operationId}/revisar")
+    public String reviewDigitransTransfer(
+            @AuthenticationPrincipal AuthenticatedIdentity identity,
+            @PathVariable String operationId,
+            RedirectAttributes redirectAttributes) {
+        try {
+            billeteraService.revisarTransferencia(identity.id(), operationId);
+            return "redirect:/transacciones/" + operationId;
+        } catch (IllegalArgumentException exception) {
+            redirectAttributes.addFlashAttribute("error", exception.getMessage());
+        } catch (IllegalStateException exception) {
+            redirectAttributes.addFlashAttribute("error", exception.getMessage());
+        }
+        return "redirect:/";
+    }
+
     @GetMapping("/transacciones/{operationId}")
     public String transactionResult(
             @AuthenticationPrincipal AuthenticatedIdentity identity,
@@ -394,10 +559,16 @@ public class BilleteraController {
         model.addAttribute("exitosa", successful);
         model.addAttribute("cargando", showLoading);
         model.addAttribute("csrfToken", csrfToken.getToken());
-        model.addAttribute("revisarUrl", "/saldo/" + operationId + "/revisar");
+        boolean transfer = movement.getTipo() != null && movement.getTipo().startsWith("TRANSFERENCIA_");
+        model.addAttribute("revisarUrl", transfer
+                ? "/transferencias/" + operationId + "/revisar"
+                : "/saldo/" + operationId + "/revisar");
+        model.addAttribute("esTransferencia", transfer);
         model.addAttribute("mensajeResultado", successful
-                ? "Transacción exitosa. El movimiento quedó registrado en tu Billetera."
-                : mensajeEstadoMovimiento(movement));
+                ? (transfer
+                        ? "Transferencia completada. El saldo se acreditó en la Billetera del destinatario."
+                        : "Transacción exitosa. El movimiento quedó registrado en tu Billetera.")
+                : (transfer ? mensajeEstadoTransferencia(movement) : mensajeEstadoMovimiento(movement)));
         model.addAttribute("reciboUrl", "/transacciones/" + operationId + "/recibo.pdf");
         return "resultado-transaccion";
     }
@@ -449,8 +620,17 @@ public class BilleteraController {
 
     private static boolean esTransaccionPendiente(MovimientoBilletera movement) {
         return "ABONO_PENDIENTE".equals(movement.getTipo())
+                || "TRANSFERENCIA_ENVIADA_PENDIENTE".equals(movement.getTipo())
                 || "PENDIENTE".equals(movement.getEstadoPago())
                 || "INICIANDO".equals(movement.getEstadoPago());
+    }
+
+    private static String mensajeEstadoTransferencia(MovimientoBilletera movement) {
+        return switch (estadoMovimiento(movement)) {
+            case "PENDIENTE" -> "Pagos todavía está confirmando el envío. El monto permanece reservado y se actualizará el estado automáticamente.";
+            case "RECHAZADO", "RECHAZADA", "CANCELADO", "CANCELADA" -> "Pagos no aprobó la transferencia. El monto reservado fue devuelto a tu Billetera.";
+            default -> "La transferencia no pudo completarse. Revisa el estado nuevamente desde tus movimientos.";
+        };
     }
 
     private static String estadoMovimiento(MovimientoBilletera movement) {
@@ -490,6 +670,9 @@ public class BilleteraController {
 
     private static String safeText(String value, String fallback) {
         return value == null || value.isBlank() ? fallback : value;
+    }
+
+    public record TransferRecipientPreview(String id, String key, String name) {
     }
 
     @RestController
@@ -680,4 +863,5 @@ public class BilleteraController {
 
     public record ApiError(String message) {
     }
+
 }

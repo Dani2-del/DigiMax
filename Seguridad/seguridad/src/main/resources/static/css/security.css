@@ -212,6 +212,17 @@ h2 { margin-bottom: 7px; font-size: 23px; letter-spacing: -.035em; }
   text-align: center;
 }
 
+.mfa-app-downloads { margin: 22px 0; }
+.mfa-app-downloads h2 { margin: 0 0 5px; font-size: 16px; }
+.mfa-app-downloads > div:first-child .muted { margin-bottom: 12px; font-size: 13px; }
+.mfa-app-download-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.mfa-app-download-card { display: grid; gap: 11px; padding: 14px; border: 1px solid var(--line); border-radius: 13px; background: #fbfcfe; }
+.mfa-app-download-card strong { color: var(--ink); font-size: 13px; }
+.mfa-app-download-card > div { display: flex; flex-wrap: wrap; gap: 8px; }
+.mfa-app-download-card a { display: inline-flex; min-height: 34px; align-items: center; padding: 7px 10px; border: 1px solid #dce4ef; border-radius: 9px; color: #344b67; background: #fff; font-size: 12px; font-weight: 700; text-decoration: none; }
+.mfa-app-download-card a:hover, .mfa-app-download-card a:focus-visible { border-color: var(--blue); color: var(--blue-dark); }
+.mfa-app-download-card a:focus-visible { outline: 3px solid #fb850033; outline-offset: 2px; }
+
 .mfa-manual-setup {
   margin: 18px 0;
 }
@@ -225,4 +236,8 @@ h2 { margin-bottom: 7px; font-size: 23px; letter-spacing: -.035em; }
   display: inline-block;
   max-width: 100%;
   overflow-wrap: anywhere;
+}
+
+@media (max-width: 620px) {
+  .mfa-app-download-grid { grid-template-columns: 1fr; }
 }

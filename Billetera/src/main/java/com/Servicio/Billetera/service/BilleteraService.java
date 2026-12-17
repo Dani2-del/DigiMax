@@ -45,6 +45,10 @@ public class BilleteraService {
     private static final String TOP_UP_PENDING = "ABONO_PENDIENTE";
     private static final String TOP_UP_REJECTED = "ABONO_RECHAZADO";
     private static final String PAYMENT_INITIATING = "INICIANDO";
+    private static final String TRANSFER_PENDING = "TRANSFERENCIA_ENVIADA_PENDIENTE";
+    private static final String TRANSFER_SENT = "TRANSFERENCIA_ENVIADA";
+    private static final String TRANSFER_REJECTED = "TRANSFERENCIA_ENVIADA_RECHAZADA";
+    private static final String TRANSFER_RECEIVED = "TRANSFERENCIA_RECIBIDA";
     private static final Pattern LLAVE_DIGITRANS_PATTERN = Pattern.compile("^[a-z0-9][a-z0-9._]{3,19}$");
 
     private final BilleteraUniversalRepository billeteras;
@@ -78,6 +82,9 @@ public class BilleteraService {
 
     public ReservaLlaveDigitrans reservarLlaveDigitrans(String usuarioId, String llaveIngresada) {
         String llave = normalizarLlaveDigitrans(llaveIngresada);
+        if (llave.length() < 8) {
+            throw new IllegalArgumentException("La Llave Digitrans debe tener al menos 8 caracteres.");
+        }
         BilleteraUniversal wallet = obtener(usuarioId);
         LocalDateTime ahora = LocalDateTime.now();
         if (wallet.getEstado() != EstadoTarjeta.ACTIVA) {
@@ -207,7 +214,7 @@ public class BilleteraService {
         if (valor == null) {
             throw new IllegalArgumentException("Escribe la llave que quieres usar.");
         }
-        String llave = valor.trim().toLowerCase(java.util.Locale.ROOT);
+        String llave = valor.trim().replaceFirst("^@", "").toLowerCase(java.util.Locale.ROOT);
         if (!LLAVE_DIGITRANS_PATTERN.matcher(llave).matches()) {
             throw new IllegalArgumentException("Usa de 4 a 20 caracteres: letras sin tilde, números, punto o guion bajo; empieza con una letra o número.");
         }
@@ -800,6 +807,134 @@ public class BilleteraService {
         return procesarPagoCarga(usuarioId, pending, payer);
     }
 
+    public DestinatarioDigitrans buscarDestinatarioDigitrans(String llaveIngresada) {
+        String llave = normalizarLlaveDigitrans(llaveIngresada);
+        BilleteraUniversal wallet = mongoOperations.findOne(
+                Query.query(Criteria.where("llaveDigitrans").is(llave)), BilleteraUniversal.class);
+        if (wallet == null || !wallet.isActivadaPorUsuario()
+                || wallet.getEstado() != EstadoTarjeta.ACTIVA) {
+            throw new DestinatarioDigitransNoEncontradoException();
+        }
+        return new DestinatarioDigitrans(wallet.getUsuarioId(), llave);
+    }
+
+    public BilleteraUniversal enviarDigitrans(
+            String remitenteId,
+            String remitenteCorreo,
+            String llaveIngresada,
+            String destinatarioIdEsperado,
+            BigDecimal monto,
+            String operacionId,
+            String concepto) {
+        validarMovimiento(monto, operacionId);
+        validarMontoCarga(monto);
+        String operationKey = validarOperacionId(operacionId);
+        try {
+            if (!UUID.fromString(operationKey).toString().equalsIgnoreCase(operationKey)) {
+                throw new IllegalArgumentException("El identificador de transferencia no es válido.");
+            }
+        } catch (IllegalArgumentException exception) {
+            throw new IllegalArgumentException("El identificador de transferencia no es válido.");
+        }
+        String correo = validarCorreoPagador(remitenteCorreo);
+        String llave = normalizarLlaveDigitrans(llaveIngresada);
+        String conceptoSeguro = concepto == null ? "" : concepto.trim();
+        if (conceptoSeguro.length() > 120) {
+            throw new IllegalArgumentException("El concepto no puede superar 120 caracteres.");
+        }
+        pagosClient.validarConfiguracion();
+
+        BilleteraUniversal remitente = obtener(remitenteId);
+        if (remitente.getEstado() == EstadoTarjeta.CONGELADA) {
+            throw new WalletFrozenException();
+        }
+        MovimientoBilletera anterior = movimiento(remitente, operationKey);
+        if (anterior != null) {
+            validarTransferenciaExistente(anterior, monto, llave, destinatarioIdEsperado);
+            return TRANSFER_PENDING.equals(anterior.getTipo())
+                    ? procesarTransferencia(remitenteId, anterior) : remitente;
+        }
+
+        DestinatarioDigitrans destinatario = buscarDestinatarioDigitrans(llave);
+        if (destinatario.usuarioId().equals(remitenteId)) {
+            throw new IllegalArgumentException("No puedes enviarte dinero a tu propia Billetera.");
+        }
+        if (!destinatario.usuarioId().equals(destinatarioIdEsperado)) {
+            throw new IllegalArgumentException("La llave cambiÃ³ de titular. Busca de nuevo al destinatario.");
+        }
+
+        String descripcion = "EnvÃ­o a @" + llave
+                + (conceptoSeguro.isBlank() ? "" : " Â· " + conceptoSeguro);
+        MovimientoBilletera pending = new MovimientoBilletera(
+                operationKey, TRANSFER_PENDING, descripcion, monto, LocalDateTime.now());
+        pending.setServicio("Billetera");
+        pending.setEstadoPago(PAYMENT_INITIATING);
+        pending.setCorreoPagador(correo);
+        pending.setContraparteId(destinatario.usuarioId());
+        pending.setLlaveContraparte(llave);
+
+        Criteria reserveCriteria = Criteria.where("_id").is(remitenteId)
+                .and("activadaPorUsuario").is(true)
+                .and("estado").is(EstadoTarjeta.ACTIVA.name())
+                .and("movimientos.operacionId").ne(pending.getOperacionId())
+                .and("saldo").gte(monto);
+        BilleteraUniversal reserved = mongoOperations.findAndModify(
+                Query.query(reserveCriteria),
+                new Update().inc("saldo", monto.negate())
+                        .push("movimientos").atPosition(0).each(pending),
+                FindAndModifyOptions.options().returnNew(true), BilleteraUniversal.class);
+        if (reserved == null) {
+            BilleteraUniversal current = billeteras.findById(remitenteId)
+                    .orElseThrow(WalletNotFoundException::new);
+            MovimientoBilletera raced = movimiento(current, pending.getOperacionId());
+            if (raced != null) {
+                validarTransferenciaExistente(raced, monto, llave, destinatarioIdEsperado);
+                return TRANSFER_PENDING.equals(raced.getTipo())
+                        ? procesarTransferencia(remitenteId, raced) : current;
+            }
+            if (current.getEstado() == EstadoTarjeta.CONGELADA) {
+                throw new WalletFrozenException();
+            }
+            throw new SaldoInsuficienteException();
+        }
+        return procesarTransferencia(remitenteId, pending);
+    }
+
+    public BilleteraUniversal revisarTransferencia(String remitenteId, String operacionId) {
+        String operationKey = validarOperacionId(operacionId);
+        BilleteraUniversal wallet = obtener(remitenteId);
+        MovimientoBilletera movement = movimiento(wallet, operationKey);
+        if (movement == null || !(TRANSFER_PENDING.equals(movement.getTipo())
+                || TRANSFER_SENT.equals(movement.getTipo())
+                || TRANSFER_REJECTED.equals(movement.getTipo()))) {
+            throw new IllegalArgumentException("No se encontrÃ³ esa transferencia.");
+        }
+        return TRANSFER_PENDING.equals(movement.getTipo())
+                ? procesarTransferencia(remitenteId, movement) : wallet;
+    }
+
+    @Scheduled(fixedDelayString = "${wallet.payments.reconciliation-interval-ms:15000}",
+            initialDelayString = "${wallet.payments.reconciliation-initial-delay-ms:15000}")
+    public void revisarTransferenciasPendientes() {
+        LocalDateTime eligibleSince = LocalDateTime.now().minusSeconds(10);
+        Query query = Query.query(Criteria.where("movimientos").elemMatch(
+                Criteria.where("tipo").is(TRANSFER_PENDING).and("fecha").lte(eligibleSince)));
+        for (BilleteraUniversal wallet : mongoOperations.find(query, BilleteraUniversal.class)) {
+            for (MovimientoBilletera movement : wallet.getMovimientos()) {
+                if (!TRANSFER_PENDING.equals(movement.getTipo()) || movement.getFecha() == null
+                        || movement.getFecha().isAfter(eligibleSince)) {
+                    continue;
+                }
+                try {
+                    procesarTransferencia(wallet.getUsuarioId(), movement);
+                } catch (RuntimeException exception) {
+                    LOGGER.warn("No se pudo conciliar transferencia operationId={}, error={}; se reintentarÃ¡.",
+                            movement.getOperacionId(), exception.getMessage());
+                }
+            }
+        }
+    }
+
     @Scheduled(fixedDelayString = "${wallet.payments.reconciliation-interval-ms:15000}",
             initialDelayString = "${wallet.payments.reconciliation-initial-delay-ms:15000}")
     public void revisarCargasPendientesVencidas() {
@@ -957,6 +1092,148 @@ public class BilleteraService {
         return aplicarResultadoPago(usuarioId, movement, payment);
     }
 
+    private BilleteraUniversal procesarTransferencia(
+            String remitenteId, MovimientoBilletera movement) {
+        ResultadoPago payment;
+        try {
+            if (movement.getIdPagoProveedor() == null || movement.getIdPagoProveedor().isBlank()) {
+                payment = iniciarPagoTransferencia(remitenteId, movement);
+            } else {
+                try {
+                    payment = pagosClient.consultar(movement.getIdPagoProveedor());
+                } catch (org.springframework.web.client.RestClientResponseException exception) {
+                    if (exception.getStatusCode().value() != 404) {
+                        throw exception;
+                    }
+                    payment = iniciarPagoTransferencia(remitenteId, movement);
+                }
+            }
+        } catch (org.springframework.web.client.RestClientException exception) {
+            LOGGER.warn("Pagos no respondiÃ³ para transferencia operationId={}, error={}; los fondos siguen reservados.",
+                    movement.getOperacionId(), exception.getMessage());
+            return billeteras.findById(remitenteId).orElseThrow(WalletNotFoundException::new);
+        }
+        return aplicarResultadoTransferencia(remitenteId, movement, payment);
+    }
+
+    private ResultadoPago iniciarPagoTransferencia(String remitenteId, MovimientoBilletera movement) {
+        String correo = validarCorreoPagador(movement.getCorreoPagador());
+        return pagosClient.iniciar(
+                referenciaTransferencia(remitenteId, movement.getOperacionId()),
+                movement.getMonto(),
+                "Transferencia DigiTrans a @" + movement.getLlaveContraparte(),
+                correo);
+    }
+
+    private BilleteraUniversal aplicarResultadoTransferencia(
+            String remitenteId, MovimientoBilletera movement, ResultadoPago payment) {
+        String state = payment.estado();
+        if ("PENDIENTE".equals(state)) {
+            BilleteraUniversal updated = mongoOperations.findAndModify(
+                    Query.query(Criteria.where("_id").is(remitenteId)
+                            .and("movimientos").elemMatch(Criteria.where("operacionId")
+                                    .is(movement.getOperacionId()).and("tipo").is(TRANSFER_PENDING))),
+                    new Update().set("movimientos.$.idPagoProveedor", payment.idProveedor())
+                            .set("movimientos.$.estadoPago", state),
+                    FindAndModifyOptions.options().returnNew(true), BilleteraUniversal.class);
+            return updated != null ? updated : billeteras.findById(remitenteId)
+                    .orElseThrow(WalletNotFoundException::new);
+        }
+        if (!"APROBADO".equals(state) && !"RECHAZADO".equals(state) && !"CANCELADO".equals(state)) {
+            throw new IllegalStateException("Pagos devolviÃ³ un estado no reconocido: " + state);
+        }
+
+        if ("APROBADO".equals(state)) {
+            acreditarTransferenciaRecibida(remitenteId, movement, payment);
+            BilleteraUniversal updated = mongoOperations.findAndModify(
+                    Query.query(Criteria.where("_id").is(remitenteId)
+                            .and("movimientos").elemMatch(Criteria.where("operacionId")
+                                    .is(movement.getOperacionId()).and("tipo").is(TRANSFER_PENDING))),
+                    new Update().set("movimientos.$.idPagoProveedor", payment.idProveedor())
+                            .set("movimientos.$.estadoPago", state)
+                            .set("movimientos.$.tipo", TRANSFER_SENT),
+                    FindAndModifyOptions.options().returnNew(true), BilleteraUniversal.class);
+            if (updated != null) {
+                return updated;
+            }
+            BilleteraUniversal current = billeteras.findById(remitenteId)
+                    .orElseThrow(WalletNotFoundException::new);
+            MovimientoBilletera latest = movimiento(current, movement.getOperacionId());
+            if (latest != null && TRANSFER_SENT.equals(latest.getTipo())
+                    && payment.idProveedor().equals(latest.getIdPagoProveedor())) {
+                return current;
+            }
+            throw new IllegalStateException("No se pudo cerrar el estado de la transferencia aprobada.");
+        }
+
+        BilleteraUniversal updated = mongoOperations.findAndModify(
+                Query.query(Criteria.where("_id").is(remitenteId)
+                        .and("movimientos").elemMatch(Criteria.where("operacionId")
+                                .is(movement.getOperacionId()).and("tipo").is(TRANSFER_PENDING))),
+                new Update().inc("saldo", movement.getMonto())
+                        .set("movimientos.$.idPagoProveedor", payment.idProveedor())
+                        .set("movimientos.$.estadoPago", state)
+                        .set("movimientos.$.tipo", TRANSFER_REJECTED),
+                FindAndModifyOptions.options().returnNew(true), BilleteraUniversal.class);
+        if (updated != null) {
+            return updated;
+        }
+        BilleteraUniversal current = billeteras.findById(remitenteId)
+                .orElseThrow(WalletNotFoundException::new);
+        MovimientoBilletera latest = movimiento(current, movement.getOperacionId());
+        if (latest != null && TRANSFER_REJECTED.equals(latest.getTipo())
+                && payment.idProveedor().equals(latest.getIdPagoProveedor())) {
+            return current;
+        }
+        throw new IllegalStateException("No se pudo devolver el saldo de la transferencia rechazada.");
+    }
+
+    private void acreditarTransferenciaRecibida(
+            String remitenteId, MovimientoBilletera enviada, ResultadoPago payment) {
+        String destinatarioId = enviada.getContraparteId();
+        if (destinatarioId == null || destinatarioId.isBlank()) {
+            throw new IllegalStateException("La transferencia no tiene un destinatario asociado.");
+        }
+        MovimientoBilletera recibida = new MovimientoBilletera(
+                payment.idProveedor(), TRANSFER_RECEIVED,
+                "Dinero recibido por transferencia DigiTrans", enviada.getMonto(), LocalDateTime.now());
+        recibida.setServicio("Billetera");
+        recibida.setEstadoPago("APROBADO");
+        recibida.setIdPagoProveedor(payment.idProveedor());
+        recibida.setContraparteId(remitenteId);
+
+        BilleteraUniversal credited = mongoOperations.findAndModify(
+                Query.query(Criteria.where("_id").is(destinatarioId)
+                        .and("activadaPorUsuario").is(true)
+                        .and("movimientos.operacionId").ne(payment.idProveedor())),
+                new Update().inc("saldo", enviada.getMonto())
+                        .push("movimientos").atPosition(0).each(recibida),
+                FindAndModifyOptions.options().returnNew(true), BilleteraUniversal.class);
+        if (credited != null) {
+            return;
+        }
+        BilleteraUniversal current = billeteras.findById(destinatarioId)
+                .orElseThrow(() -> new IllegalStateException("La Billetera destinataria ya no existe."));
+        MovimientoBilletera existing = movimiento(current, payment.idProveedor());
+        if (existing != null && TRANSFER_RECEIVED.equals(existing.getTipo())
+                && existing.getMonto().compareTo(enviada.getMonto()) == 0
+                && remitenteId.equals(existing.getContraparteId())) {
+            return;
+        }
+        throw new IllegalStateException("No se pudo acreditar la Billetera destinataria.");
+    }
+
+    private static void validarTransferenciaExistente(
+            MovimientoBilletera movement, BigDecimal monto, String llave, String destinatarioId) {
+        if (!(TRANSFER_PENDING.equals(movement.getTipo()) || TRANSFER_SENT.equals(movement.getTipo())
+                || TRANSFER_REJECTED.equals(movement.getTipo()))
+                || movement.getMonto() == null || movement.getMonto().compareTo(monto) != 0
+                || !llave.equals(movement.getLlaveContraparte())
+                || destinatarioId == null || !destinatarioId.equals(movement.getContraparteId())) {
+            throw new IllegalArgumentException("El identificador de operaciÃ³n ya se usÃ³ con otros datos.");
+        }
+    }
+
     private ResultadoPago iniciarPagoRecuperado(
             String usuarioId, MovimientoBilletera movement, String correo) {
         String pagador = correo != null && !correo.isBlank()
@@ -1088,6 +1365,11 @@ public class BilleteraService {
                 .getBytes(StandardCharsets.UTF_8)).toString();
     }
 
+    private static String referenciaTransferencia(String usuarioId, String operacionId) {
+        return UUID.nameUUIDFromBytes(("TRANSFERENCIA:" + usuarioId + ":" + operacionId)
+                .getBytes(StandardCharsets.UTF_8)).toString();
+    }
+
     private static void validarMovimiento(BigDecimal monto, String operacionId) {
         if (monto == null || monto.compareTo(BigDecimal.ZERO) <= 0
                 || monto.compareTo(MONTO_MAXIMO_SIMULADO) > 0) {
@@ -1144,6 +1426,9 @@ public class BilleteraService {
     public record ReservaLlaveDigitrans(String llave, LocalDateTime activaEn, boolean cambio) {
     }
 
+    public record DestinatarioDigitrans(String usuarioId, String llave) {
+    }
+
     public static class LlaveDigitransOcupadaException extends IllegalArgumentException {
         private final List<String> sugerencias;
 
@@ -1164,6 +1449,12 @@ public class BilleteraService {
         }
 
         public LocalDateTime getDisponibleEn() { return disponibleEn; }
+    }
+
+    public static class DestinatarioDigitransNoEncontradoException extends IllegalArgumentException {
+        public DestinatarioDigitransNoEncontradoException() {
+            super("No encontramos una cuenta Digitrans activa con esa llave.");
+        }
     }
 
     public static class WalletNotFoundException extends RuntimeException {

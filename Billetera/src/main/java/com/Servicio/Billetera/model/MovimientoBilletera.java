@@ -15,6 +15,8 @@ public class MovimientoBilletera {
     private String estadoPago;
     private String metodoPago;
     private String correoPagador;
+    private String contraparteId;
+    private String llaveContraparte;
 
     public MovimientoBilletera() {
     }
@@ -59,6 +61,10 @@ public class MovimientoBilletera {
         if ("ABONO".equalsIgnoreCase(tipo)) return "RECARGA";
         if ("ABONO_PENDIENTE".equalsIgnoreCase(tipo)) return "PENDIENTE";
         if ("ABONO_RECHAZADO".equalsIgnoreCase(tipo)) return "RECHAZADA";
+        if ("TRANSFERENCIA_ENVIADA_PENDIENTE".equalsIgnoreCase(tipo)) return "PENDIENTE";
+        if ("TRANSFERENCIA_ENVIADA_RECHAZADA".equalsIgnoreCase(tipo)) return "RECHAZADA";
+        if ("TRANSFERENCIA_RECIBIDA".equalsIgnoreCase(tipo)) return "TRANSFERENCIA_RECIBIDA";
+        if ("TRANSFERENCIA_ENVIADA".equalsIgnoreCase(tipo)) return "TRANSFERENCIA_ENVIADA";
         if ("AJUSTE_ADMIN".equalsIgnoreCase(tipo)) return "AJUSTE";
         if ("RETIRO_ADMIN".equalsIgnoreCase(tipo)) return "AJUSTE";
         if ("CAMBIO_ESTADO".equalsIgnoreCase(tipo)) return "SOPORTE";
@@ -83,4 +89,10 @@ public class MovimientoBilletera {
 
     public String getCorreoPagador() { return correoPagador; }
     public void setCorreoPagador(String correoPagador) { this.correoPagador = correoPagador; }
+
+    public String getContraparteId() { return contraparteId; }
+    public void setContraparteId(String contraparteId) { this.contraparteId = contraparteId; }
+
+    public String getLlaveContraparte() { return llaveContraparte; }
+    public void setLlaveContraparte(String llaveContraparte) { this.llaveContraparte = llaveContraparte; }
 }

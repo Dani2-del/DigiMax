@@ -39,8 +39,8 @@
 <main th:classappend="${exitosa} ? 'success' : 'failure'">
   <div th:if="${cargando}" class="loading-ring" role="status" aria-label="Cargando"></div>
   <div th:unless="${cargando}" class="mark" aria-hidden="true" th:text="${exitosa ? '✓' : '!'}">✓</div>
-  <h1 th:text="${cargando ? 'Cargando transacción…' : (exitosa ? 'Transacción exitosa' : 'Estado de la transacción')}">Transacción exitosa</h1>
-  <p class="message" th:text="${cargando ? 'Estamos confirmando tu pago. Esta pantalla se actualizará automáticamente.' : mensajeResultado}">El movimiento quedó registrado.</p>
+  <h1 th:text="${cargando ? (esTransferencia ? 'Confirmando transferencia…' : 'Cargando transacción…') : (exitosa ? (esTransferencia ? 'Transferencia completada' : 'Transacción exitosa') : (esTransferencia ? 'Estado de la transferencia' : 'Estado de la transacción'))}">Transacción exitosa</h1>
+  <p class="message" th:text="${cargando ? (esTransferencia ? 'Pagos está confirmando la operación. Esta pantalla se actualizará automáticamente.' : 'Estamos confirmando tu pago. Esta pantalla se actualizará automáticamente.') : mensajeResultado}">El movimiento quedó registrado.</p>
   <dl>
     <div><dt>Operación</dt><dd th:text="${movimiento.operacionId}">operation-id</dd></div>
     <div><dt>Movimiento</dt><dd th:text="${movimiento.descripcion}">Movimiento de Billetera</dd></div>
@@ -52,7 +52,8 @@
   <p class="notice return-notice" th:if="${exitosa and not cargando}">
     Volverás a Billetera en <strong id="return-countdown">3</strong> segundos.
   </p>
-  <p class="notice">Las cargas de saldo de esta demostración usan un pago simulado. El comprobante acredita el registro de la operación en DigiTrans.</p>
+  <p class="notice" th:if="${esTransferencia}">El envío se procesa mediante el módulo Pagos. El monto queda reservado mientras se confirma y solo se acredita al destinatario cuando la operación es aprobada.</p>
+  <p class="notice" th:unless="${esTransferencia}">Las cargas de saldo de esta demostración usan un pago simulado. El comprobante acredita el registro de la operación en DigiTrans.</p>
   <form id="status-refresh" th:if="${cargando}" th:action="${revisarUrl}" method="post" hidden>
     <input type="hidden" name="_csrf" th:value="${csrfToken}">
   </form>

@@ -135,6 +135,12 @@
             <span th:text="${(identity.hasPassword() ? 'Contraseña' : '') + (identity.hasPassword() and identity.googleLinked() ? ' · ' : '') + (identity.googleLinked() ? 'Google' : '')}">Métodos vinculados</span>
           </span>
         </article>
+        <article class="setting-card" th:if="${identity != null}">
+          <span class="setting-icon setting-icon-email" aria-hidden="true">&#9993;</span>
+          <span class="setting-copy"><strong>Confirmación de transferencias</strong>
+            <span>Las transferencias Digitrans mayores de $100.000 COP requieren un código de un solo uso enviado a tu correo.</span>
+          </span>
+        </article>
       </div>
     </section>
 

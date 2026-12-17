@@ -1,6 +1,9 @@
 package com.Servicio.Billetera.service;
 
 import java.time.Duration;
+import java.math.BigDecimal;
+import java.text.NumberFormat;
+import java.util.Locale;
 import java.util.List;
 
 import org.springframework.beans.factory.annotation.Value;
@@ -60,6 +63,46 @@ public class ServicioCorreoBilletera {
                     .toBodilessEntity();
         } catch (RestClientException exception) {
             throw new MailDeliveryException("No se pudo enviar el código de verificación por correo.", exception);
+        }
+    }
+
+    public void enviarCodigoTransferencia(
+            String correo, String nombre, String llaveDestinatario,
+            BigDecimal monto, String concepto, String codigo) {
+        if (!StringUtils.hasText(apiKey)) {
+            throw new MailDeliveryException("Configura MAIL_SERVICE_API_KEY para confirmar transferencias por correo.");
+        }
+        String saludo = StringUtils.hasText(nombre) ? "Hola " + nombre.trim() : "Hola";
+        String valor = NumberFormat.getNumberInstance(Locale.forLanguageTag("es-CO")).format(monto);
+        String detalleConcepto = StringUtils.hasText(concepto) ? concepto.trim() : "Sin concepto";
+        String subject = "Confirma tu transferencia Digitrans";
+        String text = saludo + ",\n\nSolicitaste una transferencia Digitrans de COP $" + valor
+                + " a la llave @" + llaveDestinatario + ".\nConcepto: " + detalleConcepto
+                + ".\n\nIngresa este código en Billetera para autorizarla: " + codigo
+                + "\nEl código vence en 10 minutos y solo se puede usar una vez."
+                + "\nSi no solicitaste esta transferencia, ignora este correo y protege tu cuenta.";
+        String html = """
+                <!doctype html><html lang="es"><body style="margin:0;padding:32px 12px;background:#eef1f5;font-family:Arial,Helvetica,sans-serif;color:#172235;">
+                  <div style="max-width:560px;margin:0 auto;background:#fff;border:1px solid #e3eaf0;border-radius:20px;overflow:hidden;">
+                    <div style="padding:25px 32px;background:#087c86;color:#fff;"><p style="margin:0;color:#fff;font-size:12px;font-weight:bold;letter-spacing:2px;">DIGITRANS · BILLETERA</p><h1 style="margin:10px 0 0;font-size:23px;">Confirma tu transferencia</h1></div>
+                    <div style="padding:30px 32px;"><p>%s,</p><p>Solicitaste enviar <strong>COP $%s</strong> a la llave <strong>@%s</strong>.</p><p>Concepto: %s</p>
+                      <p>Para autorizar esta operación, ingresa este código en Billetera:</p>
+                      <div style="padding:19px 12px;border:1px solid #9bd4d2;border-radius:14px;background:#f0faf8;text-align:center;"><span style="color:#087c86;font-size:34px;font-weight:bold;letter-spacing:9px;">%s</span></div>
+                      <p style="margin-top:20px;color:#536174;">El código vence en <strong>10 minutos</strong>, tiene un solo uso y solo autoriza este destinatario y monto.</p>
+                      <p style="padding:14px 16px;border-left:3px solid #087c86;background:#f4f6f8;color:#455267;font-size:13px;">Si no solicitaste esta transferencia, no ingreses el código e informa el incidente desde tu cuenta.</p>
+                    </div><div style="padding:16px 32px;border-top:1px solid #edf1f4;color:#8490a0;font-size:12px;">Mensaje automático de seguridad · Digitrans Billetera</div>
+                  </div></body></html>
+                """.formatted(escaparHtml(saludo), escaparHtml(valor), escaparHtml("@" + llaveDestinatario),
+                escaparHtml(detalleConcepto), escaparHtml(codigo));
+        try {
+            restClient.post()
+                    .uri("/api/emails")
+                    .header("X-Mail-Service-Key", apiKey)
+                    .body(new SendEmailRequest(List.of(correo), subject, text, html))
+                    .retrieve()
+                    .toBodilessEntity();
+        } catch (RestClientException exception) {
+            throw new MailDeliveryException("No se pudo enviar el código de confirmación de la transferencia.", exception);
         }
     }
 

@@ -2,6 +2,7 @@
 **/.env
 **/.env.*
 !**/.env.example
+DigiTrans-Variables-Para-Colega.bat
 **/application-local.properties
 **/application-secrets.properties
 **/*secrets*.properties

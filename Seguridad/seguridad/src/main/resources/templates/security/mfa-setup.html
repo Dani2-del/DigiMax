@@ -1,13 +1,39 @@
 <!doctype html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Configurar segundo factor | Digitrans</title><link rel="stylesheet" th:href="@{/css/security.css}"></head>
+  <title>Configurar segundo factor | Digitrans</title><link rel="stylesheet" th:href="@{/css/security.css(v=20261217-1)}"></head>
 <body>
   <nav th:replace="~{fragments/security-nav :: securityNav}"></nav>
   <main class="page-shell account-form-shell">
     <section class="account-form-panel">
       <p class="eyebrow">Configuración</p><h1>Vincula tu aplicación</h1>
-      <p class="muted">Abre Microsoft Authenticator, toca <strong>+</strong>, elige <strong>Otra cuenta</strong> y escanea este código:</p>
+      <p class="muted">Puedes usar Google Authenticator o Microsoft Authenticator. Abre la app, toca <strong>+</strong> o <strong>Agregar cuenta</strong> y escanea este código:</p>
+      <section class="mfa-app-downloads" aria-labelledby="mfa-app-downloads-title">
+        <div>
+          <h2 id="mfa-app-downloads-title">¿Aún no tienes una app?</h2>
+          <p class="muted">Descárgala desde la tienda oficial de tu teléfono.</p>
+        </div>
+        <div class="mfa-app-download-grid">
+          <article class="mfa-app-download-card">
+            <strong>Google Authenticator</strong>
+            <div>
+              <a href="https://play.google.com/store/apps/details?id=com.google.android.apps.authenticator2"
+                 target="_blank" rel="noopener noreferrer">Google Play</a>
+              <a href="https://apps.apple.com/app/google-authenticator/id388497605"
+                 target="_blank" rel="noopener noreferrer">App Store</a>
+            </div>
+          </article>
+          <article class="mfa-app-download-card">
+            <strong>Microsoft Authenticator</strong>
+            <div>
+              <a href="https://play.google.com/store/apps/details?id=com.azure.authenticator"
+                 target="_blank" rel="noopener noreferrer">Google Play</a>
+              <a href="https://apps.apple.com/app/microsoft-authenticator/id983156458"
+                 target="_blank" rel="noopener noreferrer">App Store</a>
+            </div>
+          </article>
+        </div>
+      </section>
       <figure class="mfa-qr-panel">
         <img class="mfa-qr-code" th:src="${qrDataUri}" alt="Código QR para vincular Digitrans con tu aplicación de autenticación" width="300" height="300">
         <figcaption>El código QR contiene una clave temporal para esta configuración.</figcaption>

@@ -52,6 +52,14 @@ public class WalletUserDirectoryClient {
                 .body(UserSummary.class);
     }
 
+    public TransferRecipient findTransferRecipient(String userId, String token) {
+        return restClient.get()
+                .uri(accesoUrl + "/api/auth/transfer-recipient/{id}", userId)
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                .retrieve()
+                .body(TransferRecipient.class);
+    }
+
     public List<UserSummary> findByIds(List<String> userIds, String token) {
         if (userIds == null || userIds.isEmpty()) {
             return List.of();
@@ -108,6 +116,9 @@ public class WalletUserDirectoryClient {
         public UserSummary(String id, String name, String email) {
             this(id, name, email, "ROLE_USER", null, true);
         }
+    }
+
+    public record TransferRecipient(String id, String name) {
     }
 
     public record UpdateUserRequest(

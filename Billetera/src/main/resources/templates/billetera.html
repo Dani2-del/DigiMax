@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title th:text="${rfidProfile != null ? 'Tarjeta Digitrans (RFID) | Digitrans' : 'Tarjeta universal | Digitrans'}">Tarjeta Digitrans</title>
-    <link rel="stylesheet" th:href="@{/css/billetera.css(v=20261214-4)}">
+    <link rel="stylesheet" th:href="@{/css/billetera.css(v=20261216-1)}">
 </head>
 <body>
 <nav class="wallet-section-nav" aria-label="Navegación de tu Billetera">
@@ -83,7 +83,7 @@
                 <p class="card-caption">SALDO DISPONIBLE · COP</p>
             </div>
             <div class="balance"
-                 th:text="${'$ ' + #numbers.formatDecimal(wallet.saldo, 0, 'COMMA', 2, 'POINT')}"></div>
+                 th:text="${'$ ' + #numbers.formatDecimal(wallet.saldo, 1, 'COMMA', 2, 'POINT')}"></div>
         </div>
     </section>
 
@@ -103,12 +103,12 @@
                 <label for="llave-inicial">Crea tu llave</label>
                 <div class="wallet-key-input-row">
                     <span aria-hidden="true">@</span>
-                    <input id="llave-inicial" name="llave" type="text" minlength="4" maxlength="20"
-                           pattern="[A-Za-z0-9][A-Za-z0-9._]{3,19}" autocomplete="off"
+                    <input id="llave-inicial" name="llave" type="text" minlength="8" maxlength="20"
+                           pattern="[A-Za-z0-9][A-Za-z0-9._]{7,19}" autocomplete="off"
                            placeholder="ej. juan1234" th:value="${llaveIngresada}" required>
                     <button type="submit">Reservar llave</button>
                 </div>
-                <small>De 4 a 20 caracteres: letras sin tilde, números, punto o guion bajo. La llave no es una contraseña.</small>
+                <small>De 8 a 20 caracteres: letras sin tilde, números, punto o guion bajo. La llave no es una contraseña.</small>
                 <div th:if="${llaveSugerencias != null and !#lists.isEmpty(llaveSugerencias)}" class="wallet-key-suggestions">
                     <span>Prueba una de estas:</span>
                     <button th:each="sugerencia : ${llaveSugerencias}" type="button"
@@ -149,8 +149,8 @@
                     <label for="llave-nueva">Nueva llave</label>
                     <div class="wallet-key-input-row">
                         <span aria-hidden="true">@</span>
-                        <input id="llave-nueva" name="llave" type="text" minlength="4" maxlength="20"
-                               pattern="[A-Za-z0-9][A-Za-z0-9._]{3,19}" autocomplete="off"
+                        <input id="llave-nueva" name="llave" type="text" minlength="8" maxlength="20"
+                               pattern="[A-Za-z0-9][A-Za-z0-9._]{7,19}" autocomplete="off"
                                placeholder="ej. juan1234" th:value="${llaveIngresada}" required>
                         <button type="submit">Solicitar cambio</button>
                     </div>
@@ -390,7 +390,7 @@
                     aria-pressed="false">
                 <span class="wallet-action-icon wallet-action-icon-transfer" aria-hidden="true">⇄</span>
                 <div><strong>A una cuenta Digitrans</strong><p>Envíos entre personas con cuenta Digitrans.</p></div>
-                <span class="wallet-coming-soon">En preparación</span>
+                <span class="wallet-coming-soon">Disponible</span>
             </button>
             <button type="button" class="wallet-transfer-option" data-transfer-destination="banco"
                     aria-pressed="false">
@@ -402,6 +402,75 @@
         <p class="wallet-transfer-note" role="status" aria-live="polite" data-transfer-status>
             Aún no se realizan transferencias ni se mueve dinero desde esta vista previa.
         </p>
+        <form class="wallet-transfer-form" th:action="@{/transferencias/digitrans}" method="post"
+              data-transfer-form hidden>
+            <input type="hidden" th:if="${_csrf}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+            <input type="hidden" name="operationId" th:value="${transferOperationId}">
+            <input type="hidden" name="destinatarioId" data-recipient-id>
+            <input type="hidden" th:value="${wallet.llaveDigitrans}" data-own-transfer-key>
+            <input type="hidden" th:value="${wallet.saldo}" data-available-transfer-balance>
+            <label for="transfer-key">Llave Digitrans del destinatario</label>
+            <div class="transfer-recipient-search">
+                <input id="transfer-key" name="llave" type="text" minlength="4" maxlength="21"
+                       pattern="@?[A-Za-z0-9][A-Za-z0-9._]{3,19}" autocomplete="off"
+                       placeholder="Ej. juan1234" required data-recipient-key>
+                <button type="button" class="button-secondary" data-find-recipient>Buscar</button>
+            </div>
+            <p class="transfer-inline-status" role="status" aria-live="polite" data-recipient-status></p>
+            <div class="transfer-recipient-preview" data-recipient-preview hidden>
+                <span class="wallet-action-icon wallet-action-icon-load" aria-hidden="true">✓</span>
+                <div><strong data-recipient-name></strong><small data-recipient-handle></small></div>
+            </div>
+            <label for="transfer-amount">Monto (COP)</label>
+            <input id="transfer-amount" name="monto" type="number" min="0.01" max="1000000"
+                   step="0.01" inputmode="decimal" required data-transfer-amount>
+            <p class="transfer-balance-hint">Saldo disponible: <strong th:text="|$ ${#numbers.formatDecimal(wallet.saldo, 1, 'COMMA', 2, 'POINT')} COP|">Saldo disponible</strong></p>
+            <p class="transfer-inline-status" role="status" aria-live="polite" data-transfer-amount-status></p>
+            <label for="transfer-concept">Concepto (opcional)</label>
+            <input id="transfer-concept" name="concepto" type="text" maxlength="120"
+                   placeholder="Ej. Almuerzo" autocomplete="off">
+            <button type="button" data-review-transfer disabled>Revisar transferencia</button>
+            <section class="transfer-confirmation" data-transfer-confirmation hidden>
+                <p>Confirma los datos antes de enviar:</p>
+                <dl>
+                    <div><dt>Destinatario</dt><dd data-confirm-recipient></dd></div>
+                    <div><dt>Monto</dt><dd data-confirm-amount></dd></div>
+                    <div><dt>Concepto</dt><dd data-confirm-concept></dd></div>
+                </dl>
+                <label class="transfer-confirm-check">
+                    <input type="checkbox" data-transfer-confirm-check>
+                    Confirmo que la llave y el monto son correctos.
+                </label>
+                <button type="submit" data-submit-transfer disabled>Enviar dinero</button>
+            </section>
+            <button type="button" class="button-secondary" data-back-transfer>Elegir otro destino</button>
+        </form>
+    </dialog>
+
+    <dialog th:if="${walletExists and transferenciaCorreoPendiente}"
+            id="confirmar-transferencia-correo"
+            class="wallet-action-dialog panel wallet-transfer-dialog wallet-email-confirm-dialog"
+            aria-labelledby="transfer-email-title" data-modal-sticky>
+        <div class="wallet-dialog-topbar">
+            <span class="eyebrow">CONFIRMACIÓN DE SEGURIDAD</span>
+            <button type="button" class="wallet-dialog-close" data-close-dialog aria-label="Cerrar ventana">×</button>
+        </div>
+        <h2 id="transfer-email-title">Confirma tu transferencia</h2>
+        <p class="muted">Enviamos un código de seis dígitos a <strong th:text="${identity.email()}">tu correo</strong>. La transferencia sigue pendiente y no se ha enviado a Pagos.</p>
+        <div class="transfer-email-summary">
+            <span>Destinatario <strong th:text="|@${transferenciaCorreoLlave}|">@llave</strong></span>
+            <span>Monto <strong th:text="|$ ${#numbers.formatDecimal(transferenciaCorreoMonto, 1, 'COMMA', 2, 'POINT')} COP|">$ 100.001 COP</strong></span>
+        </div>
+        <form class="transfer-email-form" th:action="@{/transferencias/confirmar-correo}" method="post">
+            <input type="hidden" th:if="${_csrf}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+            <input type="hidden" name="operationId" th:value="${transferenciaCorreoOperacionId}">
+            <label for="transfer-email-code">Código del correo</label>
+            <input id="transfer-email-code" name="codigo" type="text" inputmode="numeric"
+                   autocomplete="one-time-code" pattern="[0-9]{6}" minlength="6" maxlength="6"
+                   placeholder="000000" required autofocus>
+            <small>El código vence en 10 minutos y solo autoriza este destinatario y este monto.</small>
+            <button type="submit">Confirmar y enviar dinero</button>
+        </form>
     </dialog>
 
     <section th:if="${walletExists}" id="movimientos" class="panel history-panel">
@@ -453,8 +522,8 @@
                         th:attr="data-service=${movimiento.servicio},data-type=${movimiento.categoria}">
                         <td>
                             <span class="movement-kind"
-                                  th:classappend="${movimiento.categoria == 'RECARGA'} ? ' is-credit' : (${movimiento.categoria == 'PENDIENTE'} ? ' is-pending' : (${movimiento.categoria == 'RECHAZADA'} ? ' is-rejected' : ' is-debit'))"
-                                  th:text="${movimiento.categoria == 'RECARGA' ? 'Recarga' : (movimiento.categoria == 'PENDIENTE' ? 'Pendiente' : (movimiento.categoria == 'RECHAZADA' ? 'Rechazada' : 'Pago'))}"></span>
+                                  th:classappend="${movimiento.categoria == 'RECARGA' or movimiento.categoria == 'TRANSFERENCIA_RECIBIDA'} ? ' is-credit' : (${movimiento.categoria == 'PENDIENTE'} ? ' is-pending' : (${movimiento.categoria == 'RECHAZADA'} ? ' is-rejected' : ' is-debit'))"
+                                  th:text="${movimiento.categoria == 'RECARGA' ? 'Recarga' : (movimiento.categoria == 'TRANSFERENCIA_RECIBIDA' ? 'Transferencia recibida' : (movimiento.categoria == 'TRANSFERENCIA_ENVIADA' ? 'Transferencia enviada' : (movimiento.categoria == 'PENDIENTE' ? 'Pendiente' : (movimiento.categoria == 'RECHAZADA' ? 'Rechazada' : 'Pago'))))}"></span>
                             <span class="movement-description" th:text="${movimiento.descripcion}"></span>
                         </td>
                         <td><span class="service-pill" th:text="${movimiento.servicio}"></span></td>
@@ -469,8 +538,8 @@
                             <span th:if="${movimiento.estadoPago == null}">—</span>
                         </td>
                         <td class="movement-amount"
-                            th:classappend="${movimiento.categoria == 'RECARGA'} ? ' is-credit' : (${movimiento.categoria == 'PENDIENTE'} ? ' is-pending' : (${movimiento.categoria == 'RECHAZADA'} ? ' is-rejected' : ' is-debit'))"
-                            th:text="${(movimiento.categoria == 'RECARGA' ? '+' : (movimiento.categoria == 'PENDIENTE' or movimiento.categoria == 'RECHAZADA' ? '' : '−')) + '$ ' + #numbers.formatDecimal(movimiento.monto, 0, 'COMMA', 2, 'POINT')}"></td>
+                            th:classappend="${movimiento.categoria == 'RECARGA' or movimiento.categoria == 'TRANSFERENCIA_RECIBIDA'} ? ' is-credit' : (${movimiento.categoria == 'PENDIENTE'} ? ' is-pending' : (${movimiento.categoria == 'RECHAZADA'} ? ' is-rejected' : ' is-debit'))"
+                            th:text="${(movimiento.categoria == 'RECARGA' or movimiento.categoria == 'TRANSFERENCIA_RECIBIDA' ? '+' : (movimiento.categoria == 'PENDIENTE' or movimiento.categoria == 'RECHAZADA' ? '' : '−')) + '$ ' + #numbers.formatDecimal(movimiento.monto, 0, 'COMMA', 2, 'POINT')}"></td>
                         <td>
                             <form th:if="${movimiento.tipo == 'ABONO_PENDIENTE'}"
                                   th:action="@{'/saldo/' + ${movimiento.operacionId} + '/revisar'}"
@@ -479,6 +548,12 @@
                                 <button type="submit" class="button-secondary">
                                     Revisar pago
                                 </button>
+                            </form>
+                            <form th:if="${movimiento.tipo == 'TRANSFERENCIA_ENVIADA_PENDIENTE'}"
+                                  th:action="@{'/transferencias/' + ${movimiento.operacionId} + '/revisar'}"
+                                  method="post">
+                                <input type="hidden" th:if="${_csrf}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                                <button type="submit" class="button-secondary">Revisar transferencia</button>
                             </form>
                             <a th:if="${movimiento.operacionId != null and !#strings.isEmpty(movimiento.operacionId)}"
                                th:href="@{'/transacciones/' + ${movimiento.operacionId} + '/recibo.pdf'}"
@@ -510,19 +585,174 @@
             button.addEventListener("click", () => dialog.close());
         });
         dialog.addEventListener("click", (event) => {
-            if (event.target === dialog) dialog.close();
+            if (event.target === dialog && dialog.id !== "transferir-saldo"
+                    && !dialog.hasAttribute("data-modal-sticky")) dialog.close();
         });
     });
 
+    const emailConfirmationDialog = document.querySelector("#confirmar-transferencia-correo");
+    if (emailConfirmationDialog instanceof HTMLDialogElement && !emailConfirmationDialog.open) {
+        emailConfirmationDialog.showModal();
+        emailConfirmationDialog.querySelector("#transfer-email-code")?.focus();
+    }
+
     const transferStatus = document.querySelector("[data-transfer-status]");
     const transferDestinations = [...document.querySelectorAll("[data-transfer-destination]")];
+    const transferDialog = document.querySelector("#transferir-saldo");
+    const transferForm = transferDialog?.querySelector("[data-transfer-form]");
+    const recipientKey = transferForm?.querySelector("[data-recipient-key]");
+    const recipientId = transferForm?.querySelector("[data-recipient-id]");
+    const ownTransferKey = transferForm?.querySelector("[data-own-transfer-key]")?.value?.trim().toLowerCase();
+    const availableTransferBalance = Number(transferForm?.querySelector("[data-available-transfer-balance]")?.value || 0);
+    const recipientStatus = transferForm?.querySelector("[data-recipient-status]");
+    const recipientPreview = transferForm?.querySelector("[data-recipient-preview]");
+    const recipientName = transferForm?.querySelector("[data-recipient-name]");
+    const recipientHandle = transferForm?.querySelector("[data-recipient-handle]");
+    const transferAmount = transferForm?.querySelector("[data-transfer-amount]");
+    const transferAmountStatus = transferForm?.querySelector("[data-transfer-amount-status]");
+    const transferConcept = transferForm?.querySelector("#transfer-concept");
+    const reviewTransfer = transferForm?.querySelector("[data-review-transfer]");
+    const transferConfirmation = transferForm?.querySelector("[data-transfer-confirmation]");
+    const confirmCheck = transferForm?.querySelector("[data-transfer-confirm-check]");
+    const submitTransfer = transferForm?.querySelector("[data-submit-transfer]");
+
+    const clearTransferRecipient = () => {
+        if (recipientId) recipientId.value = "";
+        if (recipientPreview) recipientPreview.hidden = true;
+        if (recipientStatus) recipientStatus.textContent = "";
+        if (transferConfirmation) transferConfirmation.hidden = true;
+        if (reviewTransfer) reviewTransfer.hidden = false;
+        if (reviewTransfer) reviewTransfer.disabled = true;
+        if (confirmCheck) confirmCheck.checked = false;
+        if (submitTransfer) submitTransfer.disabled = true;
+    };
+
     transferDestinations.forEach((option) => {
         option.addEventListener("click", () => {
             transferDestinations.forEach((item) => item.setAttribute("aria-pressed", String(item === option)));
-            transferStatus.textContent = option.dataset.transferDestination === "digitrans"
-                ? "El envío a otra cuenta Digitrans se gestionará desde Billetera. Estamos preparando la búsqueda del destinatario y la confirmación segura. Aún no se mueve dinero."
-                : "Las transferencias a otros bancos quedan en espera para una etapa posterior. Aún no se mueve dinero.";
+            const isDigitrans = option.dataset.transferDestination === "digitrans";
+            if (transferForm) transferForm.hidden = !isDigitrans;
+            if (transferStatus) {
+                transferStatus.hidden = isDigitrans;
+                transferStatus.textContent = isDigitrans
+                    ? "Busca al destinatario por su llave Digitrans. El dinero solo se acredita cuando Pagos aprueba la operación."
+                    : "Las transferencias a otros bancos quedan en espera para una etapa posterior.";
+            }
+            if (isDigitrans) recipientKey?.focus();
         });
+    });
+
+    transferForm?.querySelector("[data-find-recipient]")?.addEventListener("click", async (event) => {
+        if (!recipientKey || !recipientStatus) return;
+        const button = event.currentTarget;
+        if (!(button instanceof HTMLButtonElement)) return;
+        recipientKey.value = recipientKey.value.trim();
+        clearTransferRecipient();
+        if (!recipientKey.reportValidity()) return;
+        if (recipientKey.value.replace(/^@/, "").toLowerCase() === ownTransferKey) {
+            recipientStatus.textContent = "Esa es tu propia llave. Escribe la llave Digitrans de otra persona.";
+            return;
+        }
+        button.disabled = true;
+        button.textContent = "Buscando…";
+        recipientStatus.textContent = "Buscando destinatario…";
+        try {
+            const response = await fetch(`/api/transferencias/destinatario?llave=${encodeURIComponent(recipientKey.value)}`, {
+                headers: { Accept: "application/json" },
+                credentials: "same-origin"
+            });
+            const contentType = response.headers.get("content-type") || "";
+            if (!contentType.includes("application/json")) {
+                throw new Error(response.status === 404
+                    ? "La búsqueda no está disponible en esta versión de Billetera. Reinicia Billetera y Acceso."
+                    : "Billetera respondió en un formato inesperado. Reinicia el servicio e inténtalo de nuevo.");
+            }
+            const body = await response.json().catch(() => ({}));
+            if (!response.ok) throw new Error(body.message || "No encontramos una cuenta activa con esa llave.");
+            recipientId.value = body.id;
+            recipientName.textContent = body.name;
+            recipientHandle.textContent = `@${body.key}`;
+            recipientPreview.hidden = false;
+            recipientStatus.textContent = "Destinatario verificado. Revisa el nombre antes de continuar.";
+            reviewTransfer.disabled = false;
+        } catch (error) {
+            recipientStatus.textContent = error instanceof Error
+                ? error.message
+                : "No pudimos buscar la llave. Inténtalo de nuevo.";
+        } finally {
+            button.disabled = false;
+            button.textContent = "Buscar";
+        }
+    });
+
+    recipientKey?.addEventListener("input", () => {
+        clearTransferRecipient();
+        if (recipientKey.value.trim().replace(/^@/, "").toLowerCase() === ownTransferKey) {
+            recipientStatus.textContent = "Esa es tu propia llave. No puedes enviarte dinero a ti mismo.";
+        }
+    });
+    transferAmount?.addEventListener("input", () => {
+        if (transferConfirmation) transferConfirmation.hidden = true;
+        if (reviewTransfer) reviewTransfer.hidden = false;
+        if (confirmCheck) confirmCheck.checked = false;
+        if (submitTransfer) submitTransfer.disabled = true;
+        if (transferAmountStatus) transferAmountStatus.textContent = "";
+    });
+    transferConcept?.addEventListener("input", () => {
+        if (transferConfirmation) transferConfirmation.hidden = true;
+        if (reviewTransfer) reviewTransfer.hidden = false;
+        if (confirmCheck) confirmCheck.checked = false;
+        if (submitTransfer) submitTransfer.disabled = true;
+    });
+    reviewTransfer?.addEventListener("click", () => {
+        if (!transferForm?.reportValidity() || !recipientId?.value || !recipientName || !transferAmount) return;
+        const amount = Number(transferAmount.value);
+        if (!Number.isFinite(amount) || amount <= 0) {
+            transferAmount.reportValidity();
+            return;
+        }
+        if (amount > availableTransferBalance) {
+            if (transferAmountStatus) {
+                transferAmountStatus.textContent = "El monto supera tu saldo disponible. Carga saldo en Billetera antes de continuar.";
+            }
+            transferAmount.focus();
+            return;
+        }
+        transferForm.querySelector("[data-confirm-recipient]").textContent =
+            `${recipientName.textContent} (${recipientHandle.textContent})`;
+        transferForm.querySelector("[data-confirm-amount]").textContent =
+            new Intl.NumberFormat("es-CO", { style: "currency", currency: "COP" }).format(amount);
+        transferForm.querySelector("[data-confirm-concept]").textContent = transferConcept?.value.trim() || "Sin concepto";
+        transferConfirmation.hidden = false;
+        reviewTransfer.hidden = true;
+        confirmCheck?.focus();
+    });
+    confirmCheck?.addEventListener("change", () => {
+        if (submitTransfer) submitTransfer.disabled = !confirmCheck.checked;
+    });
+    transferForm?.addEventListener("submit", (event) => {
+        if (!recipientId?.value || !confirmCheck?.checked) {
+            event.preventDefault();
+            return;
+        }
+        if (submitTransfer) {
+            submitTransfer.disabled = true;
+            submitTransfer.textContent = "Enviando…";
+        }
+        transferForm.querySelectorAll("button").forEach((button) => button.disabled = true);
+    });
+    transferForm?.querySelector("[data-back-transfer]")?.addEventListener("click", () => {
+        transferForm.hidden = true;
+        transferDestinations.forEach((item) => item.setAttribute("aria-pressed", "false"));
+        if (transferStatus) {
+            transferStatus.hidden = false;
+            transferStatus.textContent = "Elige el destino. El envío a otros bancos está en espera.";
+        }
+        transferForm.reset();
+        clearTransferRecipient();
+        if (transferAmountStatus) transferAmountStatus.textContent = "";
+        if (reviewTransfer) reviewTransfer.hidden = false;
+        transferDestinations[0]?.focus();
     });
 
     document.querySelectorAll("[data-key-suggestion]").forEach((suggestion) => {

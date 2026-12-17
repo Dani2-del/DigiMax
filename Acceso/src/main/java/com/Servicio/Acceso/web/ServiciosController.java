@@ -66,6 +66,7 @@ public class ServiciosController {
         model.addAttribute("transferenciaUrl", transferenciaUrl);
         model.addAttribute("juegosUrl", juegosUrl);
         Usuario usuario = usuarios.findByCorreoIgnoreCase(authentication.getName()).orElse(null);
+        model.addAttribute("usuarioId", usuario != null ? usuario.getId() : authentication.getName());
         String nombreCuenta = java.util.Optional.ofNullable(usuario)
                 .map(Usuario::getNombre)
                 .filter(StringUtils::hasText)

@@ -63,6 +63,10 @@ public class PagosClient {
         return validado;
     }
 
+    public void validarConfiguracion() {
+        requireServiceKey();
+    }
+
     private void requireServiceKey() {
         if (!StringUtils.hasText(serviceKey)) {
             throw new IllegalStateException("Configura PAGOS_SERVICE_API_KEY para conectar con Pagos.");

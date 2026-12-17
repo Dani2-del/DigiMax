@@ -218,6 +218,7 @@
 
         <dialog class="services-new-message-dialog" id="services-new-message-dialog"
                 th:attr="data-status-url=@{/api/comunicaciones/mensajes/no-leidos}"
+                th:data-user-id="${usuarioId}"
                 aria-labelledby="services-new-message-title">
           <div class="services-new-message-icon" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="none">
@@ -251,6 +252,24 @@
       let lastMessageId = null;
       let initialized = false;
       let checking = false;
+      const notifiedStorageKey = `digitrans:notified-message:${dialog.dataset.userId || "account"}`;
+
+      const getNotifiedMessageId = () => {
+        try {
+          return window.localStorage.getItem(notifiedStorageKey);
+        } catch (_) {
+          return null;
+        }
+      };
+
+      const rememberNotifiedMessage = (messageId) => {
+        if (!messageId) return;
+        try {
+          window.localStorage.setItem(notifiedStorageKey, messageId);
+        } catch (_) {
+          // El aviso sigue funcionando durante esta visita aunque el navegador bloquee el almacenamiento.
+        }
+      };
 
       const showNotice = (unreadCount) => {
         title.textContent = unreadCount === 1 ? "Tienes un mensaje nuevo" : `Tienes ${unreadCount} mensajes nuevos`;
@@ -294,13 +313,19 @@
           if (!initialized) {
             initialized = true;
             lastMessageId = latestMessageId;
-            if (unreadCount > 0) showNotice(unreadCount);
+            if (unreadCount > 0 && latestMessageId !== getNotifiedMessageId()) {
+              rememberNotifiedMessage(latestMessageId);
+              showNotice(unreadCount);
+            }
             return;
           }
 
           const hasNewMessage = latestMessageId && latestMessageId !== lastMessageId;
           lastMessageId = latestMessageId;
-          if (hasNewMessage && unreadCount > 0) showNotice(unreadCount);
+          if (hasNewMessage && unreadCount > 0 && latestMessageId !== getNotifiedMessageId()) {
+            rememberNotifiedMessage(latestMessageId);
+            showNotice(unreadCount);
+          }
         } catch (_) {
           // La consulta se reintentará en el siguiente intervalo.
         } finally {

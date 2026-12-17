@@ -10,6 +10,7 @@ import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.RequestHeader;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -76,6 +77,30 @@ public class AuthApiController {
         } catch (JwtException | IllegalArgumentException | UsernameNotFoundException exception) {
             return unauthorized();
         }
+    }
+
+    @GetMapping("/transfer-recipient/{id}")
+    public ResponseEntity<?> transferRecipient(
+            @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorization,
+            @PathVariable String id) {
+        UserDetails principal = validPrincipal(authorization);
+        if (principal == null) {
+            return unauthorized();
+        }
+        Usuario requester = usuarios.findByCorreoIgnoreCase(principal.getUsername()).orElse(null);
+        if (requester == null || !requester.isActivo() || !requester.isVerificado()) {
+            return ResponseEntity.status(403).cacheControl(CacheControl.noStore())
+                    .body(new TransferRecipientError(
+                            "La cuenta que inició la búsqueda no está activa y verificada."));
+        }
+        Usuario recipient = usuarios.findById(id).orElse(null);
+        if (recipient == null || !recipient.isActivo() || !recipient.isVerificado()) {
+            return ResponseEntity.status(404).cacheControl(CacheControl.noStore())
+                    .body(new TransferRecipientError(
+                            "La cuenta asociada a esa llave no está activa y verificada para recibir transferencias."));
+        }
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+                .body(new TransferRecipientResponse(recipient.getId(), recipient.getNombre()));
     }
 
     @GetMapping("/administrative-contacts")
@@ -277,6 +302,12 @@ public class AuthApiController {
             String serviceAssignment,
             boolean hasPassword,
             boolean googleLinked) {
+    }
+
+    public record TransferRecipientResponse(String id, String name) {
+    }
+
+    public record TransferRecipientError(String message) {
     }
 
     public record AdministrativeContact(String id, String email, String role) {
