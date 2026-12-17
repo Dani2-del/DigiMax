@@ -171,6 +171,33 @@ services:
       PAGOS_SERVICE_API_KEY: ${PAGOS_SERVICE_API_KEY:?Define PAGOS_SERVICE_API_KEY in .env}
       APP_COOKIE_SECURE: ${APP_COOKIE_SECURE:-false}
 
+  streaming:
+    build:
+      context: .
+      dockerfile: Streaming/Streaming/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      mongo:
+        condition: service_healthy
+      pagos:
+        condition: service_started
+      correo:
+        condition: service_started
+    ports:
+      - "127.0.0.1:8091:8091"
+    environment:
+      SERVER_PORT: 8091
+      STREAMING_MONGODB_URI: ${DOCKER_STREAMING_MONGODB_URI:-mongodb://mongo:27017/digitrans_streaming}
+      STREAMING_PUBLIC_URL: http://localhost:8091
+      ACCESO_BASE_URL: http://localhost:8080
+      ACCESO_INTERNAL_URL: http://acceso:8080
+      PAGOS_BASE_URL: http://pagos:8085
+      PAGOS_INTERNAL_URL: http://pagos:8085
+      PAGOS_SERVICE_API_KEY: ${PAGOS_SERVICE_API_KEY:?Define PAGOS_SERVICE_API_KEY in .env}
+      MAIL_SERVICE_URL: http://correo:8084
+      MAIL_SERVICE_API_KEY: ${MAIL_SERVICE_API_KEY:?Define MAIL_SERVICE_API_KEY in .env}
+      APP_COOKIE_SECURE: ${APP_COOKIE_SECURE:-false}
+
   lector:
     build:
       context: .

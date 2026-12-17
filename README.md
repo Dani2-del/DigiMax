@@ -22,6 +22,7 @@ Desarrollado en la **Fundación Universitaria Tecnológico Comfenalco** por:
 | `RecargasMovil` | 8083 | Catálogos, líneas y recargas simuladas; inicia pagos en Pagos y conserva su resultado en el historial. |
 | `Correo` | 8084 | API interna para el envío de correo mediante SMTP. |
 | `Pagos` | 8085 | API para iniciar y consultar pagos simulados, con solicitudes y estados persistidos en MongoDB; Billetera y RecargasMovil la usan como medio de pago. |
+| `Streaming` | 8091 | Catálogo de Netflix, Amazon Prime, Disney+, HBO Max, Paramount+, Crunchyroll, YouTube Premium y Spotify con planes mensuales, anuales y de estudiantes en COP; cobra mediante Pagos y envía por correo un código de activación de un solo uso. |
 | `Lector` | 8086 | Registra tarjetas Digitrans RFID en inventario y consulta tarjetas vinculadas e historial de titulares. |
 | `Seguridad` | 8088 | Centro de cuenta para consultar y revocar sesiones asociadas a la identidad central de Acceso. |
 | `Orquestador` | 8087 | Panel local para supervisar, detener y reiniciar los demás módulos; escribe logs en `Orquestador/logs/`. |
@@ -80,8 +81,11 @@ Cada módulo persistente usa una base MongoDB independiente:
 | `Transporte` | `TRANSPORTE_MONGODB_URI` | `mongodb://localhost:27017/digitrans_transporte` |
 | `Billetera` | `BILLETERA_MONGODB_URI` | `mongodb://localhost:27017/digitrans_billetera` |
 | `RecargasMovil` | `RECARGAS_MONGODB_URI` | `mongodb://localhost:27017/digitrans_recargas` |
+| `Streaming` | `STREAMING_MONGODB_URI` | `mongodb://localhost:27017/digitrans_streaming` |
 | `Comunicaciones` | `COMUNICACIONES_MONGODB_URI` | `mongodb://localhost:27017/digitrans_comunicaciones` |
 | `Lector` | `LECTOR_MONGODB_URI` | `mongodb://localhost:27017/digitrans_lector` |
+
+Streaming guarda planes, compras y códigos en `digitrans_streaming`. El flujo es: el usuario elige un plan (`POST /comprar`), Streaming inicia el pago en Pagos con la compra como referencia idempotente y, cuando Pagos informa `APROBADO`, genera un código `PREFIJO-XXXX-XXXX-XXXX-XXXX`, guarda solo su hash SHA-256 y lo envía por Correo al comprador. El usuario lo escribe en **Activar un código**; cada código funciona una vez y solo en la cuenta compradora, con límite de 5 intentos fallidos cada 15 minutos. Un proceso programado concilia pagos pendientes y reintenta correos fallidos; el reenvío invalida el código anterior. Los administradores pueden ajustar precios y reenviar códigos en `/admin`. La activación es **simulada**: no se vincula ninguna cuenta real de las plataformas. Los planes de estudiantes piden confirmar la verificación de la plataforma (SheerID); Digitrans no la valida. Los precios iniciales (COP, IVA incluido; mensuales o anuales) son una referencia de diciembre de 2026 y se editan desde `/admin`. Variables propias: `STREAMING_MONGODB_URI`, `STREAMING_PUBLIC_URL`.
 
 Pagos persiste las referencias de idempotencia y los estados en `digitrans_pagos`. El proveedor sigue simulado, pero reiniciar el servicio ya no borra las solicitudes. En el perfil Atlas, `PAGOS_MONGODB_URI` puede derivarse de `ACCESO_MONGODB_URI` con el nombre de base `digitrans_pagos`.
 
@@ -153,7 +157,7 @@ Con todos los módulos activos, la página principal está en <http://localhost:
 
 ## Ejecutar con Docker
 
-La configuración de Docker ejecuta Acceso, Transporte, Billetera, RecargasMovil, Correo, Pagos, Lector, Seguridad y una instancia propia de MongoDB. Orquestador queda fuera de Compose porque su implementación actual inicia y detiene procesos mediante comandos de Windows; los servicios de la plataforma se administran con Docker Compose.
+La configuración de Docker ejecuta Acceso, Transporte, Billetera, RecargasMovil, Streaming, Correo, Pagos, Lector, Seguridad y una instancia propia de MongoDB. Orquestador queda fuera de Compose porque su implementación actual inicia y detiene procesos mediante comandos de Windows; los servicios de la plataforma se administran con Docker Compose.
 
 Necesitas Docker Desktop con Docker Compose v2. Desde PowerShell, en la raíz del repositorio:
 
@@ -173,7 +177,7 @@ Abre Acceso en <http://localhost:8080>. Seguridad queda disponible en <http://lo
 
 MongoDB queda disponible en `localhost:27018` para herramientas locales, evitando el puerto `27017` de una instalación MongoDB que ya tengas. Puedes cambiarlo con `MONGO_PORT` en `.env`. La primera ejecución puede tardar mientras Docker descarga imágenes y compila las aplicaciones.
 
-Por defecto, los servicios usan el MongoDB local del Compose, incluso si tienes URI de Atlas configuradas para el arranque tradicional de DigiMAX. Si quieres que la versión Docker use Atlas, configura las variables `DOCKER_ACCESO_MONGODB_URI`, `DOCKER_PAGOS_MONGODB_URI`, `DOCKER_TRANSPORTE_MONGODB_URI`, `DOCKER_BILLETERA_MONGODB_URI`, `DOCKER_RECARGAS_MONGODB_URI` y `DOCKER_LECTOR_MONGODB_URI` en `.env`; al hacerlo, los servicios escribirán en esas bases externas y la instancia Mongo local quedará sin uso.
+Por defecto, los servicios usan el MongoDB local del Compose, incluso si tienes URI de Atlas configuradas para el arranque tradicional de DigiMAX. Si quieres que la versión Docker use Atlas, configura las variables `DOCKER_ACCESO_MONGODB_URI`, `DOCKER_PAGOS_MONGODB_URI`, `DOCKER_TRANSPORTE_MONGODB_URI`, `DOCKER_BILLETERA_MONGODB_URI`, `DOCKER_RECARGAS_MONGODB_URI`, `DOCKER_STREAMING_MONGODB_URI` y `DOCKER_LECTOR_MONGODB_URI` en `.env`; al hacerlo, los servicios escribirán en esas bases externas y la instancia Mongo local quedará sin uso.
 
 Las direcciones internas usan nombres de servicio de Compose; los enlaces abiertos por el navegador continúan usando `localhost`. El inicio de sesión de Google debe tener registrado el callback local `http://localhost:8080/login/oauth2/code/google`. Esta configuración está pensada para desarrollo local; no publiques sus puertos en Internet.
 
@@ -214,6 +218,7 @@ Para correr una clase específica en Gradle, añade `--tests nombre.completo.DeL
 |-- Orquestador/
 |-- Pagos/
 |-- RecargasMovil/
+|-- Streaming/
 |-- Transporte/
 |-- Iniciar-Digitrans.bat
 |-- Iniciar-Digitrans.ps1

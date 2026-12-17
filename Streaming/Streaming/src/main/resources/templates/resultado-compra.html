@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Tu compra | Streaming Digitrans</title>
+    <link rel="stylesheet" th:href="@{/css/streaming.css}">
+</head>
+<body class="result">
+<main class="result-card" style="padding-top:clamp(24px,5vw,48px)">
+    <div th:if="${pendiente}" class="loading-ring" aria-hidden="true"></div>
+    <div th:if="${pagada}" class="mark" aria-hidden="true">✓</div>
+    <div th:if="${rechazada}" class="mark fail" aria-hidden="true">!</div>
+
+    <h1 th:if="${pendiente}">Estamos confirmando tu pago</h1>
+    <h1 th:if="${pagada}">¡Pago aprobado!</h1>
+    <h1 th:if="${rechazada}">No pudimos completar el pago</h1>
+
+    <p class="message" th:if="${pendiente}">Esta página se actualiza sola. No cierres ni vuelvas a pagar.</p>
+    <p class="message" th:if="${pagada and !activada}">
+        Te enviamos el código de activación de <strong th:text="${compra.plataforma.nombre}">Netflix</strong>
+        a <strong th:text="${compra.correo}">correo</strong>.</p>
+    <p class="message" th:if="${activada}">Este servicio ya está activado en tu cuenta.</p>
+    <p class="message" th:if="${rechazada}">El cobro fue rechazado o cancelado. No se te descontó nada.</p>
+
+    <div class="notice" th:if="${mensaje}" th:text="${mensaje}" role="status" style="margin-top:18px"></div>
+    <div class="notice error" th:if="${error}" th:text="${error}" role="alert" style="margin-top:18px"></div>
+
+    <dl>
+        <div><dt>Servicio</dt><dd th:text="${compra.plataforma.nombre} + ' · ' + ${compra.planNombre}">Netflix</dd></div>
+        <div><dt>Monto</dt><dd th:text="'COP $' + ${#numbers.formatDecimal(compra.monto,0,'POINT',0,'COMMA')}">COP $29.900</dd></div>
+        <div><dt>Estado</dt><dd th:text="${etiquetasCompra.get(compra.estado)}">Pagada</dd></div>
+        <div th:if="${compra.estadoCorreo != null}"><dt>Correo con el código</dt>
+            <dd th:text="${etiquetasCorreo.get(compra.estadoCorreo)}">Enviado</dd></div>
+        <div><dt>Referencia</dt><dd th:text="${compra.operacionId}">uuid</dd></div>
+    </dl>
+
+    <ol class="steps" th:if="${!rechazada}">
+        <li th:classappend="${pagada} ? 'done'"><b>1.</b> Pago aprobado</li>
+        <li th:classappend="${compra.estadoCorreo == 'ENVIADO'} ? 'done'"><b>2.</b> Código enviado a tu correo</li>
+        <li th:classappend="${activada} ? 'done'"><b>3.</b> Escribe el código en «Activar un código»</li>
+    </ol>
+
+    <div class="result-actions">
+        <form th:if="${pagada and !activada}" method="post" th:action="@{/compras/{id}/reenviar(id=${compra.operacionId})}">
+            <button class="btn secondary" type="submit">Reenviar código</button>
+        </form>
+        <a class="btn" th:href="@{/#activar}" th:if="${pagada and !activada}">Activar código</a>
+        <a class="btn secondary" th:href="@{/}">Volver al catálogo</a>
+    </div>
+
+    <form id="refresh" th:if="${pendiente}" method="post" th:action="@{/compras/{id}/actualizar(id=${compra.operacionId})}"></form>
+    <script th:if="${pendiente}">
+        setTimeout(function () { document.getElementById('refresh').submit(); }, 3000);
+    </script>
+</main>
+</body>
+</html>
