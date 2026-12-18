@@ -11,7 +11,6 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import com.Servicio.Acceso.security.JwtCookieService;
-import com.Servicio.Acceso.service.LoginNotificationService;
 import com.Servicio.Acceso.service.SecurityActivityService;
 import com.Servicio.Acceso.service.TotpService;
 import com.Servicio.Acceso.service.UserSessionService;
@@ -28,16 +27,14 @@ public class MfaChallengeController {
     private final UserDetailsService users;
     private final UserSessionService sessions;
     private final JwtCookieService jwtCookie;
-    private final LoginNotificationService notifications;
     private final SecurityActivityService activity;
 
     public MfaChallengeController(TotpService totp, UserDetailsService users, UserSessionService sessions,
-            JwtCookieService jwtCookie, LoginNotificationService notifications, SecurityActivityService activity) {
+            JwtCookieService jwtCookie, SecurityActivityService activity) {
         this.totp = totp;
         this.users = users;
         this.sessions = sessions;
         this.jwtCookie = jwtCookie;
-        this.notifications = notifications;
         this.activity = activity;
     }
 
@@ -60,9 +57,9 @@ public class MfaChallengeController {
         request.changeSessionId();
         session.removeAttribute(PENDING_EMAIL);
         var principal = users.loadUserByUsername(email);
-        jwtCookie.addJwtCookie(response, sessions.createSessionToken(principal, request));
-        notifications.notifyLogin(email);
-        activity.record(email, "LOGIN_MFA", "Inicio de sesión confirmado con segundo factor.");
+        String token = sessions.createSessionToken(principal, request);
+        activity.recordLogin(email, "LOGIN_MFA", "Inicio de sesión confirmado con segundo factor.");
+        jwtCookie.addJwtCookie(response, token);
         return "redirect:/servicios";
     }
 }

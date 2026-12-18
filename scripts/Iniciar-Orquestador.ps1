@@ -18,8 +18,9 @@ if ($MostrarCredenciales -and -not $RestablecerCredenciales) {
     exit 0
 }
 
-$root = Split-Path -Parent $MyInvocation.MyCommand.Path
-. (Join-Path $root 'Configurar-Java17.ps1')
+$scriptsRoot = $PSScriptRoot
+$root = Split-Path -Parent $scriptsRoot
+. (Join-Path $scriptsRoot 'Configurar-Java17.ps1')
 
 if ($SoloOrquestador) {
     function Get-OrquestadorEnvironmentValue([string]$Name) {

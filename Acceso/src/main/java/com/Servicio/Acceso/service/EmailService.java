@@ -82,14 +82,13 @@ public class EmailService {
                         + "la solicitud.\n\nTu asignación actual no ha cambiado.");
     }
 
-    @org.springframework.scheduling.annotation.Async
     public void enviarNotificacionLogin(String correo, String nombre) {
         enviar(correo, "Nuevo inicio de sesión en Digitrans",
                 "Hola " + nombre + ",\n\nSe inició una sesión en tu cuenta Digitrans. "
                         + "Si no fuiste tú, cambia tu contraseña cuanto antes.");
     }
 
-    @org.springframework.scheduling.annotation.Async
+    @org.springframework.scheduling.annotation.Async("emailNotificationExecutor")
     public void enviarAlertaSeguridad(String correo, String nombre, String accion) {
         enviar(correo, "Alerta de seguridad de tu cuenta Digitrans",
                 "Hola " + nombre + ",\n\nSe realizó esta acción de seguridad en tu cuenta: " + accion

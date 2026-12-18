@@ -17,6 +17,7 @@ Modelo/generaciones/*
 __pycache__/
 
 # Generated files
+mailpit-windows-amd64/
 **/.gradle/
 /.gradle-user-home/
 **/build/

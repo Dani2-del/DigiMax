@@ -10,6 +10,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import com.Servicio.Acceso.model.SecurityActivityEvent;
+import com.Servicio.Acceso.model.Usuario;
 import com.Servicio.Acceso.repository.SecurityActivityEventRepository;
 import com.Servicio.Acceso.repository.UsuarioRepository;
 
@@ -37,6 +38,35 @@ public class SecurityActivityService {
             });
         } catch (RuntimeException exception) {
             LOGGER.warn("No se pudo guardar un evento del centro de seguridad.", exception);
+        }
+    }
+
+    /** Stores a successful login and its durable email notice in the same Mongo document. */
+    public void recordLogin(Usuario user, String type, String description) {
+        if (user == null || user.getId() == null) {
+            return;
+        }
+        try {
+            Instant now = Instant.now();
+            SecurityActivityEvent event = new SecurityActivityEvent();
+            event.setUsuarioId(user.getId());
+            event.setTipo(type);
+            event.setDescripcion(description);
+            event.setOcurrioEn(now);
+            event.setEmailNotificationStatus("PENDING");
+            event.setEmailNotificationAttempts(0);
+            event.setEmailNotificationNextAttemptAt(now);
+            events.insert(event);
+        } catch (RuntimeException exception) {
+            LOGGER.warn("No se pudo guardar el evento de inicio de sesión ni su aviso pendiente.", exception);
+        }
+    }
+
+    public void recordLogin(String email, String type, String description) {
+        try {
+            users.findByCorreoIgnoreCase(email).ifPresent(user -> recordLogin(user, type, description));
+        } catch (RuntimeException exception) {
+            LOGGER.warn("No se pudo registrar el inicio de sesión ni programar su aviso.", exception);
         }
     }
 

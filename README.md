@@ -94,11 +94,11 @@ MongoDB crea cada base cuando el módulo realiza su primera escritura. `Correo` 
 Para alternar las siete bases MongoDB al iniciar toda la plataforma, usa uno de estos comandos desde la raíz:
 
 ```powershell
-.\Iniciar-Digitrans.bat local
-.\Iniciar-Digitrans.bat atlas
+.\scripts\Iniciar-Digitrans.bat local
+.\scripts\Iniciar-Digitrans.bat atlas
 ```
 
-`local` conecta todos los módulos persistentes a `localhost:27017`, aunque las variables Atlas estén configuradas en Windows. `atlas` requiere las URI de Acceso, Pagos, Transporte, Billetera y Recargas; Comunicaciones y Lector pueden derivarse de la URI de Acceso si no están configuradas. El script de configuración `configurar_mongodb_atlas.py` guarda las URI principales. El lanzador valida la configuración antes de reiniciar los servicios y les aplica el mismo perfil; no copia ni sincroniza datos entre bases.
+`local` conecta todos los módulos persistentes a `localhost:27017`, aunque las variables Atlas estén configuradas en Windows. `atlas` requiere las URI de Acceso, Pagos, Transporte, Billetera y Recargas; Comunicaciones y Lector pueden derivarse de la URI de Acceso si no están configuradas. El script de configuración `scripts/configurar_mongodb_atlas.py` guarda las URI principales. El lanzador valida la configuración antes de reiniciar los servicios y les aplica el mismo perfil; no copia ni sincroniza datos entre bases.
 
 Las direcciones de los servicios pueden personalizarse con `ACCESO_BASE_URL`, `BILLETERA_BASE_URL`, `PAGOS_BASE_URL`, `TRANSPORTE_URL`, `RECARGAS_URL`, `MAIL_SERVICE_URL` y `SEGURIDAD_URL`; sus valores locales predeterminados apuntan a los puertos indicados arriba.
 
@@ -113,7 +113,7 @@ Orquestador usa el puerto `8087` y administra los ocho módulos de aplicación. 
 Para iniciar Orquestador con las bases de datos de MongoDB Atlas, configura las variables de entorno del proyecto y ejecuta desde la raíz:
 
 ```powershell
-.\Iniciar-Orquestador.ps1
+.\scripts\Iniciar-Orquestador.ps1
 ```
 
 El script comprueba las claves requeridas y las URI Atlas, activa el perfil `db-atlas` y ejecuta Orquestador. Requiere `APP_JWT_SECRET`, `MAIL_SERVICE_API_KEY`, `LECTOR_API_KEY` y las URI `ACCESO_MONGODB_URI`, `PAGOS_MONGODB_URI`, `TRANSPORTE_MONGODB_URI`, `BILLETERA_MONGODB_URI` y `RECARGAS_MONGODB_URI`. También configura `LECTOR_MONGODB_URI` y `COMUNICACIONES_MONGODB_URI` para sus bases si no están definidas. Las credenciales SMTP y OAuth de Google deben estar configuradas para las funciones que las utilizan.
@@ -123,7 +123,7 @@ El panel está en <http://localhost:8087>. La API de estado es `GET /api/estado`
 Para detener procesos que hayan quedado ocupando los puertos del proyecto, ejecuta desde la raíz:
 
 ```powershell
-.\Limpiar-Puertos.ps1
+.\scripts\Limpiar-Puertos.ps1
 ```
 
 El script muestra los procesos que escuchan en `8080`–`8088`, pide confirmación y verifica si quedaron puertos ocupados. Si detiene el puerto `8087`, también detiene Orquestador.
@@ -133,7 +133,7 @@ Como alternativa al panel de Orquestador, puedes iniciar todos los módulos en t
 Desde la raíz del repositorio:
 
 ```powershell
-.\Iniciar-Digitrans.bat
+.\scripts\Iniciar-Digitrans.bat
 ```
 
 El script comprueba las claves JWT y de correo, revisa los puertos y abre una terminal por servicio. Si un puerto está ocupado por un proceso ajeno a DigiMAX, el script se detiene sin cerrarlo.
@@ -220,9 +220,10 @@ Para correr una clase específica en Gradle, añade `--tests nombre.completo.DeL
 |-- RecargasMovil/
 |-- Streaming/
 |-- Transporte/
-|-- Iniciar-Digitrans.bat
-|-- Iniciar-Digitrans.ps1
-|-- Iniciar-Orquestador.ps1
-|-- Limpiar-Puertos.ps1
+|-- scripts/
+    |-- Iniciar-Digitrans.bat
+    |-- Iniciar-Digitrans.ps1
+    |-- Iniciar-Orquestador.ps1
+    |-- Limpiar-Puertos.ps1
 ```
 Los secretos y configuraciones locales deben mantenerse fuera del control de versiones. El archivo `.gitignore` excluye archivos `.env`, configuraciones locales y artefactos de compilación.

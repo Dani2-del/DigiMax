@@ -8,7 +8,6 @@ import org.springframework.security.web.authentication.AuthenticationSuccessHand
 import org.springframework.stereotype.Component;
 
 import com.Servicio.Acceso.repository.UsuarioRepository;
-import com.Servicio.Acceso.service.LoginNotificationService;
 import com.Servicio.Acceso.service.UserSessionService;
 import com.Servicio.Acceso.service.SecurityActivityService;
 
@@ -20,20 +19,17 @@ import jakarta.servlet.http.HttpServletResponse;
 public class LoginSuccessHandler implements AuthenticationSuccessHandler {
 
     private final JwtCookieService jwtCookieService;
-    private final LoginNotificationService loginNotificationService;
     private final UsuarioRepository usuarios;
     private final UserSessionService userSessions;
     private final SecurityActivityService activity;
     private final LoginAttemptService loginAttempts;
 
     public LoginSuccessHandler(JwtCookieService jwtCookieService,
-            LoginNotificationService loginNotificationService,
             UsuarioRepository usuarios,
             UserSessionService userSessions,
             SecurityActivityService activity,
             LoginAttemptService loginAttempts) {
         this.jwtCookieService = jwtCookieService;
-        this.loginNotificationService = loginNotificationService;
         this.usuarios = usuarios;
         this.userSessions = userSessions;
         this.activity = activity;
@@ -57,9 +53,9 @@ public class LoginSuccessHandler implements AuthenticationSuccessHandler {
             response.sendRedirect("/mfa/challenge");
             return;
         }
-        loginNotificationService.notifyLogin(userDetails.getUsername());
-        activity.record(userDetails.getUsername(), "LOGIN", "Inicio de sesión con contraseña.");
-        jwtCookieService.addJwtCookie(response, userSessions.createSessionToken(userDetails, request));
+        String token = userSessions.createSessionToken(userDetails, request);
+        activity.recordLogin(usuario, "LOGIN", "Inicio de sesión con contraseña.");
+        jwtCookieService.addJwtCookie(response, token);
         response.sendRedirect("/servicios");
     }
 }

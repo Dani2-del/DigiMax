@@ -163,8 +163,9 @@ try {
         }
     }
 
-    $root = Split-Path -Parent $MyInvocation.MyCommand.Path
-    . (Join-Path $root 'Configurar-Java17.ps1')
+    $scriptsRoot = $PSScriptRoot
+    $root = Split-Path -Parent $scriptsRoot
+    . (Join-Path $scriptsRoot 'Configurar-Java17.ps1')
     $jwtSecret = $env:APP_JWT_SECRET
     if ([string]::IsNullOrWhiteSpace($jwtSecret)) {
         $jwtSecret = [Environment]::GetEnvironmentVariable('APP_JWT_SECRET', 'User')

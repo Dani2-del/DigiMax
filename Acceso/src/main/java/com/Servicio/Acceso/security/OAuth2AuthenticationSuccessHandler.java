@@ -14,7 +14,6 @@ import org.springframework.stereotype.Component;
 
 import com.Servicio.Acceso.model.Usuario;
 import com.Servicio.Acceso.repository.UsuarioRepository;
-import com.Servicio.Acceso.service.LoginNotificationService;
 import com.Servicio.Acceso.service.UserSessionService;
 import com.Servicio.Acceso.service.SecurityActivityService;
 
@@ -27,18 +26,15 @@ public class OAuth2AuthenticationSuccessHandler implements AuthenticationSuccess
 
     private final UsuarioRepository usuarios;
     private final JwtCookieService jwtCookieService;
-    private final LoginNotificationService loginNotificationService;
     private final UserSessionService userSessions;
     private final SecurityActivityService activity;
 
     public OAuth2AuthenticationSuccessHandler(UsuarioRepository usuarios,
             JwtCookieService jwtCookieService,
-            LoginNotificationService loginNotificationService,
             UserSessionService userSessions,
             SecurityActivityService activity) {
         this.usuarios = usuarios;
         this.jwtCookieService = jwtCookieService;
-        this.loginNotificationService = loginNotificationService;
         this.userSessions = userSessions;
         this.activity = activity;
     }
@@ -80,9 +76,9 @@ public class OAuth2AuthenticationSuccessHandler implements AuthenticationSuccess
             response.sendRedirect("/mfa/challenge");
             return;
         }
-        loginNotificationService.notifyLogin(usuario.getCorreo());
-        activity.record(usuario.getCorreo(), "LOGIN", "Inicio de sesión con Google.");
-        jwtCookieService.addJwtCookie(response, userSessions.createSessionToken(principal, request));
+        String token = userSessions.createSessionToken(principal, request);
+        activity.recordLogin(usuario, "LOGIN", "Inicio de sesión con Google.");
+        jwtCookieService.addJwtCookie(response, token);
         response.sendRedirect("/servicios");
     }
 }

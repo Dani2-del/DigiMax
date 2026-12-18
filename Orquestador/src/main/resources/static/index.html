@@ -94,6 +94,25 @@
     .action-buttons button:disabled { cursor: not-allowed; opacity: .55; transform: none; }
     .restart-button:disabled { cursor: wait; opacity: .65; transform: none; }
     .empty { padding: 28px; text-align: center; color: var(--muted); }
+    .test-card { margin-top: 20px; padding: 24px; }
+    .test-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 18px 0; }
+    .test-dependency { padding: 13px 14px; border: 1px solid #e5e5e5; border-radius: 12px; background: #fafafa; }
+    .test-dependency strong { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+    .test-dependency p { margin: 7px 0 0; color: #666; font-size: 12px; line-height: 1.45; overflow-wrap: anywhere; }
+    .test-dependency .dependency-dot { width: 8px; height: 8px; border-radius: 50%; background: #888; }
+    .test-dependency.available .dependency-dot { background: #278a4a; }
+    .test-dependency.unavailable .dependency-dot { background: #a33; }
+    .test-form { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; align-items: end; padding-top: 17px; border-top: 1px solid #e5e5e5; }
+    .test-field label { display: block; margin-bottom: 6px; color: #555; font-size: 12px; font-weight: 750; }
+    .test-field input, .test-field select { width: 100%; min-height: 41px; padding: 8px 10px; border: 1px solid #ccc; border-radius: 9px; background: #fff; color: #111; font: inherit; }
+    .test-checks { display: flex; gap: 18px; flex-wrap: wrap; margin: 14px 0; }
+    .test-checks label { display: flex; align-items: flex-start; gap: 8px; color: #555; font-size: 12px; line-height: 1.5; }
+    .test-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .run-test-button { background: #111; color: #fff; border-color: #111; }
+    .run-test-button:hover { background: #333; color: #fff; }
+    .test-result { margin-top: 16px; padding: 14px; border-radius: 12px; background: #f5f5f5; }
+    .test-result p { margin: 0 0 8px; color: #333; font-size: 13px; font-weight: 750; }
+    .test-output { max-height: 330px; margin: 0; overflow: auto; color: #d7e3d7; background: #090b09; padding: 13px; border-radius: 9px; font: 11px/1.5 Consolas, "Cascadia Code", monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
     .logs-dialog { width: min(1000px, calc(100% - 28px)); max-width: none; max-height: min(82vh, 820px); padding: 0; overflow: hidden; overscroll-behavior: contain; border: 1px solid #555; border-radius: 18px; color: #f4f4f4; background: #111; box-shadow: 0 24px 80px #0009; }
     .logs-dialog::backdrop { background: #000b; backdrop-filter: blur(3px); }
     .logs-heading { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 18px 22px; border-bottom: 1px solid #3b3b3b; }
@@ -121,7 +140,10 @@
       .brand-note { margin-left: auto; padding-left: 12px; font-size: 12px; }
       .logs-heading { align-items: flex-start; flex-direction: column; }
       .logs-output { max-height: 58vh; padding: 14px; font-size: 11px; }
+      .test-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .test-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
+    @media (max-width: 460px) { .test-grid, .test-form { grid-template-columns: 1fr; } }
   </style>
 </head>
 <body>
@@ -170,6 +192,38 @@
           <thead><tr><th>Módulo</th><th>Estado</th><th>Puerto</th><th>Reinicios</th><th>Tiempo activo</th><th>Acción</th></tr></thead>
           <tbody id="modules-body"><tr><td colspan="6" class="empty">Cargando estado de los módulos…</td></tr></tbody>
         </table>
+      </div>
+    </section>
+    <section class="card test-card" aria-labelledby="tests-title">
+      <div class="section-head">
+        <div><p class="eyebrow">Rendimiento y diagnóstico</p><h2 id="tests-title">Laboratorio de pruebas</h2></div>
+        <div class="bulk-actions">
+          <a href="http://127.0.0.1:8025" target="_blank" rel="noopener noreferrer" style="color:#111;font-size:13px;font-weight:750">Abrir Mailpit</a>
+          <button id="refresh-tests" type="button">Actualizar estado</button>
+        </div>
+      </div>
+      <p class="updated">Las pruebas se ejecutan solo contra servicios locales. Los resultados quedan en Orquestador/logs/performance.</p>
+      <div class="test-grid" id="test-dependencies" aria-live="polite">
+        <div class="test-dependency"><strong>Consultando dependencias...</strong></div>
+      </div>
+      <div class="test-form">
+        <div class="test-field"><label for="test-scenario">Escenario</label><select id="test-scenario"><option value="login">Inicio de sesion</option><option value="registration">Registro con OTP</option></select></div>
+        <div class="test-field" id="test-email-field"><label for="test-email">Correo de la cuenta de prueba</label><input id="test-email" type="email" autocomplete="off" maxlength="254"></div>
+        <div class="test-field"><label for="test-password">Contrasena de prueba</label><input id="test-password" type="password" autocomplete="new-password" maxlength="200"></div>
+        <div class="test-field"><label for="test-vus">Usuarios virtuales</label><input id="test-vus" type="number" min="1" max="100" value="2"></div>
+        <div class="test-field"><label for="test-iterations">Iteraciones totales</label><input id="test-iterations" type="number" min="1" max="100" value="2"></div>
+      </div>
+      <div class="test-checks">
+        <label><input id="confirm-high-volume" type="checkbox"> Confirmo la carga si configuro mas de 5 VUs o iteraciones.</label>
+        <label id="confirm-test-database-label" hidden><input id="confirm-test-database" type="checkbox"> Confirmo que Acceso apunta a una base de datos aislada de pruebas; el registro crea cuentas persistentes.</label>
+      </div>
+      <div class="test-actions">
+        <button class="run-test-button" id="run-performance-test" type="button">Ejecutar escenario</button>
+        <span class="updated" id="test-message" role="status">Esperando estado del laboratorio.</span>
+      </div>
+      <div class="test-result" aria-live="polite">
+        <p id="test-run-summary">Todavia no se ha ejecutado una prueba desde este Orquestador.</p>
+        <pre class="test-output" id="test-run-output">Los datos de las contrasenas no se guardan en el resultado.</pre>
       </div>
     </section>
     <footer class="footer">Digitrans · Orquestador local · Puerto 8087</footer>
@@ -427,6 +481,129 @@
     function escapeHtml(value) {
       return String(value).replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
     }
+    const testDependencies = document.getElementById('test-dependencies');
+    const testScenario = document.getElementById('test-scenario');
+    const testRunButton = document.getElementById('run-performance-test');
+    let testReadiness = null;
+    let testPollTimer = null;
+
+    function renderTestDependencies(dependencies) {
+      testDependencies.replaceChildren();
+      dependencies.forEach(dependency => {
+        const card = document.createElement('div');
+        card.className = `test-dependency ${dependency.available ? 'available' : 'unavailable'}`;
+        const title = document.createElement('strong');
+        const dot = document.createElement('span');
+        dot.className = 'dependency-dot';
+        const name = document.createElement('span');
+        name.textContent = dependency.name;
+        title.append(dot, name);
+        const detailText = document.createElement('p');
+        detailText.textContent = dependency.detail;
+        card.append(title, detailText);
+        testDependencies.append(card);
+      });
+    }
+
+    function updateTestFormState() {
+      const registration = testScenario.value === 'registration';
+      document.getElementById('test-email-field').hidden = registration;
+      document.getElementById('test-email').required = !registration;
+      document.getElementById('confirm-test-database-label').hidden = !registration;
+      const vus = Number(document.getElementById('test-vus').value);
+      const iterations = Number(document.getElementById('test-iterations').value);
+      const needsHighLoadConfirmation = vus > 5 || iterations > 5;
+      const scenarioReady = testReadiness && (registration
+        ? testReadiness.registrationReady : testReadiness.loginReady);
+      testRunButton.disabled = !scenarioReady || (needsHighLoadConfirmation
+        && !document.getElementById('confirm-high-volume').checked)
+        || (registration && !document.getElementById('confirm-test-database').checked);
+    }
+
+    function renderTestRun(run) {
+      const summary = document.getElementById('test-run-summary');
+      const output = document.getElementById('test-run-output');
+      if (!run || run.state === 'IDLE') {
+        summary.textContent = 'Todavia no se ha ejecutado una prueba desde este Orquestador.';
+        output.textContent = 'Los datos de las contrasenas no se guardan en el resultado.';
+        return;
+      }
+      const scenarioName = run.scenario === 'registration' ? 'Registro con OTP' : 'Inicio de sesion';
+      const duration = run.durationMs ? ` · ${(run.durationMs / 1000).toFixed(1)} s` : '';
+      summary.textContent = `${scenarioName}: ${run.state} · ${run.vus} VUs · ${run.iterations} iteraciones${duration}`;
+      output.textContent = run.output || 'Esperando salida de k6...';
+      output.scrollTop = output.scrollHeight;
+    }
+
+    async function refreshTestLab() {
+      try {
+        const [readinessResponse, runResponse] = await Promise.all([
+          fetch('/api/ui/pruebas/estado', { cache: 'no-store', credentials: 'same-origin' }),
+          fetch('/api/ui/pruebas/ejecucion', { cache: 'no-store', credentials: 'same-origin' })
+        ]);
+        if (!readinessResponse.ok || !runResponse.ok) throw new Error(`HTTP ${readinessResponse.status}/${runResponse.status}`);
+        testReadiness = await readinessResponse.json();
+        const run = await runResponse.json();
+        renderTestDependencies(testReadiness.dependencies || []);
+        renderTestRun(run);
+        document.getElementById('test-message').textContent = testReadiness.enabled
+          ? 'Las pruebas locales estan habilitadas.' : 'Panel en modo lectura: las pruebas estan deshabilitadas.';
+        updateTestFormState();
+        if (testPollTimer) window.clearTimeout(testPollTimer);
+        testPollTimer = window.setTimeout(refreshTestLab, run && ['RUNNING', 'QUEUED'].includes(run.state) ? 1500 : 15000);
+      } catch (error) {
+        document.getElementById('test-message').textContent = 'No se pudo consultar el estado del laboratorio.';
+        testRunButton.disabled = true;
+        if (testPollTimer) window.clearTimeout(testPollTimer);
+        testPollTimer = window.setTimeout(refreshTestLab, 5000);
+      }
+    }
+
+    testScenario.addEventListener('change', updateTestFormState);
+    document.getElementById('test-vus').addEventListener('input', updateTestFormState);
+    document.getElementById('test-iterations').addEventListener('input', updateTestFormState);
+    document.getElementById('confirm-high-volume').addEventListener('change', updateTestFormState);
+    document.getElementById('confirm-test-database').addEventListener('change', updateTestFormState);
+    document.getElementById('refresh-tests').addEventListener('click', refreshTestLab);
+    testRunButton.addEventListener('click', async () => {
+      const passwordField = document.getElementById('test-password');
+      const vus = Number(document.getElementById('test-vus').value);
+      const iterations = Number(document.getElementById('test-iterations').value);
+      const payload = {
+        scenario: testScenario.value,
+        vus,
+        iterations,
+        email: document.getElementById('test-email').value.trim(),
+        password: passwordField.value,
+        confirmHighVolume: document.getElementById('confirm-high-volume').checked,
+        confirmTestDatabase: document.getElementById('confirm-test-database').checked
+      };
+      testRunButton.disabled = true;
+      document.getElementById('test-message').textContent = 'Iniciando k6...';
+      try {
+        const response = await fetch('/api/ui/pruebas/ejecutar', {
+          method: 'POST',
+          headers: { 'Accept': 'application/json', 'Content-Type': 'application/json' },
+          cache: 'no-store',
+          credentials: 'same-origin',
+          body: JSON.stringify(payload)
+        });
+        passwordField.value = '';
+        if (!response.ok) {
+          const error = await response.json().catch(() => ({}));
+          throw new Error(error.detail || `HTTP ${response.status}`);
+        }
+        renderTestRun(await response.json());
+        document.getElementById('test-message').textContent = 'Prueba iniciada. Puedes salir de esta seccion; Orquestador sigue ejecutandola.';
+        refreshTestLab();
+      } catch (error) {
+        passwordField.value = '';
+        document.getElementById('test-message').textContent = error.message || 'No se pudo iniciar la prueba.';
+        updateTestFormState();
+      }
+    });
+    refreshTestLab();
+
     document.getElementById('refresh').addEventListener('click', refreshStatus);
     refreshStatus();
     window.setInterval(refreshStatus, 10000);
