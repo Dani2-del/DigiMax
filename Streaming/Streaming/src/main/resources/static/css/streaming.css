@@ -87,30 +87,9 @@ a { color: var(--blue-dark); }
   font-weight: 900;
 }
 
-<<<<<<< HEAD
 .brand-name { letter-spacing: -.02em; }
 .nav-current { flex: 0 0 auto; padding: 9px 13px; color: #fff; font-size: .84rem; font-weight: 700; }
 .topbar .spacer { flex: 1 1 auto; }
-=======
-/* Botones de acción del encabezado, como en Recargas móviles */
-.service-header-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px; }
-a.service-header-action {
-  display: inline-flex;
-  min-height: 42px;
-  align-items: center;
-  justify-content: center;
-  padding: 10px 15px;
-  border: 0;
-  border-radius: 11px;
-  color: #fff;
-  background: var(--blue);
-  font-size: .9rem;
-  font-weight: 750;
-  text-decoration: none;
-  transition: background .15s ease, transform .15s ease;
-}
-a.service-header-action:hover, a.service-header-action:focus-visible { color: #fff; background: var(--blue-dark); transform: translateY(-1px); }
->>>>>>> origin/feature/streaming
 
 /* ---------- Estructura ---------- */
 main {
