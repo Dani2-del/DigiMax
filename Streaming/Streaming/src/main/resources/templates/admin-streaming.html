@@ -3,83 +3,68 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Administración | Streaming Digitrans</title>
+    <title>Panel | Streaming Digitrans</title>
     <link rel="stylesheet" th:href="@{/css/streaming.css}">
 </head>
 <body>
-<nav class="topbar" aria-label="Navegación">
-    <a class="brand" th:href="@{/}"><span class="brand-mark">S</span> Streaming</a>
-    <a th:href="@{/}">Catálogo</a>
-    <span class="spacer"></span>
-    <a th:href="${portalUrl}">Servicios</a>
-</nav>
+<nav th:replace="~{fragments/admin-nav :: adminNav}"></nav>
 <main>
-    <header class="hero">
+    <header class="hero" id="inicio">
         <div>
-            <p class="eyebrow">Administración</p>
-            <h1>Precios y compras</h1>
-            <p>Ajusta los precios del catálogo y reenvía códigos de activación.</p>
+            <p class="eyebrow" th:text="${rolEtiqueta}">Moderación</p>
+            <h1 th:text="${rolEtiqueta == 'Moderador'} ? 'Panel de moderación' : 'Panel de administración'">Panel</h1>
+            <p>Administra el catálogo de plataformas y las compras de Streaming.</p>
+        </div>
+        <div class="service-header-actions">
+            <a class="service-header-action" th:href="@{/}">Vista usuario</a>
         </div>
     </header>
 
     <div class="notice" th:if="${mensaje}" th:text="${mensaje}" role="status"></div>
     <div class="notice error" th:if="${error}" th:text="${error}" role="alert"></div>
 
-    <div class="stats">
-        <div class="stat"><span>Ingresos (últimas 100 compras)</span>
-            <strong th:text="'COP $' + ${#numbers.formatDecimal(ingresosAprobados,0,'POINT',0,'COMMA')}">COP $0</strong></div>
-        <div class="stat" th:each="e : ${conteoPorEstado}"><span th:text="${etiquetasCompra.get(e.key)}">Estado</span>
-            <strong th:text="${e.value}">0</strong></div>
+    <div class="stat-grid">
+        <div class="stat-card"><span class="stat-icon" aria-hidden="true">↻</span>
+            <div><span>Compras</span><strong th:text="${totalCompras}">0</strong></div></div>
+        <div class="stat-card"><span class="stat-icon" aria-hidden="true">◔</span>
+            <div><span>En proceso</span><strong th:text="${enProceso}">0</strong></div></div>
+        <div class="stat-card"><span class="stat-icon" aria-hidden="true">✉</span>
+            <div><span>Pagadas</span><strong th:text="${pagadas}">0</strong></div></div>
+        <div class="stat-card"><span class="stat-icon" aria-hidden="true">✓</span>
+            <div><span>Activadas</span><strong th:text="${activadas}">0</strong></div></div>
+        <div class="stat-card"><span class="stat-icon" aria-hidden="true">!</span>
+            <div><span>Rechazadas</span><strong th:text="${rechazadas}">0</strong></div></div>
+        <div class="stat-card"><span class="stat-icon" aria-hidden="true">▦</span>
+            <div><span>Planes activos</span><strong th:text="${planesActivos + ' / ' + planesTotal}">0</strong></div></div>
+        <div class="stat-card wide"><span class="stat-icon" aria-hidden="true">$</span>
+            <div><span>Ingresos (últimas 100 compras)</span>
+                <strong th:text="'COP $' + ${#numbers.formatDecimal(ingresosAprobados,0,'POINT',0,'COMMA')}">COP $0</strong></div></div>
     </div>
 
     <section>
-        <div class="section-heading"><div><h2>Planes</h2>
-            <p>Los cambios de precio aplican a compras nuevas.</p></div></div>
-        <div class="table-wrap">
-            <table>
-                <thead><tr><th>Plan</th><th>Precio (COP)</th><th>Activo</th><th></th></tr></thead>
-                <tbody>
-                <tr th:each="p : ${planes}">
-                    <td><strong th:text="${p.plataforma.nombre}">Netflix</strong>
-                        <span class="sub-note" th:text="${p.nombre}">Estándar</span></td>
-                    <td colspan="3">
-                        <form class="inline-form" method="post" th:action="@{/admin/planes/{id}(id=${p.id})}">
-                            <input type="number" name="precio" min="1" max="1000000" step="1"
-                                   th:value="${#numbers.formatDecimal(p.precio,1,0)}" required>
-                            <label><input type="checkbox" name="activo" value="true" th:checked="${p.activo}"> Activo</label>
-                            <button class="btn small" type="submit">Guardar</button>
-                        </form>
-                    </td>
-                </tr>
-                </tbody>
-            </table>
+        <p class="eyebrow">Administración</p>
+        <div class="section-heading"><div><h2>Elige una sección</h2>
+            <p>Cada apartado tiene su propia página para trabajar con más claridad.</p></div></div>
+        <div class="quick-grid">
+            <a class="quick-link" th:href="@{/admin/catalogo}">
+                <span class="quick-icon" aria-hidden="true">▦</span>
+                <strong>Catálogo</strong>
+                <span>Elige una plataforma, revisa sus planes, cambia precios y actívalos o desactívalos.</span>
+            </a>
+            <a class="quick-link" th:href="@{/admin/compras}">
+                <span class="quick-icon" aria-hidden="true">↻</span>
+                <strong>Compras</strong>
+                <span>Consulta las últimas compras, el estado del pago y el correo, y reenvía códigos.</span>
+            </a>
+            <a class="quick-link" th:href="@{/}">
+                <span class="quick-icon" aria-hidden="true">☺</span>
+                <strong>Vista usuario</strong>
+                <span>Mira el servicio como lo ve un cliente: catálogo, activación y suscripciones.</span>
+            </a>
         </div>
     </section>
 
-    <section>
-        <div class="section-heading"><div><h2>Últimas compras</h2></div></div>
-        <p class="empty" th:if="${compras.isEmpty()}">Sin compras todavía.</p>
-        <div class="table-wrap" th:unless="${compras.isEmpty()}">
-            <table>
-                <thead><tr><th>Fecha</th><th>Cliente</th><th>Servicio</th><th>Monto</th><th>Estado</th><th>Correo</th><th></th></tr></thead>
-                <tbody>
-                <tr th:each="c : ${compras}">
-                    <td th:text="${#temporals.format(c.fecha,'dd/MM/yyyy HH:mm')}">fecha</td>
-                    <td th:text="${c.correo}">correo</td>
-                    <td th:text="${c.plataforma.nombre} + ' · ' + ${c.planNombre}">Netflix</td>
-                    <td th:text="'$' + ${#numbers.formatDecimal(c.monto,0,'POINT',0,'COMMA')}">$0</td>
-                    <td><span class="badge" th:classappend="${clasesCompra.get(c.estado)}" th:text="${etiquetasCompra.get(c.estado)}">estado</span></td>
-                    <td th:text="${c.estadoCorreo != null} ? ${etiquetasCorreo.get(c.estadoCorreo)} : '—'">—</td>
-                    <td>
-                        <form th:if="${c.estado == 'PAGADA'}" method="post" th:action="@{/admin/compras/{id}/reenviar(id=${c.operacionId})}">
-                            <button class="btn secondary small" type="submit">Reenviar código</button>
-                        </form>
-                    </td>
-                </tr>
-                </tbody>
-            </table>
-        </div>
-    </section>
+    <p class="page-footer">Los pagos y las activaciones de Streaming son simulados dentro de Digitrans.</p>
 </main>
 </body>
 </html>

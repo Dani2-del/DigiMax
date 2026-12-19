@@ -10,6 +10,7 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.security.core.Authentication;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.stereotype.Controller;
@@ -29,6 +30,7 @@ import com.Streaming.Streaming.model.CompraStreaming;
 import com.Streaming.Streaming.model.PlanStreaming;
 import com.Streaming.Streaming.model.PlataformaStreaming;
 import com.Streaming.Streaming.security.AuthenticatedIdentity;
+import com.Streaming.Streaming.security.RolesStreaming;
 import com.Streaming.Streaming.service.ActivacionService;
 import com.Streaming.Streaming.service.CatalogoService;
 import com.Streaming.Streaming.service.ComprasService;
@@ -68,6 +70,7 @@ public class StreamingController {
     @GetMapping("/")
     public String inicio(
             @AuthenticationPrincipal AuthenticatedIdentity identity,
+            Authentication authentication,
             @RequestAttribute("_csrf") CsrfToken csrfToken,
             Model model) {
         csrfToken.getToken();
@@ -77,7 +80,8 @@ public class StreamingController {
 
         model.addAttribute("_csrf", csrfToken);
         model.addAttribute("identity", identity);
-        model.addAttribute("esAdmin", "ROLE_ADMIN".equals(identity.role()));
+        model.addAttribute("puedeAdministrar", RolesStreaming.puedeAdministrar(authentication));
+        model.addAttribute("rolEtiqueta", RolesStreaming.etiqueta(authentication));
         model.addAttribute("planesPorPlataforma", planes);
         model.addAttribute("plataformas", PlataformaStreaming.values());
         // Un identificador por plan: si el formulario se envía dos veces, la compra no se duplica.

@@ -50,7 +50,7 @@ public class AdminUsersController {
     private static final Set<String> ALLOWED_ROLES = Set.of(
             Usuario.ROLE_USER, Usuario.ROLE_ADMIN, Usuario.ROLE_CONDUCTOR, Usuario.ROLE_MODERATOR);
     private static final Set<String> MODERATOR_SERVICES = Set.of(
-            "TRANSCARIBE", "TRANSMILENIO", "TRANSMETRO", "RECARGAS_MOVIL", "BILLETERA");
+            "TRANSCARIBE", "TRANSMILENIO", "TRANSMETRO", "RECARGAS_MOVIL", "BILLETERA", "STREAMING");
     private static final Set<String> TRANSPORT_SERVICES = Set.of(
             "TRANSCARIBE", "TRANSMILENIO", "TRANSMETRO");
 

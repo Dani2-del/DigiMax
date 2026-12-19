@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Catálogo | Streaming Digitrans</title>
+    <link rel="stylesheet" th:href="@{/css/streaming.css}">
+</head>
+<body>
+<nav th:replace="~{fragments/admin-nav :: adminNav}"></nav>
+<main>
+    <header class="hero" id="inicio">
+        <div>
+            <p class="eyebrow">Catálogo</p>
+            <h1>Elige una plataforma</h1>
+            <p>Selecciona una aplicación de streaming para ver todos sus planes.</p>
+        </div>
+        <div class="service-header-actions">
+            <a class="service-header-action" th:href="@{/admin}">Volver al panel</a>
+        </div>
+    </header>
+
+    <div class="notice" th:if="${mensaje}" th:text="${mensaje}" role="status"></div>
+    <div class="notice error" th:if="${error}" th:text="${error}" role="alert"></div>
+
+    <section>
+        <div class="platform-pick-grid">
+            <a class="platform-pick" th:each="r : ${resumenes}"
+               th:href="@{/admin/catalogo/{p}(p=${r.plataforma().name()})}"
+               th:style="'--brand:' + ${r.plataforma().color}">
+                <span class="platform-logo" th:text="${r.plataforma().nombre.substring(0,1)}">N</span>
+                <strong th:text="${r.plataforma().nombre}">Netflix</strong>
+                <span class="pick-type" th:text="${r.plataforma().tipo}">Video</span>
+                <span class="pick-count" th:text="${r.activos() + ' de ' + r.total() + ' planes activos'}">3 de 3 planes activos</span>
+                <span class="pick-price" th:if="${r.desde() != null}"
+                      th:text="'Desde $' + ${#numbers.formatDecimal(r.desde(),0,'POINT',0,'COMMA')} + ' / mes'">Desde $0 / mes</span>
+            </a>
+        </div>
+    </section>
+</main>
+</body>
+</html>

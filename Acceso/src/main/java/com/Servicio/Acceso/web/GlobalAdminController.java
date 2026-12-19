@@ -61,7 +61,7 @@ public class GlobalAdminController {
     private static final Set<String> ALLOWED_ROLES = Set.of(
             Usuario.ROLE_USER, Usuario.ROLE_ADMIN, Usuario.ROLE_MODERATOR, Usuario.ROLE_CONDUCTOR);
     private static final Set<String> MODERATOR_SERVICES = Set.of(
-            "TRANSCARIBE", "TRANSMILENIO", "TRANSMETRO", "RECARGAS_MOVIL", "BILLETERA");
+            "TRANSCARIBE", "TRANSMILENIO", "TRANSMETRO", "RECARGAS_MOVIL", "BILLETERA", "STREAMING");
 
     private final UsuarioRepository usuarios;
     private final AdminAuditEventRepository auditEvents;
@@ -238,7 +238,8 @@ public class GlobalAdminController {
                 new ModeratorService("TRANSMILENIO", "TransMilenio"),
                 new ModeratorService("TRANSMETRO", "Transmetro"),
                 new ModeratorService("RECARGAS_MOVIL", "Paquetes y recargas"),
-                new ModeratorService("BILLETERA", "Billetera universal")));
+                new ModeratorService("BILLETERA", "Billetera universal"),
+                new ModeratorService("STREAMING", "Servicios de streaming")));
         return "admin/global-usuarios";
     }
 
@@ -608,6 +609,7 @@ public class GlobalAdminController {
                 case "TRANSMETRO" -> "Transmetro";
                 case "RECARGAS_MOVIL" -> "Paquetes y recargas";
                 case "BILLETERA" -> "Billetera universal";
+                case "STREAMING" -> "Servicios de streaming";
                 default -> service;
             };
         }
