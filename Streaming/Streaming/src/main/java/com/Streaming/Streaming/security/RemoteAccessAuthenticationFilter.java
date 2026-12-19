@@ -1,6 +1,7 @@
 package com.Streaming.Streaming.security;
 
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.List;
 
 import org.slf4j.Logger;
@@ -63,8 +64,14 @@ public class RemoteAccessAuthenticationFilter extends OncePerRequestFilter {
                         && identity.role() != null && identity.active()) {
                     AuthenticatedIdentity principal = new AuthenticatedIdentity(
                             identity.id(), identity.email(), identity.name(), identity.role());
+                    List<SimpleGrantedAuthority> authorities = new ArrayList<>();
+                    authorities.add(new SimpleGrantedAuthority(identity.role()));
+                    if ("ROLE_MODERATOR".equals(identity.role())
+                            && RolesStreaming.SERVICIO.equals(identity.serviceAssignment())) {
+                        authorities.add(new SimpleGrantedAuthority(RolesStreaming.AUTORIDAD_MODERADOR));
+                    }
                     var authentication = new UsernamePasswordAuthenticationToken(
-                            principal, null, List.of(new SimpleGrantedAuthority(identity.role())));
+                            principal, null, authorities);
                     request.setAttribute(TOKEN_ATTRIBUTE, token);
                     SecurityContextHolder.getContext().setAuthentication(authentication);
                 } else {

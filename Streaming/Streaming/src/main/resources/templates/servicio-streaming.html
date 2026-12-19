@@ -8,24 +8,25 @@
 </head>
 <body>
 <nav class="topbar" aria-label="Navegación">
-    <a class="brand" th:href="${portalUrl}"><span class="brand-mark">S</span> Streaming</a>
+    <a class="brand" th:href="@{/}"><span class="brand-mark">D</span> <strong>Digitrans</strong></a>
     <a href="#catalogo">Catálogo</a>
     <a href="#activar">Activar código</a>
     <a href="#suscripciones">Mis suscripciones</a>
     <a href="#compras">Mis compras</a>
-    <span class="spacer"></span>
-    <a th:if="${esAdmin}" th:href="@{/admin}">Administración</a>
-    <a th:href="${portalUrl}">Servicios</a>
+    <a th:href="${accesoUrl + '/servicios'}">Volver a servicios</a>
 </nav>
 
 <main>
-    <header class="hero">
+    <header class="hero" id="inicio">
         <div>
-            <p class="eyebrow">Digitrans Streaming</p>
-            <h1>Tu streaming, con código de activación</h1>
-            <p>Compra Netflix, Prime Video, YouTube Premium, Spotify, Disney+, HBO Max o Paramount+ con tu billetera.
-                Al aprobarse el pago te enviamos un código a
+            <h1>Servicios de streaming</h1>
+            <p th:text="${'Hola, ' + (identity.name() != null ? identity.name() : identity.email()) + '.'}">Hola.</p>
+            <p>Al aprobarse el pago te enviamos el código de activación a
                 <strong th:text="${identity.email()}">tu correo</strong>.</p>
+        </div>
+        <div class="service-header-actions">
+            <a class="service-header-action" th:if="${puedeAdministrar}" th:href="@{/admin}"
+               th:text="${rolEtiqueta == 'Moderador'} ? 'Panel moderación' : 'Panel administración'">Panel</a>
         </div>
     </header>
 

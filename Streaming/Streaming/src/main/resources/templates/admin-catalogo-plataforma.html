@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Planes | Streaming Digitrans</title>
+    <link rel="stylesheet" th:href="@{/css/streaming.css}">
+</head>
+<body>
+<nav th:replace="~{fragments/admin-nav :: adminNav}"></nav>
+<main>
+    <header class="hero" id="inicio" th:style="'--brand:' + ${plataforma.color}">
+        <div>
+            <p class="eyebrow">Catálogo</p>
+            <h1 th:text="${plataforma.nombre}">Netflix</h1>
+            <p th:text="${'Planes de ' + plataforma.nombre + '. Cambia el precio y activa o desactiva cada plan.'}">Planes</p>
+        </div>
+        <div class="service-header-actions">
+            <a class="service-header-action" th:href="@{/admin/catalogo}">Cambiar de plataforma</a>
+        </div>
+    </header>
+
+    <div class="notice" th:if="${mensaje}" th:text="${mensaje}" role="status"></div>
+    <div class="notice error" th:if="${error}" th:text="${error}" role="alert"></div>
+
+    <section>
+        <div class="section-heading"><div><h2>Planes</h2>
+            <p>Los cambios de precio aplican a compras nuevas. Un plan desactivado deja de mostrarse a los usuarios.</p></div></div>
+        <p class="empty" th:if="${planes.isEmpty()}">Esta plataforma todavía no tiene planes.</p>
+        <div class="table-wrap" th:unless="${planes.isEmpty()}">
+            <table>
+                <thead><tr><th>Plan</th><th>Cobro</th><th>Estado</th><th>Precio (COP) y disponibilidad</th></tr></thead>
+                <tbody>
+                <tr th:each="p : ${planes}">
+                    <td><strong th:text="${p.nombre}">Estándar</strong>
+                        <span class="sub-note" th:text="${p.descripcion}">Descripción</span>
+                        <span class="sub-note" th:if="${p.requiereVerificacion}">Requiere verificación de estudiante</span></td>
+                    <td th:text="${p.anual} ? 'Anual' : 'Mensual'">Mensual</td>
+                    <td><span class="badge" th:classappend="${p.activo} ? 'activa' : 'rechazada'"
+                              th:text="${p.activo} ? 'Activo' : 'Desactivado'">Activo</span></td>
+                    <td>
+                        <form class="inline-form" method="post" th:action="@{/admin/planes/{id}(id=${p.id})}">
+                            <input type="number" name="precio" min="1" max="1000000" step="1"
+                                   th:value="${#numbers.formatDecimal(p.precio,1,0)}" required>
+                            <label><input type="checkbox" name="activo" value="true" th:checked="${p.activo}"> Activo</label>
+                            <button class="btn small" type="submit">Guardar</button>
+                        </form>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+</main>
+</body>
+</html>

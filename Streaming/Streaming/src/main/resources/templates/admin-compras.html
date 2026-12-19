@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Compras | Streaming Digitrans</title>
+    <link rel="stylesheet" th:href="@{/css/streaming.css}">
+</head>
+<body>
+<nav th:replace="~{fragments/admin-nav :: adminNav}"></nav>
+<main>
+    <header class="hero" id="inicio">
+        <div>
+            <p class="eyebrow">Compras</p>
+            <h1>Últimas compras</h1>
+            <p>Estado del pago y del correo con el código. Puedes reenviar el código de las compras pagadas.</p>
+        </div>
+        <div class="service-header-actions">
+            <a class="service-header-action" th:href="@{/admin}">Volver al panel</a>
+        </div>
+    </header>
+
+    <div class="notice" th:if="${mensaje}" th:text="${mensaje}" role="status"></div>
+    <div class="notice error" th:if="${error}" th:text="${error}" role="alert"></div>
+
+    <section>
+        <p class="empty" th:if="${compras.isEmpty()}">Sin compras todavía.</p>
+        <div class="table-wrap" th:unless="${compras.isEmpty()}">
+            <table>
+                <thead><tr><th>Fecha</th><th>Cliente</th><th>Servicio</th><th>Monto</th><th>Estado</th><th>Correo</th><th></th></tr></thead>
+                <tbody>
+                <tr th:each="c : ${compras}">
+                    <td th:text="${#temporals.format(c.fecha,'dd/MM/yyyy HH:mm')}">fecha</td>
+                    <td th:text="${c.correo}">correo</td>
+                    <td th:text="${c.plataforma.nombre} + ' · ' + ${c.planNombre}">Netflix</td>
+                    <td th:text="'$' + ${#numbers.formatDecimal(c.monto,0,'POINT',0,'COMMA')}">$0</td>
+                    <td><span class="badge" th:classappend="${clasesCompra.get(c.estado)}" th:text="${etiquetasCompra.get(c.estado)}">estado</span></td>
+                    <td th:text="${c.estadoCorreo != null} ? ${etiquetasCorreo.get(c.estadoCorreo)} : '—'">—</td>
+                    <td>
+                        <form th:if="${c.estado == 'PAGADA'}" method="post" th:action="@{/admin/compras/{id}/reenviar(id=${c.operacionId})}">
+                            <button class="btn secondary small" type="submit">Reenviar código</button>
+                        </form>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+</main>
+</body>
+</html>

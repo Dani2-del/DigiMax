@@ -1,0 +1,13 @@
+<nav xmlns:th="http://www.thymeleaf.org"
+     th:fragment="adminNav"
+     class="topbar"
+     aria-label="Navegación de moderación">
+    <a class="brand" th:href="@{/admin}" aria-label="Digitrans, moderación de Streaming">
+        <span class="brand-mark" aria-hidden="true">D</span> <strong>Digitrans</strong>
+    </a>
+    <a th:href="@{/admin}">Panel</a>
+    <a th:href="@{/admin/catalogo}">Catálogo</a>
+    <a th:href="@{/admin/compras}">Compras</a>
+    <a th:href="@{/}">Vista usuario</a>
+    <a th:href="${portalUrl}">Volver a servicios</a>
+</nav>
