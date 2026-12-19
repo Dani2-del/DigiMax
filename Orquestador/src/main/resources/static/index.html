@@ -102,6 +102,15 @@
     .test-dependency .dependency-dot { width: 8px; height: 8px; border-radius: 50%; background: #888; }
     .test-dependency.available .dependency-dot { background: #278a4a; }
     .test-dependency.unavailable .dependency-dot { background: #a33; }
+    .coverage-plan { margin: 20px 0; }
+    .coverage-plan h3 { margin: 0 0 5px; font-size: 16px; }
+    .coverage-intro { margin: 0 0 13px; color: #666; font-size: 12px; line-height: 1.5; }
+    .coverage-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+    .coverage-item { padding: 12px 13px; border: 1px solid #e5e5e5; border-radius: 11px; background: #fafafa; }
+    .coverage-item strong { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 13px; }
+    .coverage-item p { margin: 7px 0 0; color: #666; font-size: 12px; line-height: 1.45; }
+    .coverage-status { flex: none; padding: 3px 7px; border-radius: 999px; background: #e8f4ec; color: #247542; font-size: 10px; font-weight: 750; }
+    .coverage-status.planned { background: #eee; color: #666; }
     .test-form { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; align-items: end; padding-top: 17px; border-top: 1px solid #e5e5e5; }
     .test-field label { display: block; margin-bottom: 6px; color: #555; font-size: 12px; font-weight: 750; }
     .test-field input, .test-field select { width: 100%; min-height: 41px; padding: 8px 10px; border: 1px solid #ccc; border-radius: 9px; background: #fff; color: #111; font: inherit; }
@@ -141,9 +150,10 @@
       .logs-heading { align-items: flex-start; flex-direction: column; }
       .logs-output { max-height: 58vh; padding: 14px; font-size: 11px; }
       .test-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .coverage-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .test-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
-    @media (max-width: 460px) { .test-grid, .test-form { grid-template-columns: 1fr; } }
+    @media (max-width: 460px) { .test-grid, .test-form, .coverage-grid { grid-template-columns: 1fr; } }
   </style>
 </head>
 <body>
@@ -200,12 +210,32 @@
         <div class="bulk-actions">
           <a href="http://127.0.0.1:8025" target="_blank" rel="noopener noreferrer" style="color:#111;font-size:13px;font-weight:750">Abrir Mailpit</a>
           <button id="refresh-tests" type="button">Actualizar estado</button>
+          <button id="stop-test-environment" type="button">Detener entorno iniciado por Orquestador</button>
         </div>
       </div>
-      <p class="updated">Las pruebas se ejecutan solo contra servicios locales. Los resultados quedan en Orquestador/logs/performance.</p>
+      <p class="updated">El botón prepara los servicios de prueba locales que falten y luego ejecuta k6. Los resultados quedan en Orquestador/logs/performance.</p>
       <div class="test-grid" id="test-dependencies" aria-live="polite">
         <div class="test-dependency"><strong>Consultando dependencias...</strong></div>
       </div>
+      <section class="coverage-plan" aria-labelledby="coverage-title">
+        <h3 id="coverage-title">Plan de cobertura del proyecto</h3>
+        <p class="coverage-intro">La lista organiza las pruebas que iremos incorporando. “Disponible” significa que el escenario ya se puede ejecutar desde este panel; “Planificado” indica que aún falta preparar su script y sus datos aislados.</p>
+        <div class="coverage-grid">
+          <article class="coverage-item"><strong>Acceso <span class="coverage-status">Disponible</span></strong><p>Inicio de sesión concurrente; registro y verificación OTP con Mailpit. Medir latencia, errores y percentiles.</p></article>
+          <article class="coverage-item"><strong>Transporte <span class="coverage-status planned">Siguiente</span></strong><p>Consultar rutas e historial; recargar tarjeta y pagar viajes. Comprobar saldo, duplicados, reintentos y consistencia del movimiento.</p></article>
+          <article class="coverage-item"><strong>Pagos <span class="coverage-status planned">Planificado</span></strong><p>Autorización, aprobación, rechazo y cancelación; timeout y callback repetido. Verificar idempotencia y estado final.</p></article>
+          <article class="coverage-item"><strong>Billetera <span class="coverage-status planned">Planificado</span></strong><p>Consultar saldo, abonar, debitar y transferir; concurrencia sobre una cuenta, saldo insuficiente, reintentos y atomicidad del historial.</p></article>
+          <article class="coverage-item"><strong>Recargas móviles <span class="coverage-status planned">Planificado</span></strong><p>Consultar operadores y paquetes; recargar, consultar estado y reintentar. Verificar que un fallo o timeout no genere cobros dobles.</p></article>
+          <article class="coverage-item"><strong>Transferencias <span class="coverage-status planned">Planificado</span></strong><p>Flujo entre usuarios y servicios de pago/billetera; confirmación, duplicados, fallos parciales y compensación.</p></article>
+          <article class="coverage-item"><strong>Lector <span class="coverage-status planned">Planificado</span></strong><p>Inventario y lectura RFID; volumen sostenido, lecturas repetidas, identificadores inválidos y respuesta ante servicio no disponible.</p></article>
+          <article class="coverage-item"><strong>Seguridad <span class="coverage-status planned">Planificado</span></strong><p>MFA, recuperación y cambio de contraseña/correo, gestión de sesiones y cierre de sesiones; límites y protección ante abuso.</p></article>
+          <article class="coverage-item"><strong>Comunicaciones <span class="coverage-status planned">Planificado</span></strong><p>Inbox, lectura/archivo y envío individual o masivo; concurrencia, latencia y persistencia de mensajes.</p></article>
+          <article class="coverage-item"><strong>Correo <span class="coverage-status planned">Planificado</span></strong><p>Envío individual y masivo; cola persistente, reintentos, fallos SMTP y drenaje con Mailpit.</p></article>
+          <article class="coverage-item"><strong>Streaming <span class="coverage-status planned">Planificado</span></strong><p>Compra y activación; pagos aprobados/rechazados, actualización/reenvío y prevención de activaciones duplicadas.</p></article>
+          <article class="coverage-item"><strong>Juegos <span class="coverage-status planned">Planificado</span></strong><p>Revisar primero los flujos implementados; después medir las operaciones que afecten saldo, compras o recompensas.</p></article>
+          <article class="coverage-item"><strong>Orquestador <span class="coverage-status planned">Planificado</span></strong><p>Estado de servicios, arranque/parada, recuperación tras caída y ejecución de escenarios; medir estabilidad en pruebas prolongadas.</p></article>
+        </div>
+      </section>
       <div class="test-form">
         <div class="test-field"><label for="test-scenario">Escenario</label><select id="test-scenario"><option value="login">Inicio de sesion</option><option value="registration">Registro con OTP</option></select></div>
         <div class="test-field" id="test-email-field"><label for="test-email">Correo de la cuenta de prueba</label><input id="test-email" type="email" autocomplete="off" maxlength="254"></div>
@@ -550,7 +580,7 @@
           ? 'Las pruebas locales estan habilitadas.' : 'Panel en modo lectura: las pruebas estan deshabilitadas.';
         updateTestFormState();
         if (testPollTimer) window.clearTimeout(testPollTimer);
-        testPollTimer = window.setTimeout(refreshTestLab, run && ['RUNNING', 'QUEUED'].includes(run.state) ? 1500 : 15000);
+        testPollTimer = window.setTimeout(refreshTestLab, run && ['PREPARING', 'RUNNING', 'QUEUED'].includes(run.state) ? 1500 : 15000);
       } catch (error) {
         document.getElementById('test-message').textContent = 'No se pudo consultar el estado del laboratorio.';
         testRunButton.disabled = true;
@@ -565,6 +595,26 @@
     document.getElementById('confirm-high-volume').addEventListener('change', updateTestFormState);
     document.getElementById('confirm-test-database').addEventListener('change', updateTestFormState);
     document.getElementById('refresh-tests').addEventListener('click', refreshTestLab);
+    document.getElementById('stop-test-environment').addEventListener('click', async () => {
+      if (!window.confirm('Se detendran solo los procesos de Acceso, Correo y Mailpit iniciados por este Orquestador. ¿Continuar?')) return;
+      const button = document.getElementById('stop-test-environment');
+      button.disabled = true;
+      try {
+        const response = await fetch('/api/ui/pruebas/detener-entorno', {
+          method: 'POST',
+          headers: { 'Accept': 'application/json' },
+          cache: 'no-store',
+          credentials: 'same-origin'
+        });
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        document.getElementById('test-message').textContent = 'Entorno de pruebas detenido.';
+        await refreshTestLab();
+      } catch (error) {
+        document.getElementById('test-message').textContent = error.message || 'No se pudo detener el entorno.';
+      } finally {
+        button.disabled = false;
+      }
+    });
     testRunButton.addEventListener('click', async () => {
       const passwordField = document.getElementById('test-password');
       const vus = Number(document.getElementById('test-vus').value);

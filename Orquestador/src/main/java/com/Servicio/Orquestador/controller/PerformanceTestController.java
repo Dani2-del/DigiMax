@@ -46,6 +46,15 @@ public class PerformanceTestController {
         return ResponseEntity.accepted().cacheControl(CacheControl.noStore()).body(tests.start(request));
     }
 
+    @PostMapping("/detener-entorno")
+    public ResponseEntity<Void> stopEnvironment(
+            @RequestHeader(value = "Origin", required = false) String origin,
+            @RequestHeader(value = "Sec-Fetch-Site", required = false) String fetchSite) {
+        validateLocalOrigin(origin, fetchSite);
+        tests.stopManagedEnvironment();
+        return ResponseEntity.noContent().cacheControl(CacheControl.noStore()).build();
+    }
+
     private static void validateLocalOrigin(String origin, String fetchSite) {
         boolean allowedOrigin = "http://localhost:8087".equals(origin)
                 || "http://127.0.0.1:8087".equals(origin);

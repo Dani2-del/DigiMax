@@ -13,7 +13,12 @@
       <img th:src="@{/images/digitrans-mark.svg}" alt="" width="38" height="38">
       <span>Digitrans<small>Administración global</small></span>
     </a>
-    <span class="admin-badge"><i></i> ADMINISTRADOR</span>
+    <div class="choice-header-actions">
+      <a class="back-services" th:href="${serviciosUrl}">
+        <span aria-hidden="true">←</span> Volver a servicios
+      </a>
+      <span class="admin-badge"><i></i> ADMINISTRADOR</span>
+    </div>
   </header>
 
   <main class="choice-main">

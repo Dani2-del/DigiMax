@@ -3,6 +3,12 @@
 La prueba crea cuentas unicas, recibe el codigo en Mailpit y envia ese codigo al flujo real de verificacion. No desactiva OTP.
 Usala solo con Acceso conectado a una base de datos aislada de pruebas y Correo ejecutado con el perfil `loadtest`.
 
+## Recomendado: desde Orquestador
+
+Ejecuta `scripts\Iniciar-Laboratorio-Pruebas.bat`. En la primera ejecucion te guiara para configurar el entorno local; luego inicia sesion en Orquestador, selecciona **Registro con OTP** y pulsa **Ejecutar escenario**. Orquestador inicia los servicios locales que falten. Consulta [ORQUESTADOR.md](ORQUESTADOR.md) para la configuracion cifrada, limites y cierre del entorno.
+
+Las instrucciones manuales de abajo sirven para depurar cada servicio por separado.
+
 ## Ejecutar Mailpit en Windows, sin Docker
 
 El ejecutable descargado debe estar en la carpeta `mailpit-windows-amd64` de la raiz del proyecto. Desde la raiz de DigiMax, ejecutalo ligado solo a la interfaz local:
