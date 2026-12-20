@@ -36,6 +36,9 @@ public class PerfilTransporte {
     @Field("bus_asignado")
     private String busAsignado;
 
+    /** Identificadores de recargas ya aplicadas para impedir créditos duplicados. */
+    private List<String> recargasAplicadas = new ArrayList<>();
+
     public String getId() { return id; }
     public void setId(String id) { this.id = id; }
 
@@ -79,4 +82,11 @@ public class PerfilTransporte {
 
     public String getBusAsignado() { return busAsignado; }
     public void setBusAsignado(String busAsignado) { this.busAsignado = busAsignado; }
+    public List<String> getRecargasAplicadas() {
+        if (recargasAplicadas == null) recargasAplicadas = new ArrayList<>();
+        return recargasAplicadas;
+    }
+    public void setRecargasAplicadas(List<String> recargasAplicadas) {
+        this.recargasAplicadas = recargasAplicadas;
+    }
 }

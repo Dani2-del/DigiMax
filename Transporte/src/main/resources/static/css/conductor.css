@@ -828,7 +828,19 @@ table.mod-table .card-btn { margin: 2px 4px; padding: 8px 12px; font-size: 0.9re
   padding: 10px 22px;
   border-radius: 0 0 16px 16px;
 }
-.conductor-page { gap: 0; }
+.conductor-page { gap: 0; padding-top: 80px; }
+.conductor-page > .conductor-navbar {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 1000;
+  width: 100%;
+  max-width: none;
+  min-height: 64px;
+  margin: 0;
+  border-radius: 0;
+  animation: none;
+  transform: none;
+}
 .conductor-page > .center-card { padding-top: 0; }
 .conductor-navbar-brand {
   display: flex;
@@ -870,6 +882,7 @@ table.mod-table .card-btn { margin: 2px 4px; padding: 8px 12px; font-size: 0.9re
 }
 
 @media (max-width: 560px) {
+  .conductor-page { padding-top: 112px; }
   .conductor-navbar {
     width: calc(100% - 24px);
     max-width: 600px;
@@ -880,6 +893,7 @@ table.mod-table .card-btn { margin: 2px 4px; padding: 8px 12px; font-size: 0.9re
   .conductor-navbar-actions { gap: 2px; }
   .conductor-navbar-actions a,
   .conductor-navbar-actions button { padding: 8px; font-size: 0.78rem; }
+  .conductor-page > .conductor-navbar { width: 100%; }
 }
 
 .reporte-panel {

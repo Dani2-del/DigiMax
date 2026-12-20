@@ -178,7 +178,8 @@ public class ProveedorSimulado implements ProveedorPago, SimuladorPago {
                 && original.monto().compareTo(nueva.monto()) == 0
                 && original.moneda().equals(nueva.moneda())
                 && original.descripcion().equals(nueva.descripcion())
-                && original.pagador().equals(nueva.pagador());
+                && original.pagador().equals(nueva.pagador())
+                && java.util.Objects.equals(original.metodoPago(), nueva.metodoPago());
     }
 
     public static class PagoNoEncontradoException extends IllegalArgumentException {

@@ -92,6 +92,22 @@ body::before {
     max-width: 1200px;
 }
 
+body:has(> .chat-driver-navbar) > .chat-driver-navbar {
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 1000;
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    border-radius: 0;
+    animation: none;
+    transform: none;
+}
+
+body:has(> .chat-driver-navbar) .chat-page {
+    padding-top: 124px;
+}
+
 .chat-page {
     width: min(920px, calc(100% - 32px));
     margin: 0 auto;
@@ -320,6 +336,7 @@ body::before {
 
 @media (max-width: 600px) {
     .chat-page { width: min(100% - 20px, 920px); padding-top: 20px; }
+    body:has(> .chat-driver-navbar) .chat-page { padding-top: 148px; }
     .chat-driver-navbar { width: calc(100% - 24px); }
     .chat-toolbar, .chat-compose { padding-right: 16px; padding-left: 16px; }
     .chat-live { font-size: 0; }

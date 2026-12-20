@@ -26,6 +26,7 @@ public class PagoPersistido {
     private String moneda;
     private String descripcion;
     private String pagador;
+    private String metodoPago;
     private EstadoPago estado;
     private String urlPago;
     private Instant creadoEn;
@@ -41,6 +42,7 @@ public class PagoPersistido {
         pago.moneda = solicitud.moneda();
         pago.descripcion = solicitud.descripcion();
         pago.pagador = solicitud.pagador();
+        pago.metodoPago = solicitud.metodoPago();
         pago.estado = estado;
         pago.creadoEn = ahora;
         pago.actualizadoEn = ahora;
@@ -49,7 +51,7 @@ public class PagoPersistido {
     }
 
     public SolicitudPago solicitud() {
-        return new SolicitudPago(referencia, monto, moneda, descripcion, pagador);
+        return new SolicitudPago(referencia, monto, moneda, descripcion, pagador, metodoPago);
     }
 
     public ResultadoInicio resultadoInicio() {
@@ -68,6 +70,8 @@ public class PagoPersistido {
     public void setDescripcion(String descripcion) { this.descripcion = descripcion; }
     public String getPagador() { return pagador; }
     public void setPagador(String pagador) { this.pagador = pagador; }
+    public String getMetodoPago() { return metodoPago; }
+    public void setMetodoPago(String metodoPago) { this.metodoPago = metodoPago; }
     public EstadoPago getEstado() { return estado; }
     public void setEstado(EstadoPago estado) { this.estado = estado; }
     public String getUrlPago() { return urlPago; }

@@ -1,67 +1,97 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org">
 <head>
-  <link rel="stylesheet" th:href="@{/css/usuario.css}" />
+  <link rel="stylesheet" th:href="@{/css/usuario.css(v=20261219-routes-grid-3)}" />
   <meta charset="UTF-8" />
   <title>Rutas Favoritas - Digitrans</title>
     <th:block th:replace="~{fragments/loading-indicator :: styles}"></th:block>
 </head>
-<body>
+<body th:attr="data-sistema=${sistemaActual}">
   <div class="page">
     <div th:replace="fragments/header :: header"></div>
 
-    <main class="center-card">
-      <div class="card" style="max-width: 600px;">
-        <a class="back-arrow" th:href="@{/menu}" aria-label="Volver al menú de Transporte" title="Volver al menú">←</a>
-        <h2 style="margin-bottom: 20px;">Rutas Favoritas</h2>
-        <form method="get" th:action="@{/rutas}" style="display:flex; gap:8px; margin-bottom:16px;">
+    <main class="center-card routes-view">
+      <div class="card routes-panel">
+        <a class="back-arrow routes-back" th:href="@{/menu}" aria-label="Volver al menú de Transporte" title="Volver al menú">← Volver</a>
+        <header class="routes-heading">
+          <span class="routes-eyebrow">TUS RECORRIDOS</span>
+          <h2>Rutas favoritas</h2>
+          <p>Ten a mano las rutas que usas con más frecuencia.</p>
+        </header>
+        <form method="get" th:action="@{/rutas}" class="routes-search-form">
+            <label class="visually-hidden" for="buscarRuta">Buscar una ruta</label>
             <input type="search" name="buscar" th:value="${buscar}" placeholder="Buscar ruta..."
+                   id="buscarRuta"
                    style="flex:1; padding:10px; border:1px solid #ccd6d9; border-radius:8px;">
             <button class="primary" type="submit">Buscar</button>
         </form>
 
-        <div th:if="${not #lists.isEmpty(rutasFavoritasConPreferencia)}">
+        <div class="route-favorites-grid" th:if="${not #lists.isEmpty(rutasFavoritasConPreferencia)}">
             <div th:each="preferencia : ${rutasFavoritasConPreferencia}" class="ruta-slim">
                 <div class="ruta-favorite-heading">
-                    <span class="ruta-nombre" th:text="'🚌 ' + ${preferencia.ruta}"></span>
+                    <div class="route-title-group">
+                      <span class="route-bus-icon" aria-hidden="true">↗</span>
+                      <div>
+                        <span class="route-card-kicker">RUTA GUARDADA</span>
+                        <span class="ruta-nombre" th:text="${preferencia.ruta}"></span>
+                      </div>
+                    </div>
                     <form th:action="@{/rutas/favorito/eliminar}" method="post" style="display:inline;">
                         <input type="hidden" name="ruta" th:value="${preferencia.ruta}" />
-                        <button type="submit" class="btn-icon" title="Quitar de favoritos"
-                                onclick="return confirm('¿Quitar esta ruta de tus favoritas?')">🗑️</button>
+                        <button type="submit" class="route-remove-button" title="Quitar de favoritos" aria-label="Quitar ruta de favoritos"
+                                onclick="return confirm('¿Quitar esta ruta de tus favoritas?')">
+                          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6l1 2h4v2H4V5h4l1-2Zm-3 6h12l-.8 11H6.8L6 9Zm3 2v7h1v-7H9Zm5 0v7h1v-7h-1Z"/></svg>
+                        </button>
                     </form>
+                </div>
+                <div class="route-map-preview" aria-hidden="true">
+                  <span class="route-map-endpoint start"></span>
+                  <span class="route-map-track"></span>
+                  <span class="route-map-stop stop-one"></span>
+                  <span class="route-map-stop stop-two"></span>
+                  <span class="route-map-endpoint finish"></span>
+                  <span class="route-map-caption">RECORRIDO</span>
                 </div>
                 <form th:action="@{/rutas/favorito/notificaciones}" method="post" class="route-notification-form">
                     <input type="hidden" name="ruta" th:value="${preferencia.ruta}" />
+                    <div class="route-notification-intro">
+                      <strong>Avisos y horario</strong>
+                      <span>Elige en qué franja quieres recibir avisos de esta ruta.</span>
+                    </div>
                     <label class="route-notification-toggle">
                         <input type="checkbox" name="notificacionesActivas" value="true"
                                th:checked="${preferencia.notificacionesActivas}" />
-                        Notificarme cuando inicie un bus de esta ruta
+                        <span>Quiero recibir avisos cuando inicie un bus</span>
                     </label>
                     <div class="route-notification-hours">
                         <label>
-                            Desde
+                            Hora inicial
                             <input type="time" name="horaDesde" required
                                    th:value="${preferencia.horaDesde}" />
                         </label>
                         <label>
-                            Hasta
+                            Hora final
                             <input type="time" name="horaHasta" required
                                    th:value="${preferencia.horaHasta}" />
                         </label>
-                        <button type="submit" class="primary">Guardar horario</button>
+                        <button type="submit" class="primary">Guardar avisos</button>
                     </div>
-                    <small>Solo recibirás correos si el horario programado del bus inicia dentro de esta franja.</small>
+                    <small>Recibirás un correo cuando el inicio programado del bus esté dentro de este rango.</small>
                 </form>
             </div>
         </div>
 
-        <div th:if="${#lists.isEmpty(rutasFavoritasConPreferencia)}" class="error-message">
-          <p>Aún no tienes rutas favoritas.</p>
+        <div th:if="${#lists.isEmpty(rutasFavoritasConPreferencia)}" class="route-empty-state">
+          <div class="route-empty-map" aria-hidden="true"><span></span><span></span><span></span></div>
+          <div>
+            <strong>Aún no tienes rutas favoritas</strong>
+            <p>Busca una ruta y agrégala para tenerla siempre a mano.</p>
+          </div>
         </div>
 
-        <div class="add-section">
-            <h4 style="margin-bottom: 10px;">Agregar ruta a favoritos</h4>
-            <form th:action="@{/rutas/favorito/agregar}" method="post" style="display: flex; gap: 10px;">
+        <div class="add-section route-add-section">
+            <h3>Agregar ruta a favoritos</h3>
+            <form th:action="@{/rutas/favorito/agregar}" method="post" class="route-add-form">
                 <select name="ruta" class="select-ruta" required>
                     <option value="" disabled selected>Selecciona una ruta de Digitrans...</option>
                     <option th:each="r : ${rutasDisponibles}"
@@ -69,17 +99,11 @@
                             th:text="${r}">
                     </option>
                 </select>
-                <button type="submit" class="primary" style="padding: 8px 20px; white-space: nowrap;">Agregar</button>
+                <button type="submit" class="primary">Agregar ruta <span aria-hidden="true">→</span></button>
             </form>
         </div>
-        <div th:if="${totalPages > 1}" style="display:flex; justify-content:center; gap:12px; margin-top:18px;">
-            <a th:if="${currentPage > 0}" th:href="@{/rutas(page=${currentPage - 1}, buscar=${buscar})}">Anterior</a>
-            <span th:text="'Página ' + ${currentPage + 1} + ' de ' + ${totalPages}"></span>
-            <a th:if="${currentPage + 1 < totalPages}" th:href="@{/rutas(page=${currentPage + 1}, buscar=${buscar})}">Siguiente</a>
-        </div>
-
-        <div class="row" style="margin-top: 30px;">
-          <button class="ghost" th:onclick="|window.location.href='@{/menu}'|">Menú</button>
+        <div class="row routes-footer-actions">
+          <button class="ghost" th:onclick="|window.location.href='@{/menu}'|">Volver al menú</button>
         </div>
 
         <p class="error" th:if="${error}" th:text="${error}"></p>

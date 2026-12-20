@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org">
 <head>
-  <link rel="stylesheet" th:href="@{/css/usuario.css}" />
+  <link rel="stylesheet" th:href="@{/css/usuario.css(v=20261219-history-back)}" />
   <meta charset="UTF-8" />
   <title>Historial - Digitrans</title>
     <th:block th:replace="~{fragments/loading-indicator :: styles}"></th:block>
@@ -11,8 +11,8 @@
     <div th:replace="fragments/header :: header"></div>
 
     <main class="center-card wide">
-      <div class="card">
-        <a class="back-arrow" th:href="@{/menu}" aria-label="Volver al menú de Transporte" title="Volver al menú">
+      <div class="card history-panel">
+        <a class="back-arrow history-back" th:href="@{/menu}" aria-label="Volver al menú de Transporte" title="Volver al menú">
           ← Volver
         </a>
 

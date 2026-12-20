@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Procesando recarga - Digitrans</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+      color: #172b3a;
+      background: #f3f6f8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      --service-color: #f16616;
+      --service-soft: #fff4ec;
+      min-height: 100vh;
+      margin: 0;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      position: relative;
+      z-index: 0;
+      background: #f7f3eb;
+    }
+    body[data-sistema="TRANSCARIBE"] { --service-color: #f16616; --service-soft: #fff4ec; }
+    body[data-sistema="TRANSMETRO"] { --service-color: #168650; --service-soft: #edf8f1; }
+    body[data-sistema="TRANSMILENIO"] { --service-color: #d8232a; --service-soft: #fff0f0; }
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      background-image: url("/images/Background.png");
+      background-repeat: no-repeat;
+      background-position: center;
+      background-size: cover;
+      filter: blur(4px) brightness(1.05) saturate(1.05);
+      opacity: .14;
+    }
+    body[data-sistema="TRANSMETRO"]::before { background-image: url("/images/fondo_transmetro.jpg"); }
+    body[data-sistema="TRANSMILENIO"]::before { background-image: url("/images/fondo_transmilenio.jpg"); }
+    main {
+      width: min(100%, 765px);
+      background: #fff;
+      border: 1px solid #dce5e9;
+      border-top: 4px solid var(--service-color);
+      border-radius: 22px;
+      padding: clamp(24px, 5vw, 54px);
+      box-shadow: 0 20px 55px #172b3a12;
+      animation: card-enter .55s cubic-bezier(.2, .75, .25, 1) both;
+    }
+    .loading-ring {
+      width: 64px;
+      height: 64px;
+      border: 5px solid #e8f1ed;
+      border-top-color: var(--service-color);
+      border-right-color: var(--service-color);
+      border-radius: 50%;
+      animation: spin .85s linear infinite, ring-pulse 1.8s ease-in-out infinite;
+    }
+    h1 { margin: 26px 0 12px; color: var(--service-color); font-size: clamp(28px, 5vw, 42px); line-height: 1.15; }
+    .message { color: #526575; line-height: 1.6; }
+    dl { margin: 30px 0; border-top: 1px solid #e7edef; }
+    dl div { display: flex; justify-content: space-between; gap: 20px; padding: 13px 0; border-bottom: 1px solid #e7edef; }
+    dt { color: #607282; }
+    dd { margin: 0; text-align: right; font-weight: 650; overflow-wrap: anywhere; }
+    .notice { padding: 16px 18px; border-radius: 13px; background: var(--service-soft); color: #536777; font-size: 14px; line-height: 1.55; }
+    .notice.error { margin-top: 12px; background: #fff2ed; color: #a84519; }
+    nav { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 26px; }
+    a { display: inline-flex; justify-content: center; align-items: center; min-height: 48px; padding: 11px 18px; border: 1px solid var(--service-color); border-radius: 11px; color: var(--service-color); text-decoration: none; font-weight: 700; transition: transform .18s ease, box-shadow .18s ease; }
+    a:hover { transform: translateY(-2px); box-shadow: 0 8px 18px #172b3a18; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @keyframes ring-pulse { 50% { opacity: .62; } }
+    @keyframes card-enter { from { opacity: 0; transform: translateY(18px) scale(.985); } to { opacity: 1; transform: translateY(0) scale(1); } }
+    @media (max-width: 520px) {
+      body { padding: 14px; }
+      dl div { display: block; }
+      dd { margin-top: 5px; text-align: left; }
+      nav a { width: 100%; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body th:attr="data-sistema=${sistemaActual}">
+<main>
+  <div class="loading-ring" role="status" aria-label="Procesando pago"></div>
+  <h1 id="payment-title">Cargando transacci&#243;n...</h1>
+  <p id="payment-status" class="message" role="status" aria-live="polite">
+    Estamos confirmando tu pago. Esta pantalla se actualizar&#225; autom&#225;ticamente.
+  </p>
+  <dl>
+    <div><dt>Operaci&#243;n</dt><dd th:text="${recarga.operationId}">operation-id</dd></div>
+    <div><dt>Movimiento</dt><dd th:text="${recarga.movimiento}">Recarga de saldo</dd></div>
+    <div><dt>Servicio</dt><dd th:text="${recarga.servicio}">Transcaribe</dd></div>
+    <div><dt>Fecha</dt><dd th:text="${#temporals.format(recarga.fecha, 'dd/MM/yyyy HH:mm:ss')}">Fecha</dd></div>
+    <div><dt>Valor</dt><dd th:text="${'COP $' + #numbers.formatDecimal(recarga.monto, 0, 'COMMA', 2, 'POINT')}">COP $0</dd></div>
+    <div><dt>Pago</dt><dd id="payment-state" th:text="${recarga.estado == 'PENDIENTE' or recarga.estado == 'INICIANDO' ? 'PROCESANDO' : recarga.estado}">PROCESANDO</dd></div>
+  </dl>
+  <p class="notice">Pagos confirma la operaci&#243;n antes de acreditar el saldo. Si sales de esta pantalla, la recarga seguir&#225; concili&#225;ndose autom&#225;ticamente.</p>
+  <p id="payment-error" class="notice error" hidden></p>
+  <nav><a th:href="@{/menu}">Volver a Transporte</a></nav>
+</main>
+<script th:inline="javascript">
+  const operationId = /*[[${operationId}]]*/ '';
+  const statusMessage = document.getElementById('payment-status');
+  const paymentState = document.getElementById('payment-state');
+  const errorMessage = document.getElementById('payment-error');
+  let timer;
+
+  async function refreshPayment() {
+    try {
+      const response = await fetch(`/recarga/estado?operationId=${encodeURIComponent(operationId)}`, {
+        cache: 'no-store', credentials: 'same-origin'
+      });
+      if (!response.ok) throw new Error(`No se pudo consultar el estado del pago (HTTP ${response.status}).`);
+      const result = await response.json();
+      errorMessage.hidden = true;
+
+      if (result.estado === 'APROBADO') {
+        paymentState.textContent = 'APROBADO';
+        statusMessage.textContent = 'Pago aprobado. Estamos preparando el comprobante de tu recarga.';
+        window.location.replace(`/recarga/resultado?operationId=${encodeURIComponent(operationId)}`);
+        return;
+      }
+      if (result.estado === 'RECHAZADO' || result.estado === 'CANCELADO') {
+        paymentState.textContent = result.estado;
+        statusMessage.textContent = `El pago fue ${result.estado.toLowerCase()}. No se acredit\u00f3 saldo.`;
+        document.getElementById('payment-title').textContent = 'Pago no completado';
+        return;
+      }
+
+      paymentState.textContent = 'PROCESANDO';
+      timer = window.setTimeout(refreshPayment, 3000);
+    } catch (error) {
+      errorMessage.textContent = error.message;
+      errorMessage.hidden = false;
+      timer = window.setTimeout(refreshPayment, 5000);
+    }
+  }
+
+  refreshPayment();
+  window.addEventListener('pagehide', () => window.clearTimeout(timer));
+</script>
+</body>
+</html>

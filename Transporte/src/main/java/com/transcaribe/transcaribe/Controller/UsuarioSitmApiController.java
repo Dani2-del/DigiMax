@@ -39,9 +39,10 @@ public class UsuarioSitmApiController {
     public ResponseEntity<SitmResponse> changeSitm(
             Authentication authentication, @Valid @RequestBody SitmChangeRequest request) {
         Usuario usuario = authenticatedUser(authentication);
-        if (!Usuario.ROLE_USER.equals(usuario.getRole())) {
+        if (!Usuario.ROLE_USER.equals(usuario.getRole())
+                && !Usuario.ROLE_ADMIN.equals(usuario.getRole())) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN,
-                    "Solo una cuenta de usuario puede cambiar su SITM.");
+                    "Solo una cuenta de usuario o administrador puede cambiar su SITM.");
         }
         usuario.setSitm(request.sitm());
         usuarios.save(usuario);

@@ -27,5 +27,13 @@ public record SolicitudPago(
         @NotBlank
         @Email
         @Size(max = 254)
-        String pagador) {
+        String pagador,
+        @Pattern(regexp = "|PSE|TARJETA_CREDITO_DEBITO",
+                message = "debe ser PSE o TARJETA_CREDITO_DEBITO")
+        String metodoPago) {
+
+    public SolicitudPago(String referencia, BigDecimal monto, String moneda,
+            String descripcion, String pagador) {
+        this(referencia, monto, moneda, descripcion, pagador, null);
+    }
 }

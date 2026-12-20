@@ -21,6 +21,21 @@
     animation: route-map-drop-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+body > .route-map-navbar {
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 1000;
+    width: 100%;
+    margin: 0;
+    border-radius: 0;
+    animation: none;
+    transform: none;
+}
+
+body > .route-map-navbar ~ .route-map-page {
+    padding-top: 96px;
+}
+
 .route-map-navbar-left {
     display: flex;
     align-items: center;
@@ -352,7 +367,7 @@
 }
 
 @media (max-width: 760px) {
-    .route-map-page { padding: 16px; }
+    body > .route-map-navbar ~ .route-map-page { padding: 112px 16px 16px; }
     .route-map-navbar { gap: 12px; padding-inline: 16px; }
     .route-map-navbar-left { flex-wrap: wrap; gap: 4px 12px; }
     .route-map-brand { font-size: 1rem; }
@@ -367,6 +382,7 @@
 }
 
 @media (max-width: 460px) {
+    body > .route-map-navbar ~ .route-map-page { padding-top: 144px; }
     .route-map-navbar { align-items: flex-start; }
     .route-map-navbar-left { flex-direction: column; align-items: flex-start; }
     .route-map-menu-link { padding-top: 8px; }

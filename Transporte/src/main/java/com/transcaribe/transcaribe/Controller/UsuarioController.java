@@ -429,7 +429,6 @@ public class UsuarioController {
 
     @GetMapping("/rutas")
     public String rutas(@RequestParam(defaultValue = "") String buscar,
-                        @RequestParam(defaultValue = "0") int page,
                         Model model,
                         HttpSession session) {
         Usuario usuario = obtenerUsuarioLogueado();
@@ -450,14 +449,8 @@ public class UsuarioController {
                 .filter(r -> buscar.isBlank() || r.toLowerCase(Locale.ROOT)
                         .contains(buscar.trim().toLowerCase(Locale.ROOT)))
                 .toList();
-        int totalPages = Math.max(1, (int) Math.ceil(rutas.size() / 20.0));
-        int paginaSegura = Math.min(Math.max(page, 0), totalPages - 1);
-        int desde = paginaSegura * 20;
-        int hasta = Math.min(desde + 20, rutas.size());
-        model.addAttribute("rutasDisponibles", rutas.subList(desde, hasta));
+        model.addAttribute("rutasDisponibles", rutas);
         model.addAttribute("buscar", buscar);
-        model.addAttribute("currentPage", paginaSegura);
-        model.addAttribute("totalPages", totalPages);
         return "usuarios/cuenta/rutas";
     }
 

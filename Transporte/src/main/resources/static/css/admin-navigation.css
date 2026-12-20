@@ -4,8 +4,8 @@
     --admin-nav-border: #ff5600;
     display: flex;
     align-items: center;
-    position: sticky;
-    top: 0;
+    position: fixed;
+    inset: 0 0 auto;
     z-index: 1000;
     width: 100%;
     min-height: 71px;
@@ -13,6 +13,10 @@
     border-bottom: 3px solid var(--admin-nav-border);
     background: linear-gradient(120deg, var(--admin-nav-color) 0%, var(--admin-nav-color-end) 100%);
     box-shadow: 0 6px 18px rgba(183, 92, 22, 0.25);
+}
+
+body:has(.admin-global-nav) {
+    padding-top: 71px;
 }
 
 body[data-sistema="TRANSCARIBE"] .admin-global-nav {
@@ -100,6 +104,10 @@ body[data-sistema="TRANSMETRO"] .admin-global-nav {
 }
 
 @media (max-width: 560px) {
+    body:has(.admin-global-nav) {
+        padding-top: 120px;
+    }
+
     .admin-global-nav-inner {
         flex-wrap: wrap;
         gap: 6px 8px;

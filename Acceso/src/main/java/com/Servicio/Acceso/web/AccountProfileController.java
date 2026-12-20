@@ -91,6 +91,7 @@ public class AccountProfileController {
                 new SitmOption("TRANSMILENIO", "TransMilenio"),
                 new SitmOption("TRANSMETRO", "Transmetro")));
         model.addAttribute("puedeCambiarSitm", Usuario.ROLE_USER.equals(usuario.getRole())
+                || Usuario.ROLE_ADMIN.equals(usuario.getRole())
                 || Usuario.ROLE_MODERATOR.equals(usuario.getRole()));
         model.addAttribute("esModeradorTransporte", esModeradorTransporte(usuario));
     }

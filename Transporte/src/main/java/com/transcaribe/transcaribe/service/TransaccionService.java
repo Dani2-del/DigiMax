@@ -80,4 +80,11 @@ public class TransaccionService {
                 .filter(transaccion -> transaccion.getUsuario() != null
                         && usuario.getId().equals(transaccion.getUsuario().getId()));
     }
+
+    public Optional<Transaccion> obtenerTransaccionPorOperacion(Usuario usuario, String operationId) {
+        if (usuario == null || usuario.getId() == null || operationId == null || operationId.isBlank()) {
+            return Optional.empty();
+        }
+        return repositorioTransacciones.findByUsuarioIdAndOperationId(usuario.getId(), operationId);
+    }
 }

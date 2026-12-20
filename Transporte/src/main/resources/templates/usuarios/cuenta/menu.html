@@ -6,7 +6,7 @@
   <meta name="theme-color"
         th:content="${esTransmilenio ? '#C8102E' : (esTransmetro ? '#12A842' : '#0F3948')}" />
   <title>Mi espacio - Digitrans</title>
-  <link rel="stylesheet" th:href="@{/css/usuario.css(v=20261110-1)}" />
+  <link rel="stylesheet" th:href="@{/css/usuario.css(v=20261219-navbar-fix)}" />
   <link rel="stylesheet" th:href="@{/css/avisos.css(v=20261015-2)}" />
     <th:block th:replace="~{fragments/loading-indicator :: styles}"></th:block>
 </head>
@@ -95,7 +95,7 @@
         </div>
 
         <div class="dashboard-actions">
-          <a class="dashboard-action action-recharge" th:href="@{/recarga}">
+          <a class="dashboard-action action-recharge" th:if="${not #lists.isEmpty(tarjetasSistemaActual)}" th:href="@{/recarga}">
             <span class="action-icon" aria-hidden="true">
               <svg viewBox="0 0 24 24" fill="none">
                 <path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
@@ -107,6 +107,19 @@
               <path d="M4 10h11m-4-4 4 4-4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
             </svg>
           </a>
+          <div class="dashboard-action action-recharge is-disabled" th:if="${#lists.isEmpty(tarjetasSistemaActual)}"
+               aria-disabled="true" aria-describedby="recharge-disabled-reason">
+            <span class="action-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none">
+                <path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.7"/>
+              </svg>
+            </span>
+            <span class="action-copy">
+              <strong>Recargar saldo</strong>
+              <small id="recharge-disabled-reason">Debe añadir una tarjeta primero.</small>
+            </span>
+          </div>
 
           <a class="dashboard-action action-cards" th:href="@{/tarjetas}">
             <span class="action-icon" aria-hidden="true">

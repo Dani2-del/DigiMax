@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org">
 <head>
-  <link rel="stylesheet" th:href="@{/css/usuario.css}" />
+  <link rel="stylesheet" th:href="@{/css/usuario.css(v=20261219-navbar-fix)}" />
   <meta charset="UTF-8" />
   <title>Recargar - Digitrans</title>
     <th:block th:replace="~{fragments/loading-indicator :: styles}"></th:block>
@@ -10,23 +10,27 @@
   <div class="page">
     <div th:replace="fragments/header :: header"></div>
 
-    <main class="center-card">
-      <div class="card" style="background: white; color: #4a5568; max-width: 760px; margin: 0 auto; padding: 36px 32px; border-radius: 24px; box-shadow: 0 10px 25px rgba(0,0,0,0.05); border: 1px solid var(--linea); position: relative; text-align: center;">
-        <a class="back-arrow" th:href="@{/menu}" aria-label="Volver al menú de Transporte" title="Volver al menú">
-          ← Volver
-        </a>
+    <main class="center-card recharge-page">
+      <section class="card recharge-card">
+        <div class="recharge-topline">
+          <a class="back-arrow recharge-back" th:href="@{/menu}" aria-label="Volver al menú de Transporte" title="Volver al menú">← <span>Volver</span></a>
+          <span class="recharge-safe-label"><span aria-hidden="true">●</span> Pago seguro</span>
+        </div>
+        <header class="recharge-heading">
+          <span class="recharge-eyebrow">RECARGA DE TRANSPORTE</span>
+          <h2>Recargar saldo</h2>
+          <p>Agrega saldo a tu tarjeta de forma rápida y segura.</p>
+        </header>
+        <div class="recharge-account"><span>Cuenta</span><strong th:text="${usuario.correo}"></strong></div>
 
-        <h2 style="margin-bottom: 16px; font-size: 1.95rem;">
-          Recargar saldo · <span th:text="${sistemaActual.nombre}">Transcaribe</span>
-        </h2>
-        <p style="color: #4a5568;">Usuario: <strong th:text="${usuario.correo}"></strong></p>
-
-        <form th:action="@{/recargar}" method="post" class="recarga-form" id="recargaForm">
+        <form th:action="@{/recargar}" method="post" class="recarga-form recharge-form" id="recargaForm">
+          <input type="hidden" th:if="${_csrf}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+          <input type="hidden" name="operationId" th:value="${operationId}" />
           
-          <div class="form-section full-width">
-            <label th:unless="${esTransmetro}">Tipo de recarga</label>
-            <input th:if="${esTransmetro}" type="hidden" name="modoRecarga" value="NORMAL" />
-            <div th:unless="${esTransmetro}" class="recharge-mode-options" role="radiogroup" aria-label="Tipo de recarga">
+          <input th:if="${esTransmetro}" type="hidden" name="modoRecarga" value="NORMAL" />
+          <fieldset class="form-section full-width recharge-section" th:unless="${esTransmetro}">
+            <legend>Tipo de recarga</legend>
+            <div class="recharge-mode-options" role="radiogroup" aria-label="Tipo de recarga">
               <label class="recharge-mode-option">
                 <input type="radio" name="modoRecarga" value="RAPIDA"
                        th:checked="${modoRecarga == null || modoRecarga == 'RAPIDA'}" />
@@ -38,9 +42,9 @@
                 Recarga normal
               </label>
             </div>
-          </div>
+          </fieldset>
 
-          <div th:unless="${esTransmetro}" id="recargaRapidaFields" class="form-section full-width">
+          <section th:unless="${esTransmetro}" id="recargaRapidaFields" class="form-section full-width recharge-section recharge-quick-panel">
             <label>Recarga rápida por pasajes</label>
             <div class="quick-recharge-options" aria-label="Cantidades rápidas de pasajes">
               <button type="button" class="quick-recharge-option" data-quantity="1">1 pasaje</button>
@@ -50,78 +54,57 @@
             <label for="cantidadPasajes">Cantidad de pasajes</label>
             <input id="cantidadPasajes" name="cantidadPasajes" type="number" min="1" step="1"
                    th:value="${cantidadPasajes}" required />
-            <p class="recharge-total">
-              Valor por pasaje: <strong th:text="${'$' + #numbers.formatInteger(valorPasaje, 1, 'COMMA')}"></strong>
-              <br />
-              Total de la recarga: <strong id="totalRecarga" aria-live="polite"></strong>
-            </p>
-          </div>
+            <div class="recharge-total">
+              <span>Valor por pasaje</span>
+              <strong th:text="${'$' + #numbers.formatInteger(valorPasaje, 1, 'COMMA')}"></strong>
+              <span>Total a recargar</span>
+              <strong id="totalRecarga" aria-live="polite"></strong>
+            </div>
+          </section>
 
-          <div id="recargaNormalFields" class="form-section full-width"
+          <section id="recargaNormalFields" class="form-section full-width recharge-section"
                th:style="${esTransmetro ? 'display:block;' : 'display:none;'}">
             <label for="monto">Monto a recargar (COP)</label>
             <input id="monto" name="monto" type="number" min="1" step="1"
                    th:value="${monto}" placeholder="Ej: 50000" disabled required />
-          </div>
+          </section>
 
-          <div class="form-section full-width">
-            <label>Método de pago</label>
-            <div class="radio-options" style="background: transparent;">
+          <fieldset class="form-section full-width recharge-section">
+            <legend>Método de pago</legend>
+            <div class="radio-options recharge-payment-options">
               <label class="payment-option">
-                <input type="radio" name="metodoPago" value="pse" checked onchange="togglePaymentFields()"/> PSE
+                <input type="radio" name="metodoPago" value="PSE" checked/><span><strong>PSE</strong><small>Pago desde tu banco</small></span>
               </label>
               <label class="payment-option">
-                <input type="radio" name="metodoPago" value="tarjetaCredito" onchange="togglePaymentFields()"/> Tarjeta de crédito / débito
+                <input type="radio" name="metodoPago" value="TARJETA_CREDITO_DEBITO"/><span><strong>Tarjeta débito o crédito</strong><small>Procesada de forma segura por Pagos</small></span>
               </label>
             </div>
-          </div>
+          </fieldset>
 
-          <div id="pseFields" class="form-section full-width">
-            <label for="correoPSE">Correo PSE</label>
-            <input id="correoPSE" name="correoPSE" type="email" placeholder="correo@ejemplo.com" />
-
-            <label for="contrasenaPSE">Contraseña PSE</label>
-            <input id="contrasenaPSE" name="contrasenaPSE" type="password" placeholder="Contraseña" />
-          </div>
-
-          <div id="tarjetaCreditoFields" class="form-section full-width" style="display: none;">
-            <label for="numeroTarjetaPago">Número de tarjeta (pago)</label>
-            <input id="numeroTarjetaPago" name="numeroTarjetaPago" type="text" inputmode="numeric" maxlength="19" placeholder="1234 5678 9012 3456" disabled />
-
-            <div class="grid-2">
-              <div>
-                <label for="fechaVencimientoPago">Fecha de vencimiento (MM/AA)</label>
-                <input id="fechaVencimientoPago" name="fechaVencimientoPago" type="text" maxlength="5" placeholder="MM/AA" disabled />
-              </div>
-              <div>
-                <label for="cvvPago">CVV</label>
-                <input id="cvvPago" name="cvvPago" type="password" inputmode="numeric" maxlength="4" placeholder="123" disabled />
-              </div>
-            </div>
-          </div>
-
-          <div class="form-section full-width">
-            <label for="numeroTarjeta">Tarjeta Digitrans destino</label>
-            <select id="numeroTarjeta" name="numeroTarjeta" required 
-                    style="width: 100%; padding: 12px; border-radius: 8px; border: 1px solid var(--linea); background-color: white; font-size: 1rem; color: var(--tinta);">
+          <p class="recharge-security-note">
+            <span aria-hidden="true">🔒</span> El método elegido paga la recarga; el saldo se acreditará a la tarjeta de transporte que selecciones abajo.
+          </p>
+          <div class="form-section full-width recharge-section recharge-destination">
+            <label for="numeroTarjeta" th:text="${'Tarjeta ' + sistemaActual.nombre + ' destino'}">Tarjeta Transcaribe destino</label>
+            <select id="numeroTarjeta" name="numeroTarjeta" required>
               <option value="" disabled selected>Selecciona una de tus tarjetas</option>
               <option th:each="t : ${tarjetas}"
                       th:value="${t.numeroTarjeta}" 
-                      th:text="${'Tarjeta: ' + t.numeroTarjeta + ' (Saldo: $' + t.saldo + ')'}">
+                      th:text="${'Tarjeta ' + sistemaActual.nombre + ' · ' + t.numeroTarjeta + ' · Saldo $' + #numbers.formatDecimal(t.saldo, 0, 'COMMA', 0, 'POINT')}">
               </option>
             </select>
-            <small style="color: var(--piedra-soft); font-size: 0.88rem;">El saldo se aplicará a la tarjeta que selecciones.</small>
+            <small>El saldo se aplicará a la tarjeta que selecciones.</small>
           </div>
 
-          <div class="form-section full-width button-section">
-            <button type="submit" class="primary" style="width: 100%; cursor: pointer; margin-top: 8px; padding: 14px 18px; border-radius: 14px; font-size: 1rem;">
-              Confirmar Recarga
+          <div class="form-section full-width recharge-submit-row">
+            <button type="submit" class="primary recharge-submit">
+              Continuar al pago <span aria-hidden="true">→</span>
             </button>
           </div>
         </form>
 
-        <p class="error" th:if="${error}" th:text="${error}"></p>
-      </div>
+        <p class="error recharge-error" th:if="${error}" th:text="${error}" role="alert"></p>
+      </section>
     </main>
 
     <div th:replace="fragments/footer :: footer"></div>
@@ -165,28 +148,7 @@
       });
     }
 
-    function togglePaymentFields() {
-      const method = document.querySelector('input[name="metodoPago"]:checked').value;
-      const pse = document.getElementById('pseFields');
-      const tc = document.getElementById('tarjetaCreditoFields');
-
-      if (method === 'tarjetaCredito') {
-        pse.style.display = 'none';
-        pse.querySelectorAll('input').forEach(i => i.disabled = true);
-
-        tc.style.display = 'block';
-        tc.querySelectorAll('input').forEach(i => i.disabled = false);
-      } else {
-        pse.style.display = 'block';
-        pse.querySelectorAll('input').forEach(i => i.disabled = false);
-
-        tc.style.display = 'none';
-        tc.querySelectorAll('input').forEach(i => i.disabled = true);
-      }
-    }
-
     document.addEventListener('DOMContentLoaded', () => {
-      togglePaymentFields();
       actualizarModoRecarga();
       actualizarTotalRecarga();
       document.querySelectorAll('input[name="modoRecarga"]').forEach(input => {
@@ -202,17 +164,6 @@
       });
     });
 
-    document.addEventListener('input', (e) => {
-      if (e.target.id === 'numeroTarjetaPago') {
-        let v = e.target.value.replace(/\D/g, '').slice(0, 16);
-        e.target.value = v.replace(/(.{4})/g, '$1 ').trim();
-      }
-      if (e.target.id === 'fechaVencimientoPago') {
-        let v = e.target.value.replace(/\D/g, '').slice(0, 4);
-        if (v.length > 2) v = v.slice(0, 2) + '/' + v.slice(2);
-        e.target.value = v;
-      }
-    });
   </script>
     <th:block th:replace="~{fragments/loading-indicator :: overlay}"></th:block>
 </body>

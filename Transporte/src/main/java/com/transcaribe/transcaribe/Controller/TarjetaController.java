@@ -7,10 +7,9 @@ import com.transcaribe.transcaribe.Model.Usuario;
 import com.transcaribe.transcaribe.Repository.UsuarioRepository;
 import com.transcaribe.transcaribe.service.PlataformaService;
 import com.transcaribe.transcaribe.service.TransaccionService;
-import com.transcaribe.transcaribe.service.EmailService;
+import com.transcaribe.transcaribe.service.RecargaTarjetaService;
 import com.transcaribe.transcaribe.Util.TarifaTranscaribe;
 
-import java.util.Optional;
 import java.util.List;
 import java.math.BigDecimal;
 
@@ -23,6 +22,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 /**
@@ -39,10 +39,10 @@ public class TarjetaController {
     private UsuarioRepository usuarioRepository;
 
     @Autowired
-    private EmailService emailService;
+    private TransaccionService transaccionService;
 
     @Autowired
-    private TransaccionService transaccionService;
+    private RecargaTarjetaService recargaTarjetaService;
 
     @ModelAttribute
     public void agregarTemaDelSistema(Model model, HttpSession session) {
@@ -82,6 +82,7 @@ public class TarjetaController {
         }
         prepararDatosFormularioRecarga(model, usuario, sistema);
         model.addAttribute("cantidadPasajes", 1);
+        model.addAttribute("operationId", java.util.UUID.randomUUID().toString());
         return "usuarios/tarjetas/recarga";
     }
 
@@ -95,109 +96,85 @@ public class TarjetaController {
             @RequestParam(required = false) Long monto,
             @RequestParam String numeroTarjeta,
             @RequestParam String metodoPago,
-            @RequestParam(required = false) String correoPSE,
-            @RequestParam(required = false) String contrasenaPSE,
-            @RequestParam(required = false) String numeroTarjetaPago,
-            @RequestParam(required = false) String fechaVencimientoPago,
-            @RequestParam(required = false) String cvvPago,
+            @RequestParam String operationId,
             Model model,
             HttpSession session) {
-
         Usuario usuario = obtenerUsuarioLogueado();
-        if (usuario == null) {
-            return "redirect:/login";
-        }
+        if (usuario == null) return "redirect:/login";
         SistemaTransporte sistema = obtenerSistemaActual(session);
-        if (sistema == null) {
-            return "redirect:/menu";
-        }
+        if (sistema == null) return "redirect:/menu";
 
         boolean recargaRapida = "RAPIDA".equalsIgnoreCase(modoRecarga);
         if (recargaRapida && sistema == SistemaTransporte.TRANSMETRO) {
-            model.addAttribute("error", "La recarga por cantidad de pasajes aún no está habilitada para Transmetro.");
-            prepararFormularioRecarga(model, usuario, sistema, "NORMAL", cantidadPasajes, monto);
-            return "usuarios/tarjetas/recarga";
+            return errorRecarga(model, usuario, sistema, "NORMAL", cantidadPasajes, monto,
+                    operationId, "La recarga por cantidad de pasajes aún no está habilitada para Transmetro.");
         }
-        if (!recargaRapida && !"NORMAL".equalsIgnoreCase(modoRecarga)) {
-            model.addAttribute("error", "Selecciona un tipo de recarga válido.");
-            prepararFormularioRecarga(model, usuario, sistema, modoRecarga, cantidadPasajes, monto);
-            return "usuarios/tarjetas/recarga";
-        }
-        if (recargaRapida && (cantidadPasajes == null || cantidadPasajes <= 0)) {
-            model.addAttribute("error", "La cantidad de pasajes debe ser al menos 1.");
-            prepararFormularioRecarga(model, usuario, sistema, modoRecarga, cantidadPasajes, monto);
-            return "usuarios/tarjetas/recarga";
-        }
-        if (!recargaRapida && (monto == null || monto <= 0)) {
-            model.addAttribute("error", "El monto de la recarga debe ser mayor que cero.");
-            prepararFormularioRecarga(model, usuario, sistema, modoRecarga, cantidadPasajes, monto);
-            return "usuarios/tarjetas/recarga";
+        if ((!recargaRapida && !"NORMAL".equalsIgnoreCase(modoRecarga))
+                || (recargaRapida && (cantidadPasajes == null || cantidadPasajes <= 0))
+                || (!recargaRapida && (monto == null || monto <= 0))) {
+            return errorRecarga(model, usuario, sistema, modoRecarga, cantidadPasajes, monto,
+                    operationId, "Revisa el tipo de recarga y el monto ingresado.");
         }
 
-        if (!"pse".equalsIgnoreCase(metodoPago) && !"tarjetaCredito".equalsIgnoreCase(metodoPago)) {
-            model.addAttribute("error", "Selecciona un método de pago válido.");
-            prepararFormularioRecarga(model, usuario, sistema, modoRecarga, cantidadPasajes, monto);
-            return "usuarios/tarjetas/recarga";
+        String metodoNormalizado = metodoPago == null ? "" : metodoPago.toUpperCase(java.util.Locale.ROOT);
+        if (!"PSE".equals(metodoNormalizado) && !"TARJETA_CREDITO_DEBITO".equals(metodoNormalizado)) {
+            return errorRecarga(model, usuario, sistema, modoRecarga, cantidadPasajes, monto,
+                    operationId, "Selecciona PSE o tarjeta de crédito/débito.");
         }
 
-        // Validación de datos requeridos por pasarela
-        if ("pse".equalsIgnoreCase(metodoPago)) {
-            if (correoPSE == null || correoPSE.isBlank() || contrasenaPSE == null || contrasenaPSE.isBlank()) {
-                model.addAttribute("error", "Por favor completa los datos de PSE.");
-                prepararFormularioRecarga(model, usuario, sistema, modoRecarga, cantidadPasajes, monto);
-                return "usuarios/tarjetas/recarga";
-            }
-        } else if ("tarjetaCredito".equalsIgnoreCase(metodoPago)) {
-            if (numeroTarjetaPago == null || numeroTarjetaPago.isBlank() || 
-                fechaVencimientoPago == null || fechaVencimientoPago.isBlank() || 
-                cvvPago == null || cvvPago.isBlank()) {
-                model.addAttribute("error", "Por favor completa los datos de la tarjeta de crédito.");
-                prepararFormularioRecarga(model, usuario, sistema, modoRecarga, cantidadPasajes, monto);
-                return "usuarios/tarjetas/recarga";
-            }
-        }
-
-        // Ejecución del servicio de recarga
-        boolean pagoPse = "pse".equalsIgnoreCase(metodoPago);
-        String cuentaPse = pagoPse ? correoPSE.trim() : null;
-        String metodoPagoRegistro = pagoPse ? "PSE" : "Tarjeta de crédito/débito";
-        Optional<Transaccion> transaccion = recargaRapida
-                ? service.recargarPasajesEnTarjetaConRecibo(
-                        usuario, numeroTarjeta, cantidadPasajes, metodoPagoRegistro, cuentaPse, sistema)
-                : service.recargarEnTarjetaConRecibo(
-                        usuario, numeroTarjeta, monto.doubleValue(), metodoPagoRegistro, cuentaPse, sistema);
-
-        if (transaccion.isEmpty()) {
-            model.addAttribute("error", "Error en la recarga. Verifique los datos e intente de nuevo.");
-            prepararFormularioRecarga(model, usuario, sistema, modoRecarga, cantidadPasajes, monto);
-            return "usuarios/tarjetas/recarga";
-        }
-
-        // Envío asíncrono de comprobante de recarga por correo
+        BigDecimal montoRecarga = recargaRapida
+                ? BigDecimal.valueOf((long) cantidadPasajes * TarifaTranscaribe.paraSistema(sistema))
+                : BigDecimal.valueOf(monto);
         try {
-            Usuario usuarioActualizado = usuarioRepository.findById(usuario.getId()).orElse(usuario);
-            String saldoActual = usuarioActualizado.getTarjetas().stream()
-                    .filter(t -> t.getNumeroTarjeta().equals(numeroTarjeta))
-                    .findFirst()
-                    .map(t -> t.getSaldo().toString())
-                    .orElse("0.00");
-
-            emailService.enviarNotificacionRecarga(
-                    usuario.getCorreo(),
-                    usuario.getNombre(),
-                    transaccion.get().getMonto(),
-                    saldoActual
-            );
-        } catch (Exception e) {
-            System.err.println("Error al enviar notificación de recarga: " + e.getMessage());
+            RecargaTarjetaService.ResultadoRecarga result = recargaTarjetaService.iniciar(
+                    usuario, sistema, numeroTarjeta, montoRecarga,
+                    recargaRapida ? cantidadPasajes : null, metodoNormalizado, operationId);
+            if ("APROBADO".equals(result.estado())) {
+                return "redirect:/recarga/resultado?operationId=" + result.operationId();
+            }
+            if ("RECHAZADO".equals(result.estado()) || "CANCELADO".equals(result.estado())) {
+                return errorRecarga(model, usuario, sistema, modoRecarga, cantidadPasajes, monto,
+                        java.util.UUID.randomUUID().toString(),
+                        "El pago fue " + result.estado().toLowerCase(java.util.Locale.ROOT) + ". No se acreditó saldo.");
+            }
+            return "redirect:/recarga/pendiente?operationId=" + result.operationId();
+        } catch (IllegalArgumentException | IllegalStateException exception) {
+            return errorRecarga(model, usuario, sistema, modoRecarga, cantidadPasajes, monto,
+                    java.util.UUID.randomUUID().toString(), exception.getMessage());
         }
+    }
 
-        model.addAttribute("transaccion", transaccion.get());
+    @GetMapping("/recarga/pendiente")
+    public String recargaPendiente(@RequestParam String operationId, Model model, HttpSession session) {
+        Usuario usuario = obtenerUsuarioLogueado();
+        if (usuario == null) return "redirect:/login";
+        SistemaTransporte sistema = obtenerSistemaActual(session);
+        if (sistema == null) return "redirect:/menu";
+        model.addAttribute("recarga", recargaTarjetaService.detalle(usuario, operationId));
+        model.addAttribute("operationId", operationId);
+        model.addAttribute("sistemaActual", sistema);
+        return "usuarios/tarjetas/Recarga-pendiente";
+    }
+
+    @GetMapping("/recarga/estado")
+    @ResponseBody
+    public RecargaTarjetaService.ResultadoRecarga estadoRecarga(@RequestParam String operationId) {
+        return recargaTarjetaService.consultar(obtenerUsuarioLogueado(), operationId);
+    }
+
+    @GetMapping("/recarga/resultado")
+    public String resultadoRecarga(@RequestParam String operationId, Model model, HttpSession session) {
+        Usuario usuario = obtenerUsuarioLogueado();
+        if (usuario == null) return "redirect:/login";
+        SistemaTransporte sistema = obtenerSistemaActual(session);
+        if (sistema == null) return "redirect:/menu";
+        Transaccion transaccion = transaccionService.obtenerTransaccionPorOperacion(usuario, operationId)
+                .orElseThrow(() -> new IllegalArgumentException("No se encontró el recibo de esa recarga."));
+        model.addAttribute("transaccion", transaccion);
         model.addAttribute("usuario", usuario);
         model.addAttribute("sistemaActual", sistema);
         return "usuarios/tarjetas/Recarga-exitosa";
     }
-
     private void prepararFormularioRecarga(Model model, Usuario usuario, SistemaTransporte sistema,
             String modoRecarga,
             Integer cantidadPasajes, Long monto) {
@@ -205,6 +182,14 @@ public class TarjetaController {
         model.addAttribute("modoRecarga", modoRecarga);
         model.addAttribute("cantidadPasajes", cantidadPasajes == null ? 1 : cantidadPasajes);
         model.addAttribute("monto", monto);
+    }
+
+    private String errorRecarga(Model model, Usuario usuario, SistemaTransporte sistema,
+            String modo, Integer cantidadPasajes, Long monto, String operationId, String error) {
+        prepararFormularioRecarga(model, usuario, sistema, modo, cantidadPasajes, monto);
+        model.addAttribute("operationId", operationId);
+        model.addAttribute("error", error);
+        return "usuarios/tarjetas/recarga";
     }
 
     private void prepararDatosFormularioRecarga(Model model, Usuario usuario, SistemaTransporte sistema) {

@@ -18,6 +18,8 @@ import com.transcaribe.transcaribe.Util.TarifaTranscaribe;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.client.RestClientResponseException;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -30,6 +32,8 @@ import java.util.Locale;
 @Controller
 @RequestMapping("/api/buses")
 public class BusController {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(BusController.class);
 
     @Autowired
     private BusService busService;
@@ -226,7 +230,7 @@ public class BusController {
             if (resultado.contains("Cobro exitoso")) {
                 redirectAttributes.addFlashAttribute("pagoSistema", sistema.name());
                 redirectAttributes.addFlashAttribute("pagoMonto",
-                        String.format(java.util.Locale.forLanguageTag("es-CO"), "%,.0f",
+                        String.format(java.util.Locale.forLanguageTag("es-CO"), "%,d",
                                 TarifaTranscaribe.paraSistema(sistema)));
                 redirectAttributes.addFlashAttribute("pagoDetalle", resultado);
                 try {
@@ -270,13 +274,19 @@ public class BusController {
                     || responseBody.contains("pertenece a otra cuenta")) {
                 redirectAttributes.addFlashAttribute("error", "La tarjeta no está asociada a tu cuenta.");
             } else {
-                redirectAttributes.addFlashAttribute("error", "Error en la simulación: " + e.getMessage());
+                LOGGER.error("Falló una dependencia al simular el viaje. Sistema={}, estadoHTTP={}",
+                        obtenerSistemaActual(session), e.getStatusCode().value(), e);
+                redirectAttributes.addFlashAttribute("error",
+                        "No se pudo completar la simulación del viaje. Revisa el log de Transporte.");
             }
         } catch (Exception e) {
             if (esSaldoInsuficiente(e.getMessage())) {
                 return "redirect:/saldo-insuficiente";
             }
-            redirectAttributes.addFlashAttribute("error", "Error en la simulación: " + e.getMessage());
+            LOGGER.error("Error inesperado al simular el viaje. Sistema={}",
+                    obtenerSistemaActual(session), e);
+            redirectAttributes.addFlashAttribute("error",
+                    "No se pudo completar la simulación del viaje. Revisa el log de Transporte.");
         }
 
         return "redirect:/menu";

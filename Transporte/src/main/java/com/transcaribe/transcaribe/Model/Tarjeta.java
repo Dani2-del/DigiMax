@@ -3,11 +3,16 @@ package com.transcaribe.transcaribe.Model;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
+import org.springframework.data.mongodb.core.mapping.Field;
+import org.springframework.data.mongodb.core.mapping.FieldType;
+
 public class Tarjeta {
 
     private String numeroTarjeta;
     private LocalDateTime fechaCreacion;
+    @Field(targetType = FieldType.DECIMAL128)
     private BigDecimal saldo;
+    @Field(targetType = FieldType.DECIMAL128)
     private BigDecimal limiteSaldo;
     private SistemaTransporte sistemaTransporte = SistemaTransporte.TRANSCARIBE;
 

@@ -123,6 +123,8 @@ services:
       MAIL_SERVICE_URL: http://correo:8084
       MAIL_SERVICE_API_KEY: ${MAIL_SERVICE_API_KEY:?Define MAIL_SERVICE_API_KEY in .env}
       LECTOR_API_KEY: ${LECTOR_API_KEY:?Define LECTOR_API_KEY in .env}
+      PAGOS_BASE_URL: http://pagos:8085
+      PAGOS_SERVICE_API_KEY: ${PAGOS_SERVICE_API_KEY:?Define PAGOS_SERVICE_API_KEY in .env}
 
   billetera:
     build:

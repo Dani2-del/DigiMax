@@ -39,6 +39,12 @@ public class Transaccion {
     @Field("operacion_id")
     private String operationId;
 
+    @Field("id_pago_proveedor")
+    private String idPagoProveedor;
+
+    @Field("estado_pago")
+    private String estadoPago;
+
     @Field("sistema_transporte")
     private SistemaTransporte sistemaTransporte = SistemaTransporte.TRANSCARIBE;
 
@@ -93,6 +99,10 @@ public class Transaccion {
 
     public String getOperationId() { return operationId; }
     public void setOperationId(String operationId) { this.operationId = operationId; }
+    public String getIdPagoProveedor() { return idPagoProveedor; }
+    public void setIdPagoProveedor(String idPagoProveedor) { this.idPagoProveedor = idPagoProveedor; }
+    public String getEstadoPago() { return estadoPago; }
+    public void setEstadoPago(String estadoPago) { this.estadoPago = estadoPago; }
 
     public SistemaTransporte getSistemaTransporte() {
         return sistemaTransporte == null ? SistemaTransporte.TRANSCARIBE : sistemaTransporte;
