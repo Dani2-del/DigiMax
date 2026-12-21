@@ -380,3 +380,77 @@ header.hero[style*="--brand"] { border-top-color: var(--brand); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
+
+
+/* ---------- Chat administrativo ---------- */
+.chat-muted { margin: 0; color: var(--muted); font-size: .85rem; }
+.admin-chat-card { margin-bottom: 20px; padding: 0; overflow: hidden; border: 1px solid var(--line); border-radius: 22px; background: #fff; box-shadow: 0 12px 32px #0f172a0d; }
+.admin-chat-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 22px 24px; border-bottom: 1px solid var(--line); }
+.admin-chat-heading h2 { margin: 0 0 5px; font-size: 1.25rem; }
+.admin-chat-current-user { padding: 7px 11px; border-radius: 999px; color: var(--blue-dark); background: var(--blue-soft); font-size: .82rem; font-weight: 750; }
+.admin-chat-messages { display: flex; min-height: 340px; max-height: 55vh; flex-direction: column; gap: 12px; overflow-y: auto; padding: 20px 24px; }
+.admin-chat-empty { margin: auto; text-align: center; }
+.admin-chat-message { max-width: min(80%, 720px); padding: 12px 15px; border: 1px solid var(--line); border-radius: 15px 15px 15px 4px; background: #f8fafc; overflow-wrap: anywhere; }
+.admin-chat-message.is-own { align-self: flex-end; border-color: #bfd2fb; border-radius: 15px 15px 4px 15px; background: var(--blue-soft); }
+.admin-chat-message-heading { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; margin-bottom: 6px; }
+.admin-chat-message-heading strong { font-size: .86rem; }
+.admin-chat-message-heading span, .admin-chat-message-heading time { color: var(--muted); font-size: .74rem; }
+.admin-chat-message p { margin: 0; line-height: 1.5; white-space: pre-wrap; }
+.chat-error { margin: 0 24px 16px; }
+.admin-chat-compose { display: grid; gap: 12px; padding: 18px 24px 22px; border-top: 1px solid var(--line); }
+.admin-chat-compose label { font-weight: 750; font-size: .9rem; }
+.admin-chat-compose textarea { width: 100%; min-height: 80px; resize: vertical; padding: 12px; border: 1px solid #cbd5e1; border-radius: 11px; font: inherit; }
+.admin-chat-compose textarea:focus { outline: 3px solid #93b4f8; outline-offset: 2px; }
+.admin-chat-compose-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+
+/* ---------- Reportes Excel ---------- */
+.report-card { max-width: 820px; margin: 0 auto 20px; }
+.report-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.report-form label { display: flex; flex-direction: column; gap: 6px; font-weight: 750; font-size: .86rem; }
+.report-form select, .report-form input[type="date"] { width: 100%; padding: 12px 14px; border: 1px solid #cbd5e1; border-radius: 11px; background: #fff; font: inherit; font-weight: 600; }
+.report-form > label:first-of-type, .report-columns, .report-actions { grid-column: 1 / -1; }
+.report-form > label:first-of-type input { max-width: 380px; }
+.report-columns { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 18px; margin: 0; padding: 18px 20px; border: 1px solid #cbd5e1; border-radius: 14px; }
+.report-columns legend { padding: 0 8px; font-weight: 800; font-size: .86rem; }
+.report-form .report-column { flex-direction: row; align-items: center; gap: 9px; font-weight: 650; }
+.report-column input { width: 18px; height: 18px; accent-color: var(--blue); }
+.report-actions { display: flex; justify-content: flex-end; }
+.report-actions .btn { padding: 12px 22px; }
+
+@media (max-width: 640px) {
+  .admin-chat-heading, .admin-chat-compose-footer { align-items: flex-start; flex-direction: column; }
+  .admin-chat-messages { min-height: 300px; padding: 16px; }
+  .admin-chat-message { max-width: 92%; }
+  .admin-chat-compose { padding: 16px; }
+  .report-form, .report-columns { grid-template-columns: 1fr; }
+}
+
+
+/* ---------- Catálogo en dos pasos (plataforma -> planes) ---------- */
+.pick-open { margin-top: 8px; color: var(--blue-dark); font-size: .85rem; font-weight: 800; }
+.platform-pick:hover .pick-open, .platform-pick:focus-visible .pick-open { text-decoration: underline; }
+.plan-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 18px; margin-top: 18px; }
+.plan-card { --brand: var(--blue); display: flex; flex-direction: column; gap: 10px; padding: 22px; border: 1px solid var(--line); border-top: 5px solid var(--brand); border-radius: 18px; background: #fff; box-shadow: 0 8px 22px #0f172a0a; transition: transform .15s ease, box-shadow .15s ease; }
+.plan-card:hover { transform: translateY(-3px); box-shadow: 0 14px 28px #0f172a14; }
+.plan-card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.plan-card-head h2, .plan-card-head h3 { margin: 0; font-size: 1.2rem; }
+.plan-card-desc { margin: 0; color: var(--muted); font-size: .9rem; line-height: 1.5; }
+.plan-card .features { margin: 2px 0 6px; }
+.plan-card .plan-buy { margin-top: auto; padding-top: 14px; border-top: 1px solid var(--line); }
+.plan-card .price { font-size: 1.5rem; }
+
+
+/* ---------- Selector compacto de plataformas y catálogo completo ---------- */
+.platform-chips { display: flex; flex-wrap: wrap; gap: 10px; }
+.platform-chip { --brand: var(--blue); display: inline-flex; align-items: center; gap: 10px; padding: 9px 16px 9px 10px; border: 1px solid var(--line); border-left: 5px solid var(--brand); border-radius: 14px; color: var(--ink); background: #fff; text-decoration: none; transition: transform .15s ease, box-shadow .15s ease; }
+.platform-chip:hover, .platform-chip:focus-visible { transform: translateY(-2px); box-shadow: 0 10px 22px #0f172a14; }
+.platform-chip .platform-logo { width: 30px; height: 30px; border-radius: 9px; color: #fff; background: var(--brand); font-size: .9rem; }
+.chip-text { display: flex; flex-direction: column; line-height: 1.25; }
+.chip-text strong { font-size: .92rem; }
+.chip-text small { color: var(--brand); font-size: .75rem; font-weight: 800; }
+.jump-bar { padding: 16px 20px; }
+.catalog-platform-head { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin-bottom: 4px; }
+.catalog-platform-head > div { flex: 1 1 auto; }
+.catalog-platform-head h2 { margin: 0; font-size: 1.35rem; }
+.catalog-platform-head .platform-logo { color: #fff; background: var(--brand); }
+section[id^="p-"] { border-top: 5px solid var(--brand); }

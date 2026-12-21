@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Catálogo completo | Streaming Digitrans</title>
+    <link rel="stylesheet" th:href="@{/css/streaming.css}">
+</head>
+<body>
+<nav th:replace="~{fragments/nav-usuario :: navUsuario}"></nav>
+<main>
+    <header class="hero" id="inicio">
+        <div>
+            <p class="eyebrow">Catálogo completo</p>
+            <h1>Todos los planes de streaming</h1>
+            <p>Estos son todos los planes que ofrecemos. Precios en COP, IVA incluido.</p>
+        </div>
+        <div class="service-header-actions">
+            <a class="service-header-action" th:href="@{/}">Volver al inicio</a>
+        </div>
+    </header>
+
+    <div class="notice" th:if="${mensaje}" th:text="${mensaje}" role="status"></div>
+    <div class="notice error" th:if="${error}" th:text="${error}" role="alert"></div>
+
+    <section class="jump-bar">
+        <div class="platform-chips">
+            <a class="platform-chip" th:each="p : ${plataformas}"
+               th:if="${planesPorPlataforma.get(p) != null}"
+               th:href="'#p-' + ${p.name()}"
+               th:style="'--brand:' + ${p.color}">
+                <span class="platform-logo" th:text="${p.nombre.substring(0,1)}">N</span>
+                <span class="chip-text"><strong th:text="${p.nombre}">Netflix</strong></span>
+            </a>
+        </div>
+    </section>
+
+    <section th:each="p : ${plataformas}"
+             th:if="${planesPorPlataforma.get(p) != null}"
+             th:id="'p-' + ${p.name()}"
+             th:style="'--brand:' + ${p.color}">
+        <div class="catalog-platform-head">
+            <span class="platform-logo" th:text="${p.nombre.substring(0,1)}">N</span>
+            <div>
+                <h2 th:text="${p.nombre}">Netflix</h2>
+                <span class="pick-type" th:text="${p.tipo}">Video</span>
+            </div>
+            <a class="btn secondary small" th:href="@{/catalogo/{p}(p=${p.name()})}">Solo esta plataforma</a>
+        </div>
+        <div class="plan-grid">
+            <th:block th:each="plan : ${planesPorPlataforma.get(p)}">
+                <article th:replace="~{fragments/plan-card :: tarjeta(${plan}, ${operationIds.get(plan.id)}, ${p})}"></article>
+            </th:block>
+        </div>
+    </section>
+
+    <p class="empty" th:if="${planesPorPlataforma.isEmpty()}">Por ahora no hay planes disponibles.</p>
+</main>
+</body>
+</html>

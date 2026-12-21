@@ -68,18 +68,21 @@ public class GlobalOperationsController {
     private final String transporteUrl;
     private final String billeteraUrl;
     private final String recargasUrl;
+    private final String streamingUrl;
 
     public GlobalOperationsController(
             UsuarioRepository usuarios,
             GlobalOperationsService operations,
             @Value("${app.services.transporte-url}") String transporteUrl,
             @Value("${app.services.billetera-url}") String billeteraUrl,
-            @Value("${app.services.recargas-url}") String recargasUrl) {
+            @Value("${app.services.recargas-url}") String recargasUrl,
+            @Value("${app.services.streaming-url:http://localhost:8091}") String streamingUrl) {
         this.usuarios = usuarios;
         this.operations = operations;
         this.transporteUrl = transporteUrl;
         this.billeteraUrl = billeteraUrl;
         this.recargasUrl = recargasUrl;
+        this.streamingUrl = streamingUrl;
     }
 
     @GetMapping("/transacciones")
@@ -232,7 +235,8 @@ public class GlobalOperationsController {
                 new ChatLink("Transmetro", transporteUrl + "/admin/chat/TRANSMETRO", true)));
         model.addAttribute("serviceChats", List.of(
                 new ChatLink("Billetera", billeteraUrl + "/admin/chat", true),
-                new ChatLink("Recargas móviles", recargasUrl + "/admin/chat", true)));
+                new ChatLink("Recargas móviles", recargasUrl + "/admin/chat", true),
+                new ChatLink("Streaming", streamingUrl + "/admin/chat", true)));
         return "admin/global-chats";
     }
 

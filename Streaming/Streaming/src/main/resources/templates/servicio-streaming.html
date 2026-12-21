@@ -7,14 +7,7 @@
     <link rel="stylesheet" th:href="@{/css/streaming.css}">
 </head>
 <body>
-<nav class="topbar" aria-label="Navegación">
-    <a class="brand" th:href="@{/}"><span class="brand-mark">D</span> <strong>Digitrans</strong></a>
-    <a href="#catalogo">Catálogo</a>
-    <a href="#activar">Activar código</a>
-    <a href="#suscripciones">Mis suscripciones</a>
-    <a href="#compras">Mis compras</a>
-    <a th:href="${accesoUrl + '/servicios'}">Volver a servicios</a>
-</nav>
+<nav th:replace="~{fragments/nav-usuario :: navUsuario}"></nav>
 
 <main>
     <header class="hero" id="inicio">
@@ -37,50 +30,12 @@
         <div class="section-heading">
             <div>
                 <h2>Catálogo</h2>
-                <p>Precios en pesos colombianos (COP), IVA incluido. Cada plan indica si se cobra por mes o por año.</p>
+                <p>Elige una plataforma para ver sus planes o abre el catálogo completo.</p>
             </div>
+            <a class="btn secondary small" th:href="@{/catalogo}">Ver catálogo completo</a>
         </div>
-        <div class="notice info">Proyecto académico: el pago es simulado y la activación ocurre dentro de Digitrans;
-            no se vincula ninguna cuenta real de las plataformas.</div>
-        <div class="platform-grid">
-            <article class="platform" th:each="p : ${plataformas}"
-                     th:if="${planesPorPlataforma.get(p) != null and !planesPorPlataforma.get(p).isEmpty()}"
-                     th:style="'--brand:' + ${p.color}">
-                <div class="platform-head">
-                    <span class="platform-logo" th:text="${p.nombre.substring(0,1)}">N</span>
-                    <div>
-                        <h3 th:text="${p.nombre}">Netflix</h3>
-                        <span th:text="${p.tipo}">Video</span>
-                    </div>
-                </div>
-                <ul class="plans">
-                    <li class="plan" th:each="plan : ${planesPorPlataforma.get(p)}">
-                        <div class="plan-info">
-                            <strong th:text="${plan.nombre}">Estándar</strong>
-                            <span th:text="${plan.descripcion}">Descripción</span>
-                            <ul class="features" th:if="${!plan.caracteristicas.isEmpty()}">
-                                <li th:each="item : ${plan.caracteristicas}" th:text="${item}">Beneficio</li>
-                            </ul>
-                        </div>
-                        <form class="plan-buy" method="post" th:action="@{/comprar}">
-                            <input type="hidden" name="planId" th:value="${plan.id}">
-                            <input type="hidden" name="operationId" th:value="${operationIds.get(plan.id)}">
-                            <label class="verify" th:if="${plan.requiereVerificacion}">
-                                <input type="checkbox" name="confirmaVerificacion" value="true" required>
-                                Confirmo que cuento con la verificación de estudiante de la plataforma (SheerID)
-                            </label>
-                            <div class="buy-row">
-                                <div class="price-box">
-                                    <span class="price" th:text="'$' + ${#numbers.formatDecimal(plan.precio,0,'POINT',0,'COMMA')}">$29.900</span>
-                                    <span class="price-note" th:text="${plan.anual} ? 'por año' : 'por mes'">por mes</span>
-                                </div>
-                                <button class="btn small" type="submit">Comprar</button>
-                            </div>
-                        </form>
-                    </li>
-                </ul>
-            </article>
-        </div>
+        <div th:replace="~{fragments/plataformas :: selector(${resumenes})}"></div>
+        <p class="empty" th:if="${resumenes.isEmpty()}">Por ahora no hay planes disponibles.</p>
     </section>
 
     <section id="activar">

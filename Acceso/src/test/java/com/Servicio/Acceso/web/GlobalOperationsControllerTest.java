@@ -49,7 +49,7 @@ class GlobalOperationsControllerTest {
     void setUp() {
         controller = new GlobalOperationsController(
                 usuarios, operations, "http://localhost:8081",
-                "http://localhost:8082", "http://localhost:8083");
+                "http://localhost:8082", "http://localhost:8083", "http://localhost:8091");
     }
 
     @Test
@@ -67,7 +67,8 @@ class GlobalOperationsControllerTest {
                 .extracting(GlobalOperationsController.ChatLink::url)
                 .containsExactly(
                         "http://localhost:8082/admin/chat",
-                        "http://localhost:8083/admin/chat");
+                        "http://localhost:8083/admin/chat",
+                        "http://localhost:8091/admin/chat");
     }
 
     @Test

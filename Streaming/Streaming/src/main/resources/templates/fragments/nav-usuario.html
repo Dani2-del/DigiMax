@@ -1,0 +1,11 @@
+<nav xmlns:th="http://www.thymeleaf.org"
+     th:fragment="navUsuario"
+     class="topbar"
+     aria-label="Navegación">
+    <a class="brand" th:href="@{/}"><span class="brand-mark">D</span> <strong>Digitrans</strong></a>
+    <a th:href="@{/#catalogo}">Catálogo</a>
+    <a th:href="@{/#activar}">Activar código</a>
+    <a th:href="@{/#suscripciones}">Mis suscripciones</a>
+    <a th:href="@{/#compras}">Mis compras</a>
+    <a th:href="${accesoUrl + '/servicios'}">Volver a servicios</a>
+</nav>
