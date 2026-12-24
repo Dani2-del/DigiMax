@@ -4,15 +4,19 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 import org.springframework.data.annotation.Id;
-import org.springframework.data.mongodb.core.index.Indexed;
+import org.springframework.data.mongodb.core.index.CompoundIndex;
+import org.springframework.data.mongodb.core.index.CompoundIndexes;
 import org.springframework.data.mongodb.core.mapping.Document;
 
 @Document(collection = "recargas_tarjeta_pago")
+@CompoundIndexes({
+    @CompoundIndex(name = "recarga_usuario_operacion_idx", def = "{'usuarioId': 1, 'operationId': 1}"),
+    @CompoundIndex(name = "recarga_estado_actualizacion_idx", def = "{'estado': 1, 'actualizadoEn': 1}")
+})
 public class RecargaTarjetaPago {
 
     @Id
     private String id;
-    @Indexed
     private String usuarioId;
     private String operationId;
     private String numeroTarjeta;

@@ -5,8 +5,10 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.time.Duration;
 
 import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
 
 import com.Servicio.Acceso.model.UserSession;
@@ -22,18 +24,21 @@ public class UserSessionService {
     private final UserSessionRepository sessions;
     private final UsuarioRepository users;
     private final JwtService jwtService;
+    private final StringRedisTemplate redis;
 
-    public UserSessionService(UserSessionRepository sessions, UsuarioRepository users, JwtService jwtService) {
+    public UserSessionService(UserSessionRepository sessions, UsuarioRepository users, JwtService jwtService,
+            StringRedisTemplate redis) {
         this.sessions = sessions;
         this.users = users;
         this.jwtService = jwtService;
+        this.redis = redis;
     }
 
     public String createSessionToken(UserDetails user, HttpServletRequest request) {
         var account = users.findByCorreoIgnoreCase(user.getUsername())
                 .orElseThrow(() -> new IllegalStateException("No se encontró la cuenta autenticada."));
         String sessionId = UUID.randomUUID().toString();
-        String token = jwtService.generateSessionToken(user, sessionId);
+        String token = jwtService.generateSessionToken(user, sessionId, account);
         Instant now = Instant.now();
 
         UserSession session = new UserSession();
@@ -59,6 +64,7 @@ public class UserSessionService {
         if (sessionId == null || sessionId.isBlank()) {
             return true; // Los tokens internos no representan sesiones web revocables.
         }
+        if (Boolean.TRUE.equals(redis.hasKey(revocationKey(sessionId)))) return false;
         Instant now = Instant.now();
         Optional<UserSession> match = sessions.findById(sessionId);
         if (match.isEmpty()) {
@@ -87,6 +93,7 @@ public class UserSessionService {
         }
         sessions.findById(sessionId).ifPresent(session -> {
             if (session.getRevocadaEn() == null) {
+                markRevoked(session.getId(), session.getExpiraEn());
                 session.setRevocadaEn(Instant.now());
                 sessions.save(session);
             }
@@ -117,6 +124,7 @@ public class UserSessionService {
             return false;
         }
         UserSession session = match.get();
+        markRevoked(session.getId(), session.getExpiraEn());
         session.setRevocadaEn(Instant.now());
         sessions.save(session);
         return true;
@@ -129,6 +137,7 @@ public class UserSessionService {
         List<UserSession> toRevoke = new ArrayList<>();
         for (UserSession session : active) {
             if (exceptSessionId == null || !exceptSessionId.equals(session.getId())) {
+                markRevoked(session.getId(), session.getExpiraEn());
                 session.setRevocadaEn(now);
                 toRevoke.add(session);
             }
@@ -145,5 +154,14 @@ public class UserSessionService {
             return "";
         }
         return value.length() <= maxLength ? value : value.substring(0, maxLength);
+    }
+
+    private static String revocationKey(String sessionId) { return "auth:revoked:" + sessionId; }
+
+    private void markRevoked(String sessionId, Instant expiresAt) {
+        if (sessionId == null || expiresAt == null) return;
+        Duration ttl = Duration.between(Instant.now(), expiresAt);
+        if (ttl.isNegative() || ttl.isZero()) return;
+        redis.opsForValue().set(revocationKey(sessionId), "1", ttl);
     }
 }

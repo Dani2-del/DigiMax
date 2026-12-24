@@ -1,9 +1,5 @@
 package com.Servicio.Acceso.service;
 
-import java.util.List;
-
-import org.springframework.security.core.authority.SimpleGrantedAuthority;
-import org.springframework.security.core.userdetails.User;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
@@ -12,6 +8,7 @@ import org.springframework.util.StringUtils;
 
 import com.Servicio.Acceso.model.Usuario;
 import com.Servicio.Acceso.repository.UsuarioRepository;
+import com.Servicio.Acceso.security.AuthenticatedUserPrincipal;
 
 @Service
 public class CustomUserDetailsService implements UserDetailsService {
@@ -31,11 +28,9 @@ public class CustomUserDetailsService implements UserDetailsService {
             role = "ROLE_" + role;
         }
 
-        return User.withUsername(usuario.getCorreo())
-                .password(usuario.getPasswordHash() == null ? "" : usuario.getPasswordHash())
-                .authorities(List.of(new SimpleGrantedAuthority(role)))
-                .disabled(!usuario.isActivo())
-                .accountLocked(!usuario.isVerificado())
-                .build();
+        return new AuthenticatedUserPrincipal(
+                usuario.getId(), usuario.getCorreo(), usuario.getNombre(), usuario.getPasswordHash(),
+                role, usuario.getTelefono(), usuario.getServicioAsignado(), usuario.getFechaRegistro(),
+                usuario.isActivo(), usuario.isVerificado(), usuario.isGoogleLinked());
     }
 }

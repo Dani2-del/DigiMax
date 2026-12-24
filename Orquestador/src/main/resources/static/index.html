@@ -95,6 +95,10 @@
     .restart-button:disabled { cursor: wait; opacity: .65; transform: none; }
     .empty { padding: 28px; text-align: center; color: var(--muted); }
     .test-card { margin-top: 20px; padding: 24px; }
+    .test-entry { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin-top: 20px; padding: 21px 24px; }
+    .test-entry p { margin: 7px 0 0; color: #666; font-size: 13px; }
+    .test-entry a { flex: 0 0 auto; color: #111; text-decoration: none; border: 1px solid #ccc; border-radius: 11px; padding: 10px 15px; font-weight: 750; background: #f4f4f4; }
+    .test-entry a:hover { background: #e5e5e5; }
     .test-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 18px 0; }
     .test-dependency { padding: 13px 14px; border: 1px solid #e5e5e5; border-radius: 12px; background: #fafafa; }
     .test-dependency strong { display: flex; align-items: center; gap: 8px; font-size: 13px; }
@@ -152,6 +156,7 @@
       .test-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .coverage-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .test-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .test-entry { align-items: flex-start; flex-direction: column; }
     }
     @media (max-width: 460px) { .test-grid, .test-form, .coverage-grid { grid-template-columns: 1fr; } }
   </style>
@@ -204,13 +209,20 @@
         </table>
       </div>
     </section>
-    <section class="card test-card" aria-labelledby="tests-title">
+    <section class="card test-entry" aria-label="Laboratorio de pruebas">
+      <div><p class="eyebrow">Rendimiento y diagnóstico</p><h2>Laboratorio de pruebas</h2><p>Elige un módulo, prepara su entorno y consulta el resultado con sus logs.</p></div>
+      <a href="/pruebas.html">Abrir laboratorio</a>
+    </section>
+    <section class="card test-card" aria-labelledby="tests-title" hidden>
       <div class="section-head">
         <div><p class="eyebrow">Rendimiento y diagnóstico</p><h2 id="tests-title">Laboratorio de pruebas</h2></div>
         <div class="bulk-actions">
           <a href="http://127.0.0.1:8025" target="_blank" rel="noopener noreferrer" style="color:#111;font-size:13px;font-weight:750">Abrir Mailpit</a>
+          <a href="http://127.0.0.1:8180/registro" target="_blank" rel="noopener noreferrer" style="color:#111;font-size:13px;font-weight:750">Crear cuenta de prueba</a>
+          <a href="http://127.0.0.1:8181/menu" target="_blank" rel="noopener noreferrer" style="color:#111;font-size:13px;font-weight:750">Abrir Transporte de pruebas</a>
+          <button id="prepare-transport-environment" type="button">Preparar Transporte</button>
           <button id="refresh-tests" type="button">Actualizar estado</button>
-          <button id="stop-test-environment" type="button">Detener entorno iniciado por Orquestador</button>
+          <button id="stop-test-environment" type="button">Detener entorno de pruebas</button>
         </div>
       </div>
       <p class="updated">El botón prepara los servicios de prueba locales que falten y luego ejecuta k6. Los resultados quedan en Orquestador/logs/performance.</p>
@@ -222,7 +234,7 @@
         <p class="coverage-intro">La lista organiza las pruebas que iremos incorporando. “Disponible” significa que el escenario ya se puede ejecutar desde este panel; “Planificado” indica que aún falta preparar su script y sus datos aislados.</p>
         <div class="coverage-grid">
           <article class="coverage-item"><strong>Acceso <span class="coverage-status">Disponible</span></strong><p>Inicio de sesión concurrente; registro y verificación OTP con Mailpit. Medir latencia, errores y percentiles.</p></article>
-          <article class="coverage-item"><strong>Transporte <span class="coverage-status planned">Siguiente</span></strong><p>Consultar rutas e historial; recargar tarjeta y pagar viajes. Comprobar saldo, duplicados, reintentos y consistencia del movimiento.</p></article>
+          <article class="coverage-item"><strong>Transporte <span class="coverage-status">Disponible</span></strong><p>Navegacion, simulacion de pasaje y recarga con Pagos simulado. Las escrituras y los saldos usan bases aisladas de carga.</p></article>
           <article class="coverage-item"><strong>Pagos <span class="coverage-status planned">Planificado</span></strong><p>Autorización, aprobación, rechazo y cancelación; timeout y callback repetido. Verificar idempotencia y estado final.</p></article>
           <article class="coverage-item"><strong>Billetera <span class="coverage-status planned">Planificado</span></strong><p>Consultar saldo, abonar, debitar y transferir; concurrencia sobre una cuenta, saldo insuficiente, reintentos y atomicidad del historial.</p></article>
           <article class="coverage-item"><strong>Recargas móviles <span class="coverage-status planned">Planificado</span></strong><p>Consultar operadores y paquetes; recargar, consultar estado y reintentar. Verificar que un fallo o timeout no genere cobros dobles.</p></article>
@@ -237,15 +249,17 @@
         </div>
       </section>
       <div class="test-form">
-        <div class="test-field"><label for="test-scenario">Escenario</label><select id="test-scenario"><option value="login">Inicio de sesion</option><option value="registration">Registro con OTP</option></select></div>
+        <div class="test-field"><label for="test-scenario">Escenario</label><select id="test-scenario"><option value="login">Inicio de sesion</option><option value="registration">Registro con OTP</option><option value="transport">Transporte: navegar y consultar</option><option value="transport-ride">Transporte: simular un pasaje</option><option value="transport-recharge">Transporte: recargar saldo con Pagos simulado</option></select></div>
         <div class="test-field" id="test-email-field"><label for="test-email">Correo de la cuenta de prueba</label><input id="test-email" type="email" autocomplete="off" maxlength="254"></div>
         <div class="test-field"><label for="test-password">Contrasena de prueba</label><input id="test-password" type="password" autocomplete="new-password" maxlength="200"></div>
         <div class="test-field"><label for="test-vus">Usuarios virtuales</label><input id="test-vus" type="number" min="1" max="100" value="2"></div>
         <div class="test-field"><label for="test-iterations">Iteraciones totales</label><input id="test-iterations" type="number" min="1" max="100" value="2"></div>
+        <div class="test-field" id="test-recharge-passages-field" hidden><label for="test-recharge-passages">Pasajes (Transcaribe/TransMilenio) o monto COP (Transmetro)</label><input id="test-recharge-passages" type="number" min="1" max="1000000" value="1"></div>
       </div>
       <div class="test-checks">
         <label><input id="confirm-high-volume" type="checkbox"> Confirmo la carga si configuro mas de 5 VUs o iteraciones.</label>
         <label id="confirm-test-database-label" hidden><input id="confirm-test-database" type="checkbox"> Confirmo que Acceso apunta a una base de datos aislada de pruebas; el registro crea cuentas persistentes.</label>
+        <label id="confirm-transport-account-label" hidden><input id="confirm-transport-account" type="checkbox"> Confirmo que usare una cuenta y tarjetas de prueba: el pasaje descuenta saldo y la recarga lo acredita en bases aisladas de carga.</label>
       </div>
       <div class="test-actions">
         <button class="run-test-button" id="run-performance-test" type="button">Ejecutar escenario</button>
@@ -537,17 +551,23 @@
 
     function updateTestFormState() {
       const registration = testScenario.value === 'registration';
+      const transport = testScenario.value.startsWith('transport');
       document.getElementById('test-email-field').hidden = registration;
       document.getElementById('test-email').required = !registration;
       document.getElementById('confirm-test-database-label').hidden = !registration;
+      document.getElementById('confirm-transport-account-label').hidden = !transport;
+      const recharge = testScenario.value === 'transport-recharge';
+      document.getElementById('test-recharge-passages-field').hidden = !recharge;
+      document.getElementById('test-recharge-passages').required = recharge;
       const vus = Number(document.getElementById('test-vus').value);
       const iterations = Number(document.getElementById('test-iterations').value);
       const needsHighLoadConfirmation = vus > 5 || iterations > 5;
       const scenarioReady = testReadiness && (registration
-        ? testReadiness.registrationReady : testReadiness.loginReady);
+        ? testReadiness.registrationReady : transport ? testReadiness.transportReady : testReadiness.loginReady);
       testRunButton.disabled = !scenarioReady || (needsHighLoadConfirmation
         && !document.getElementById('confirm-high-volume').checked)
-        || (registration && !document.getElementById('confirm-test-database').checked);
+        || (registration && !document.getElementById('confirm-test-database').checked)
+        || (transport && !document.getElementById('confirm-transport-account').checked);
     }
 
     function renderTestRun(run) {
@@ -558,7 +578,11 @@
         output.textContent = 'Los datos de las contrasenas no se guardan en el resultado.';
         return;
       }
-      const scenarioName = run.scenario === 'registration' ? 'Registro con OTP' : 'Inicio de sesion';
+      const scenarioName = run.scenario === 'registration' ? 'Registro con OTP'
+        : run.scenario === 'transport' ? 'Transporte: navegar y consultar'
+        : run.scenario === 'transport-ride' ? 'Transporte: simular un pasaje'
+        : run.scenario === 'transport-recharge' ? 'Transporte: recargar saldo'
+        : 'Inicio de sesion';
       const duration = run.durationMs ? ` · ${(run.durationMs / 1000).toFixed(1)} s` : '';
       summary.textContent = `${scenarioName}: ${run.state} · ${run.vus} VUs · ${run.iterations} iteraciones${duration}`;
       output.textContent = run.output || 'Esperando salida de k6...';
@@ -592,11 +616,34 @@
     testScenario.addEventListener('change', updateTestFormState);
     document.getElementById('test-vus').addEventListener('input', updateTestFormState);
     document.getElementById('test-iterations').addEventListener('input', updateTestFormState);
+    document.getElementById('test-recharge-passages').addEventListener('input', updateTestFormState);
     document.getElementById('confirm-high-volume').addEventListener('change', updateTestFormState);
     document.getElementById('confirm-test-database').addEventListener('change', updateTestFormState);
+    document.getElementById('confirm-transport-account').addEventListener('change', updateTestFormState);
     document.getElementById('refresh-tests').addEventListener('click', refreshTestLab);
+    document.getElementById('prepare-transport-environment').addEventListener('click', async () => {
+      const button = document.getElementById('prepare-transport-environment');
+      button.disabled = true;
+      document.getElementById('test-message').textContent = 'Iniciando el entorno aislado de Transporte, Pagos y Correo...';
+      try {
+        const response = await fetch('/api/ui/pruebas/preparar-transporte', {
+          method: 'POST', headers: { 'Accept': 'application/json' },
+          cache: 'no-store', credentials: 'same-origin'
+        });
+        if (!response.ok) {
+          const error = await response.json().catch(() => ({}));
+          throw new Error(error.detail || `HTTP ${response.status}`);
+        }
+        document.getElementById('test-message').textContent = 'Entorno aislado listo. Abre Transporte de pruebas para registrar o configurar una cuenta y tarjeta de prueba.';
+        await refreshTestLab();
+      } catch (error) {
+        document.getElementById('test-message').textContent = error.message || 'No se pudo preparar el entorno de Transporte.';
+      } finally {
+        button.disabled = false;
+      }
+    });
     document.getElementById('stop-test-environment').addEventListener('click', async () => {
-      if (!window.confirm('Se detendran solo los procesos de Acceso, Correo y Mailpit iniciados por este Orquestador. ¿Continuar?')) return;
+      if (!window.confirm('Se detendran solo los procesos de pruebas iniciados por este Orquestador: Acceso, Correo, Mailpit, Pagos y Transporte. ¿Continuar?')) return;
       const button = document.getElementById('stop-test-environment');
       button.disabled = true;
       try {
@@ -626,7 +673,9 @@
         email: document.getElementById('test-email').value.trim(),
         password: passwordField.value,
         confirmHighVolume: document.getElementById('confirm-high-volume').checked,
-        confirmTestDatabase: document.getElementById('confirm-test-database').checked
+        confirmTestDatabase: document.getElementById('confirm-test-database').checked,
+        confirmTransportTestAccount: document.getElementById('confirm-transport-account').checked,
+        rechargePassages: Number(document.getElementById('test-recharge-passages').value)
       };
       testRunButton.disabled = true;
       document.getElementById('test-message').textContent = 'Iniciando k6...';

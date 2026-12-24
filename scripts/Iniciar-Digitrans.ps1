@@ -166,6 +166,8 @@ try {
     $scriptsRoot = $PSScriptRoot
     $root = Split-Path -Parent $scriptsRoot
     . (Join-Path $scriptsRoot 'Configurar-Java17.ps1')
+    . (Join-Path $scriptsRoot 'security\Initialize-JwtRuntime.ps1')
+    Initialize-JwtRuntime -ProjectScriptsRoot $scriptsRoot
     $jwtSecret = $env:APP_JWT_SECRET
     if ([string]::IsNullOrWhiteSpace($jwtSecret)) {
         $jwtSecret = [Environment]::GetEnvironmentVariable('APP_JWT_SECRET', 'User')

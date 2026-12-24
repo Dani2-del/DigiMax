@@ -1,6 +1,7 @@
 package com.Servicio.Pagos.web;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -36,14 +37,14 @@ public class PagosController {
         this.simuladorPagoProvider = simuladorPagoProvider;
     }
 
-    @PostMapping
+    @PostMapping(produces = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<ResultadoInicio> iniciar(@Valid @RequestBody SolicitudPago solicitud) {
         ResultadoInicio result = proveedorPago.iniciar(solicitud);
         LOGGER.info("Pago iniciado: providerId={}, estado={}", result.idProveedor(), result.estado());
         return ResponseEntity.status(HttpStatus.CREATED).body(result);
     }
 
-    @GetMapping("/{idProveedor}")
+    @GetMapping(value = "/{idProveedor}", produces = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<?> consultar(@PathVariable String idProveedor) {
         try {
             EstadoPago estado = proveedorPago.consultar(idProveedor);

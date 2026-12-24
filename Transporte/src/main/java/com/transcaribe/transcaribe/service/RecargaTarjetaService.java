@@ -128,6 +128,7 @@ public class RecargaTarjetaService {
     }
 
     private ResultadoRecarga procesar(RecargaTarjetaPago pending) {
+        long inicioNanos = System.nanoTime();
         if ("APROBADO".equals(pending.getEstado())) {
             asegurarTransaccion(pending);
             return resultado(pending);
@@ -137,6 +138,7 @@ public class RecargaTarjetaService {
         }
 
         PagosClient.Resultado payment;
+        long inicioPagoNanos = System.nanoTime();
         try {
             if (pending.getIdPagoProveedor() == null || pending.getIdPagoProveedor().isBlank()) {
                 payment = iniciarPago(pending);
@@ -154,6 +156,7 @@ public class RecargaTarjetaService {
             return resultado(pending);
         }
 
+        long pagosMs = milisegundosDesde(inicioPagoNanos);
         pending.setIdPagoProveedor(payment.idProveedor());
         pending.setUrlPago(payment.urlPago());
         pending.setActualizadoEn(LocalDateTime.now());
@@ -172,16 +175,32 @@ public class RecargaTarjetaService {
             throw new IllegalStateException("Pagos devolvió un estado no reconocido.");
         }
 
+        long inicioAcreditacionNanos = System.nanoTime();
         acreditarUnaSolaVez(pending);
+        long acreditacionMs = milisegundosDesde(inicioAcreditacionNanos);
+        long inicioTransaccionNanos = System.nanoTime();
         asegurarTransaccion(pending);
+        long transaccionMs = milisegundosDesde(inicioTransaccionNanos);
         notificarRecargaUnaSolaVez(pending);
         pending.setEstado("APROBADO");
         pending.setActualizadoEn(LocalDateTime.now());
+        long inicioPersistenciaNanos = System.nanoTime();
         recargas.save(pending);
+        long persistenciaMs = milisegundosDesde(inicioPersistenciaNanos);
+        long totalMs = milisegundosDesde(inicioNanos);
+        if (totalMs >= 2_000) {
+            LOGGER.info("Recarga lenta de Transporte operationId={}: pagosMs={}, acreditacionMs={}, "
+                            + "transaccionMs={}, persistenciaMs={}, totalMs={}",
+                    pending.getOperationId(), pagosMs, acreditacionMs, transaccionMs, persistenciaMs, totalMs);
+        }
         LOGGER.info("Recarga de Transporte acreditada: operationId={}, providerId={}, sistema={}, tarjeta={}.",
                 pending.getOperationId(), pending.getIdPagoProveedor(), pending.getSistemaTransporte(),
                 ocultar(pending.getNumeroTarjeta()));
         return resultado(pending);
+    }
+
+    private static long milisegundosDesde(long inicioNanos) {
+        return java.util.concurrent.TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - inicioNanos);
     }
 
     private void notificarRecargaUnaSolaVez(RecargaTarjetaPago pending) {
@@ -256,9 +275,6 @@ public class RecargaTarjetaService {
     }
 
     private void asegurarTransaccion(RecargaTarjetaPago pending) {
-        if (transacciones.findByUsuarioIdAndOperationId(pending.getUsuarioId(), pending.getOperationId()).isPresent()) {
-            return;
-        }
         Usuario usuario = new Usuario();
         usuario.setId(pending.getUsuarioId());
         usuario.setCorreo(pending.getCorreoPagador());
@@ -276,6 +292,8 @@ public class RecargaTarjetaService {
         try {
             transacciones.insert(transaction);
         } catch (DuplicateKeyException duplicate) {
+            // The deterministic transaction id and compound index make retries safe.
+            // Only pay for the verification read when an insert actually collides.
             if (transacciones.findByUsuarioIdAndOperationId(pending.getUsuarioId(), pending.getOperationId()).isEmpty()) {
                 throw duplicate;
             }

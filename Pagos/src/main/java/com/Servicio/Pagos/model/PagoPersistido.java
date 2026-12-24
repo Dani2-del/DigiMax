@@ -7,6 +7,7 @@ import java.util.List;
 
 import org.springframework.data.annotation.Id;
 import org.springframework.data.mongodb.core.index.Indexed;
+import org.springframework.data.mongodb.core.index.CompoundIndex;
 import org.springframework.data.mongodb.core.mapping.Document;
 
 import com.Servicio.Pagos.dominio.EstadoPago;
@@ -14,6 +15,7 @@ import com.Servicio.Pagos.proveedor.ResultadoInicio;
 import com.Servicio.Pagos.proveedor.SolicitudPago;
 
 @Document(collection = "pagos")
+@CompoundIndex(name = "pago_estado_creado_idx", def = "{'estado': 1, 'creadoEn': 1}")
 public class PagoPersistido {
 
     @Id

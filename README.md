@@ -27,7 +27,7 @@ Desarrollado en la **Fundación Universitaria Tecnológico Comfenalco** por:
 | `Seguridad` | 8088 | Centro de cuenta para consultar y revocar sesiones asociadas a la identidad central de Acceso. |
 | `Orquestador` | 8087 | Panel local para supervisar, detener y reiniciar los demás módulos; escribe logs en `Orquestador/logs/`. |
 
-Acceso centraliza la identidad y conserva las credenciales. Seguridad coordina los cambios verificados de contraseña y correo, envía los códigos mediante Correo y aplica los cambios en Acceso a través de una API interna protegida. Los demás módulos validan la sesión mediante el token JWT; Seguridad también consulta y revoca las sesiones de la cuenta. Billetera comparte el saldo con Transporte. Billetera y RecargasMovil se comunican con Pagos por HTTP y guardan el ID y estado del pago en sus movimientos. Las cargas y recargas son **simuladas**: no se conectan a medios de pago ni a operadores móviles reales; el saldo de Billetera solo aumenta cuando Pagos informa `APROBADO`, mientras RecargasMovil no descuenta saldo de Billetera.
+Acceso centraliza la identidad y conserva las credenciales. Acceso firma los JWT de usuario con una clave privada RSA; cada módulo protegido valida localmente la firma, expiración y permisos con la clave pública, sin llamar a Acceso para cada petición. Redis comparte la lista de sesiones revocadas: cerrar sesión o cambiar credenciales/roles bloquea el `jti` en Redis hasta que venza el token. Si Redis no está disponible, los módulos protegidos rechazan la petición. Seguridad coordina los cambios verificados de contraseña y correo, envía los códigos mediante Correo y aplica los cambios en Acceso a través de una API interna protegida. Billetera comparte el saldo con Transporte. Billetera y RecargasMovil se comunican con Pagos por HTTP y guardan el ID y estado del pago en sus movimientos. Las cargas y recargas son **simuladas**: no se conectan a medios de pago ni a operadores móviles reales; el saldo de Billetera solo aumenta cuando Pagos informa `APROBADO`, mientras RecargasMovil no descuenta saldo de Billetera.
 
 ## Requisitos
 
@@ -47,7 +47,10 @@ Configura estas variables de entorno para tu usuario o para las terminales donde
 
 | Variable | Uso |
 | --- | --- |
-| `APP_JWT_SECRET` | Clave de firma JWT de Acceso; los demás módulos validan la identidad con Acceso. Debe tener al menos 32 bytes. |
+| `APP_JWT_PRIVATE_KEY` | Clave privada RSA PEM que solo usa Acceso para firmar JWT. Los lanzadores locales la cargan desde almacenamiento DPAPI del usuario. |
+| `APP_JWT_PUBLIC_KEY` | Clave pública RSA PEM compartida con los módulos que validan JWT. Debe corresponder a la clave privada. |
+| `REDIS_URL` | Redis compartido para consultar revocaciones de sesiones; por defecto `redis://127.0.0.1:6379`. |
+| `APP_JWT_SECRET` | Secreto heredado usado por cifrado MFA y otras configuraciones de Acceso; no firma los JWT de usuario. |
 | `MAIL_SERVICE_API_KEY` | Clave compartida entre Correo, Acceso, Transporte, Billetera y Seguridad para proteger la API interna de correo. |
 | `ACCOUNT_SECURITY_API_KEY` | Clave privada compartida solo entre Acceso y Seguridad para autorizar cambios de credenciales. Los lanzadores locales la generan si falta. |
 | `GOOGLE_CLIENT_ID` | ID OAuth del cliente de Google usado por Acceso. |
@@ -66,7 +69,7 @@ En Google Cloud Console, registra este URI de redirección para el cliente OAuth
 http://localhost:8080/login/oauth2/code/google
 ```
 
-`APP_JWT_SECRET` es necesaria para iniciar Acceso. Como Google OAuth está habilitado por defecto, también debes configurar `GOOGLE_CLIENT_ID` y `GOOGLE_CLIENT_SECRET`. `MAIL_SERVICE_API_KEY` debe configurarse con el mismo valor en Correo, Acceso, Transporte, Billetera y Seguridad. `ACCOUNT_SECURITY_API_KEY` debe compartirse únicamente entre Acceso y Seguridad; los lanzadores locales la generan y la guardan en las variables de usuario. En Docker, define ambas claves en `.env`. Las credenciales SMTP son necesarias para entregar correos; sin ellas, la integración de correo no podrá enviar mensajes. Billetera requiere que Correo esté disponible para enviar los códigos de activación, congelación, descongelación y desactivación de tarjetas.
+Acceso requiere `APP_JWT_SECRET` para su cifrado de MFA y requiere las claves RSA para firmar sesiones. Los lanzadores `Iniciar-Digitrans.ps1` e `Iniciar-Orquestador.ps1` crean y conservan el par RSA cifrado con DPAPI en el perfil local del usuario, y verifican que Redis responda antes de iniciar. Mantén Redis accesible en `REDIS_URL`; usa el mismo par RSA y la misma instancia Redis en Acceso y en los módulos protegidos. En Docker, inicializa el par RSA en la terminal antes de `docker compose up` y configura las variables requeridas en `.env`. Como Google OAuth está habilitado por defecto, también debes configurar `GOOGLE_CLIENT_ID` y `GOOGLE_CLIENT_SECRET`. `MAIL_SERVICE_API_KEY` debe configurarse con el mismo valor en Correo, Acceso, Transporte, Billetera y Seguridad. `ACCOUNT_SECURITY_API_KEY` debe compartirse únicamente entre Acceso y Seguridad; los lanzadores locales la generan y la guardan en las variables de usuario. Las credenciales SMTP son necesarias para entregar correos; sin ellas, la integración de correo no podrá enviar mensajes. Billetera requiere que Correo esté disponible para enviar los códigos de activación, congelación, descongelación y desactivación de tarjetas.
 
 Para desarrollo local, `APP_COOKIE_SECURE` usa `false`. En un entorno HTTPS de producción debe configurarse como `true`. No reutilices claves locales en producción.
 
@@ -165,7 +168,14 @@ Necesitas Docker Desktop con Docker Compose v2. Desde PowerShell, en la raíz de
 Copy-Item .env.example .env
 ```
 
-Edita `.env` y reemplaza las claves de ejemplo. `APP_JWT_SECRET` debe tener al menos 32 caracteres. Usa la misma `MAIL_SERVICE_API_KEY` en los servicios, la misma `ACCOUNT_SECURITY_API_KEY` en Acceso y Seguridad, y la misma `LECTOR_API_KEY` en Transporte, Billetera y Lector. Completa las credenciales SMTP si vas a usar el envío de correo. Para usar Google OAuth, completa `GOOGLE_CLIENT_ID` y `GOOGLE_CLIENT_SECRET`, y cambia `APP_OAUTH_GOOGLE_ENABLED` a `true`. No subas `.env` a Git.
+Edita `.env` y reemplaza las claves de ejemplo. `APP_JWT_SECRET` debe tener al menos 32 caracteres. Antes de iniciar Compose, abre PowerShell en la raíz del proyecto y carga/genera el par RSA para esta sesión:
+
+```powershell
+. .\scripts\security\Initialize-JwtRuntime.ps1
+Initialize-JwtRuntime -ProjectScriptsRoot (Join-Path (Get-Location) 'scripts') -SkipRedisCheck
+```
+
+La función guarda el par cifrado con DPAPI y expone `APP_JWT_PRIVATE_KEY`, `APP_JWT_PUBLIC_KEY` y `REDIS_URL` al proceso actual. Compose inicia su Redis local. Usa la misma `MAIL_SERVICE_API_KEY` en los servicios, la misma `ACCOUNT_SECURITY_API_KEY` en Acceso y Seguridad, y la misma `LECTOR_API_KEY` en Transporte, Billetera y Lector. Completa las credenciales SMTP si vas a usar el envío de correo. Para usar Google OAuth, completa `GOOGLE_CLIENT_ID` y `GOOGLE_CLIENT_SECRET`, y cambia `APP_OAUTH_GOOGLE_ENABLED` a `true`. No subas `.env` a Git.
 
 Luego construye e inicia los servicios:
 

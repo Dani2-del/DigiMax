@@ -14,6 +14,17 @@ services:
       timeout: 3s
       retries: 20
 
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
   pagos:
     build:
       context: .
@@ -56,6 +67,8 @@ services:
     depends_on:
       mongo:
         condition: service_healthy
+      redis:
+        condition: service_healthy
     ports:
       - "127.0.0.1:8080:8080"
     environment:
@@ -65,6 +78,9 @@ services:
       BILLETERA_MONGODB_URI: ${DOCKER_BILLETERA_MONGODB_URI:-mongodb://mongo:27017/digitrans_billetera}
       RECARGAS_MONGODB_URI: ${DOCKER_RECARGAS_MONGODB_URI:-mongodb://mongo:27017/digitrans_recargas}
       APP_JWT_SECRET: ${APP_JWT_SECRET:?Define APP_JWT_SECRET in .env}
+      APP_JWT_PRIVATE_KEY: ${APP_JWT_PRIVATE_KEY:?Generate an RSA private key for JWT signing}
+      APP_JWT_PUBLIC_KEY: ${APP_JWT_PUBLIC_KEY:?Generate an RSA public key for JWT verification}
+      REDIS_URL: redis://redis:6379
       MFA_ENCRYPTION_KEY: ${MFA_ENCRYPTION_KEY:-${APP_JWT_SECRET}}
       ACCOUNT_SECURITY_API_KEY: ${ACCOUNT_SECURITY_API_KEY:?Define ACCOUNT_SECURITY_API_KEY in .env}
       APP_COOKIE_SECURE: ${APP_COOKIE_SECURE:-false}
@@ -88,6 +104,8 @@ services:
     depends_on:
       acceso:
         condition: service_started
+      redis:
+        condition: service_healthy
       correo:
         condition: service_started
     ports:
@@ -97,6 +115,8 @@ services:
       ACCESO_BASE_URL: http://localhost:8080
       ACCESO_INTERNAL_URL: http://acceso:8080
       APP_COOKIE_SECURE: ${APP_COOKIE_SECURE:-false}
+      APP_JWT_PUBLIC_KEY: ${APP_JWT_PUBLIC_KEY:?Generate an RSA public key for JWT verification}
+      REDIS_URL: redis://redis:6379
       ACCOUNT_SECURITY_API_KEY: ${ACCOUNT_SECURITY_API_KEY:?Define ACCOUNT_SECURITY_API_KEY in .env}
       MAIL_SERVICE_URL: http://correo:8084
       MAIL_SERVICE_API_KEY: ${MAIL_SERVICE_API_KEY:?Define MAIL_SERVICE_API_KEY in .env}
@@ -109,10 +129,14 @@ services:
     depends_on:
       mongo:
         condition: service_healthy
+      redis:
+        condition: service_healthy
     ports:
       - "127.0.0.1:8081:8081"
     environment:
       SERVER_PORT: 8081
+      APP_JWT_PUBLIC_KEY: ${APP_JWT_PUBLIC_KEY:?Generate an RSA public key for JWT verification}
+      REDIS_URL: redis://redis:6379
       TRANSPORTE_MONGODB_URI: ${DOCKER_TRANSPORTE_MONGODB_URI:-mongodb://mongo:27017/digitrans_transporte}
       ACCESO_BASE_URL: http://localhost:8080
       ACCESO_INTERNAL_URL: http://acceso:8080
@@ -134,10 +158,14 @@ services:
     depends_on:
       mongo:
         condition: service_healthy
+      redis:
+        condition: service_healthy
     ports:
       - "127.0.0.1:8082:8082"
     environment:
       SERVER_PORT: 8082
+      APP_JWT_PUBLIC_KEY: ${APP_JWT_PUBLIC_KEY:?Generate an RSA public key for JWT verification}
+      REDIS_URL: redis://redis:6379
       BILLETERA_MONGODB_URI: ${DOCKER_BILLETERA_MONGODB_URI:-mongodb://mongo:27017/digitrans_billetera}
       ACCESO_BASE_URL: http://localhost:8080
       ACCESO_INTERNAL_URL: http://acceso:8080
@@ -159,10 +187,14 @@ services:
     depends_on:
       mongo:
         condition: service_healthy
+      redis:
+        condition: service_healthy
     ports:
       - "127.0.0.1:8083:8083"
     environment:
       SERVER_PORT: 8083
+      APP_JWT_PUBLIC_KEY: ${APP_JWT_PUBLIC_KEY:?Generate an RSA public key for JWT verification}
+      REDIS_URL: redis://redis:6379
       RECARGAS_MONGODB_URI: ${DOCKER_RECARGAS_MONGODB_URI:-mongodb://mongo:27017/digitrans_recargas}
       ACCESO_BASE_URL: http://localhost:8080
       ACCESO_INTERNAL_URL: http://acceso:8080
@@ -181,6 +213,8 @@ services:
     depends_on:
       mongo:
         condition: service_healthy
+      redis:
+        condition: service_healthy
       pagos:
         condition: service_started
       correo:
@@ -189,6 +223,8 @@ services:
       - "127.0.0.1:8091:8091"
     environment:
       SERVER_PORT: 8091
+      APP_JWT_PUBLIC_KEY: ${APP_JWT_PUBLIC_KEY:?Generate an RSA public key for JWT verification}
+      REDIS_URL: redis://redis:6379
       STREAMING_MONGODB_URI: ${DOCKER_STREAMING_MONGODB_URI:-mongodb://mongo:27017/digitrans_streaming}
       STREAMING_PUBLIC_URL: http://localhost:8091
       ACCESO_BASE_URL: http://localhost:8080
@@ -208,10 +244,14 @@ services:
     depends_on:
       mongo:
         condition: service_healthy
+      redis:
+        condition: service_healthy
     ports:
       - "127.0.0.1:8086:8086"
     environment:
       SERVER_PORT: 8086
+      APP_JWT_PUBLIC_KEY: ${APP_JWT_PUBLIC_KEY:?Generate an RSA public key for JWT verification}
+      REDIS_URL: redis://redis:6379
       LECTOR_BIND_ADDRESS: 0.0.0.0
       LECTOR_MONGODB_URI: ${DOCKER_LECTOR_MONGODB_URI:-mongodb://mongo:27017/digitrans_lector}
       ACCESO_BASE_URL: http://localhost:8080

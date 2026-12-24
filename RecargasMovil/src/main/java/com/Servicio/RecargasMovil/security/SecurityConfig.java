@@ -5,6 +5,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseCookie;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -20,9 +21,9 @@ public class SecurityConfig {
 
     @Bean
     RemoteAccessAuthenticationFilter remoteAccessAuthenticationFilter(
-            @Value("${ACCESO_INTERNAL_URL:${app.acceso.base-url}}") String accesoUrl,
-            @Value("${app.cookie.secure:false}") boolean secureCookie) {
-        return new RemoteAccessAuthenticationFilter(accesoUrl, secureCookie);
+            @Value("${app.jwt.public-key:${APP_JWT_PUBLIC_KEY:}}") String jwtPublicKey,
+            @Value("${app.cookie.secure:false}") boolean secureCookie, StringRedisTemplate redis) {
+        return new RemoteAccessAuthenticationFilter(jwtPublicKey, redis, secureCookie);
     }
 
     @Bean

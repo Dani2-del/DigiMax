@@ -44,6 +44,7 @@ import com.Servicio.Acceso.service.EmailService;
 import com.Servicio.Acceso.service.AdminMessageBroadcastJobStore;
 import com.Servicio.Acceso.service.AdminMessageBroadcastWorker;
 import com.Servicio.Acceso.service.AdminMessageBroadcastWorker.BroadcastRecipient;
+import com.Servicio.Acceso.service.UserSessionService;
 
 import org.springframework.security.core.Authentication;
 import org.slf4j.MDC;
@@ -71,6 +72,7 @@ public class GlobalAdminController {
     private final JwtCookieService jwtCookieService;
     private final AdminMessageBroadcastJobStore broadcastJobs;
     private final AdminMessageBroadcastWorker broadcastWorker;
+    private final UserSessionService sessions;
 
     public GlobalAdminController(
             UsuarioRepository usuarios,
@@ -80,7 +82,8 @@ public class GlobalAdminController {
             EmailService emailService,
             JwtCookieService jwtCookieService,
             AdminMessageBroadcastJobStore broadcastJobs,
-            AdminMessageBroadcastWorker broadcastWorker) {
+            AdminMessageBroadcastWorker broadcastWorker,
+            UserSessionService sessions) {
         this.usuarios = usuarios;
         this.auditEvents = auditEvents;
         this.mongoTemplate = mongoTemplate;
@@ -89,6 +92,7 @@ public class GlobalAdminController {
         this.jwtCookieService = jwtCookieService;
         this.broadcastJobs = broadcastJobs;
         this.broadcastWorker = broadcastWorker;
+        this.sessions = sessions;
     }
 
     @GetMapping
@@ -304,6 +308,13 @@ public class GlobalAdminController {
         String updatedService = Usuario.ROLE_MODERATOR.equals(role) ? normalizedService : null;
         String updated = String.format("nombre=%s, correo=%s, rol=%s, activo=%s, servicio=%s",
                 nombre.trim(), normalizedEmail, role, activo, updatedService);
+        boolean identityChanged = !nombre.trim().equals(usuario.getNombre())
+                || !normalizedEmail.equalsIgnoreCase(usuario.getCorreo())
+                || !role.equals(usuario.getRole()) || activo != usuario.isActivo()
+                || !java.util.Objects.equals(updatedService, previousService);
+        if (identityChanged) {
+            sessions.revokeAll(usuario.getId(), null);
+        }
         usuario.setNombre(nombre.trim());
         usuario.setCorreo(normalizedEmail);
         usuario.setRole(role);

@@ -25,3 +25,5 @@ mailpit-windows-amd64/
 **/out/
 **/bin/
 *.log
+
+**/.gradle-cache/

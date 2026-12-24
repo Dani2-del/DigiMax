@@ -35,6 +35,7 @@ import com.mongodb.MongoException;
 import com.Servicio.Acceso.model.Usuario;
 import com.Servicio.Acceso.repository.UsuarioRepository;
 import com.Servicio.Acceso.service.GlobalOperationsService;
+import com.Servicio.Acceso.service.UserSessionService;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
@@ -57,12 +58,15 @@ public class AdminUsersController {
     private final MongoTemplate mongoTemplate;
     private final UsuarioRepository usuarios;
     private final GlobalOperationsService globalOperations;
+    private final UserSessionService sessions;
 
     public AdminUsersController(
-            MongoTemplate mongoTemplate, UsuarioRepository usuarios, GlobalOperationsService globalOperations) {
+            MongoTemplate mongoTemplate, UsuarioRepository usuarios, GlobalOperationsService globalOperations,
+            UserSessionService sessions) {
         this.mongoTemplate = mongoTemplate;
         this.usuarios = usuarios;
         this.globalOperations = globalOperations;
+        this.sessions = sessions;
     }
 
     @GetMapping
@@ -445,6 +449,16 @@ public class AdminUsersController {
                 .filter(existing -> !existing.getId().equals(usuario.getId())).isPresent()) {
             return ResponseEntity.status(HttpStatus.CONFLICT)
                     .body(new ErrorResponse("Ese correo ya está asociado a otra cuenta."));
+        }
+
+        boolean identityChanged = !request.name().trim().equals(usuario.getNombre())
+                || !normalizedEmail.equalsIgnoreCase(usuario.getCorreo())
+                || !request.role().equals(usuario.getRole())
+                || request.active() != usuario.isActivo()
+                || !Objects.equals(Usuario.ROLE_MODERATOR.equals(request.role()) ? serviceAssignment : null,
+                        Usuario.ROLE_MODERATOR.equals(usuario.getRole()) ? usuario.getServicioAsignado() : null);
+        if (identityChanged) {
+            sessions.revokeAll(usuario.getId(), null);
         }
 
         usuario.setNombre(request.name().trim());

@@ -34,7 +34,11 @@ public class PagosServiceKeyFilter extends OncePerRequestFilter {
         String supplied = request.getHeader("X-Pagos-Service-Key");
         if (expectedKey.length == 0 || supplied == null
                 || !MessageDigest.isEqual(expectedKey, supplied.getBytes(StandardCharsets.UTF_8))) {
-            response.sendError(HttpServletResponse.SC_UNAUTHORIZED);
+            response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+            response.setContentType("application/json");
+            response.setCharacterEncoding(StandardCharsets.UTF_8.name());
+            response.setHeader("Cache-Control", "no-store");
+            response.getWriter().write("{\"status\":401,\"message\":\"Servicio no autorizado.\"}");
             return;
         }
         filterChain.doFilter(request, response);

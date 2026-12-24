@@ -8,6 +8,7 @@ import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -26,6 +27,7 @@ import java.util.Set;
 import com.Servicio.Acceso.model.Usuario;
 import com.Servicio.Acceso.repository.UsuarioRepository;
 import com.Servicio.Acceso.security.JwtService;
+import com.Servicio.Acceso.security.AuthenticatedUserPrincipal;
 import com.Servicio.Acceso.service.GlobalOperationsService;
 import com.Servicio.Acceso.service.UserSessionService;
 
@@ -57,6 +59,22 @@ public class AuthApiController {
     @GetMapping("/me")
     public ResponseEntity<CurrentUserResponse> me(
             @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorization) {
+        var authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication != null && authentication.isAuthenticated()
+                && authentication.getPrincipal() instanceof UserDetails authenticatedPrincipal) {
+            if (authenticatedPrincipal instanceof AuthenticatedUserPrincipal principal) {
+                return ResponseEntity.ok()
+                        .cacheControl(CacheControl.noStore())
+                        .body(new CurrentUserResponse(
+                                principal.id(), principal.email(), principal.name(), normalizeRole(principal.role()),
+                                principal.active(), principal.verified(), principal.registeredAt(), principal.phone(),
+                                principal.serviceAssignment(), principal.hasPassword(), principal.googleLinked()));
+            }
+            Usuario usuario = usuarios.findByCorreoIgnoreCase(authenticatedPrincipal.getUsername()).orElse(null);
+            return usuario == null ? unauthorized() : authenticatedUser(usuario);
+        }
+
+        // Keep the explicit validation for direct callers outside the normal security filter chain.
         if (authorization == null || !authorization.startsWith("Bearer ")) {
             return unauthorized();
         }

@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 
 import com.Servicio.Orquestador.service.PerformanceTestService;
 import com.Servicio.Orquestador.service.PerformanceTestService.Readiness;
@@ -19,6 +20,8 @@ import com.Servicio.Orquestador.service.PerformanceTestService.RunStatus;
 @RestController
 @RequestMapping("/api/ui/pruebas")
 public class PerformanceTestController {
+
+    public record PrepareRequest(String module) { }
 
     private final PerformanceTestService tests;
 
@@ -44,6 +47,30 @@ public class PerformanceTestController {
             @RequestBody RunRequest request) {
         validateLocalOrigin(origin, fetchSite);
         return ResponseEntity.accepted().cacheControl(CacheControl.noStore()).body(tests.start(request));
+    }
+
+    @PostMapping("/preparar-transporte")
+    public ResponseEntity<Void> prepareTransportEnvironment(
+            @RequestHeader(value = "Origin", required = false) String origin,
+            @RequestHeader(value = "Sec-Fetch-Site", required = false) String fetchSite) {
+        validateLocalOrigin(origin, fetchSite);
+        tests.prepareTransportEnvironment();
+        return ResponseEntity.noContent().cacheControl(CacheControl.noStore()).build();
+    }
+
+    @PostMapping("/preparar")
+    public ResponseEntity<Void> prepare(
+            @RequestHeader(value = "Origin", required = false) String origin,
+            @RequestHeader(value = "Sec-Fetch-Site", required = false) String fetchSite,
+            @RequestBody PrepareRequest request) {
+        validateLocalOrigin(origin, fetchSite);
+        tests.prepareEnvironment(request == null ? null : request.module());
+        return ResponseEntity.noContent().cacheControl(CacheControl.noStore()).build();
+    }
+
+    @GetMapping(value = "/logs/{component}", produces = MediaType.TEXT_PLAIN_VALUE)
+    public ResponseEntity<String> startupLog(@org.springframework.web.bind.annotation.PathVariable String component) {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(tests.startupLog(component));
     }
 
     @PostMapping("/detener-entorno")

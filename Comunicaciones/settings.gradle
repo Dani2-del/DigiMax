@@ -1,1 +1,2 @@
 rootProject.name = 'Comunicaciones'
+includeBuild('../JwtCore')

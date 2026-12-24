@@ -21,6 +21,8 @@ if ($MostrarCredenciales -and -not $RestablecerCredenciales) {
 $scriptsRoot = $PSScriptRoot
 $root = Split-Path -Parent $scriptsRoot
 . (Join-Path $scriptsRoot 'Configurar-Java17.ps1')
+. (Join-Path $scriptsRoot 'security\Initialize-JwtRuntime.ps1')
+Initialize-JwtRuntime -ProjectScriptsRoot $scriptsRoot
 
 if ($SoloOrquestador) {
     function Get-OrquestadorEnvironmentValue([string]$Name) {

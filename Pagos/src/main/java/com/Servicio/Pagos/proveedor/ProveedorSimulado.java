@@ -59,11 +59,8 @@ public class ProveedorSimulado implements ProveedorPago, SimuladorPago {
     @Override
     public ResultadoInicio iniciar(SolicitudPago solicitud) {
         validarSolicitud(solicitud);
-        PagoPersistido existing = almacen.buscarPorReferencia(solicitud.referencia()).orElse(null);
-        if (existing != null) {
-            return resultadoIdempotente(existing, solicitud);
-        }
-
+        // The unique reference index is the idempotency guard. Avoid a read before
+        // every insert so concurrent payment starts do only one database round trip.
         Instant now = Instant.now();
         EstadoPago initialState = solicitud.monto().compareTo(MONTO_MAXIMO) > 0
                 ? EstadoPago.RECHAZADO

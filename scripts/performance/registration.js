@@ -167,9 +167,10 @@ export default function () {
   });
   verificationSubmitDuration.add(Date.now() - verifyStartedAt);
   const verificationLocation = verificationResponse.headers.Location || verificationResponse.headers.location || '';
-  check(verificationResponse, {
+  const verified = check(verificationResponse, {
     'verification completes account registration': (r) =>
       r.status === 302 && verificationLocation.includes('/registro/verificado'),
   });
+  if (verified) console.log(`TEST_ACCOUNT_READY email=${email}`);
   registrationFlowDuration.add(Date.now() - startedAt);
 }

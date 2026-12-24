@@ -6,15 +6,15 @@ import java.util.List;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.http.HttpHeaders;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.web.client.HttpClientErrorException;
-import org.springframework.web.client.ResourceAccessException;
-import org.springframework.web.client.RestClient;
-import org.springframework.web.client.RestClientResponseException;
 import org.springframework.web.filter.OncePerRequestFilter;
+
+import com.digitrans.security.JwtIdentity;
+import com.digitrans.security.JwtTokenVerifier;
 
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -23,17 +23,15 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
 public class RemoteAccessAuthenticationFilter extends OncePerRequestFilter {
-
     public static final String TOKEN_ATTRIBUTE = RemoteAccessAuthenticationFilter.class.getName() + ".token";
-
     private static final Logger LOGGER = LoggerFactory.getLogger(RemoteAccessAuthenticationFilter.class);
-
-    private final RestClient restClient = RestClient.create();
-    private final String accesoUrl;
+    private final JwtTokenVerifier verifier;
+    private final StringRedisTemplate redis;
     private final boolean secureCookie;
 
-    public RemoteAccessAuthenticationFilter(String accesoUrl, boolean secureCookie) {
-        this.accesoUrl = accesoUrl;
+    public RemoteAccessAuthenticationFilter(String publicKey, StringRedisTemplate redis, boolean secureCookie) {
+        this.verifier = new JwtTokenVerifier(publicKey);
+        this.redis = redis;
         this.secureCookie = secureCookie;
     }
 
@@ -50,14 +48,17 @@ public class RemoteAccessAuthenticationFilter extends OncePerRequestFilter {
         String token = getToken(request);
         SecurityContextHolder.clearContext();
         if (token != null) {
+            final JwtIdentity identity;
+            try { identity = verifier.verifyUserSession(token); }
+            catch (RuntimeException invalidToken) {
+                expireCookie(response);
+                filterChain.doFilter(request, response);
+                return;
+            }
             try {
-                Identity identity = restClient.get()
-                        .uri(accesoUrl + "/api/auth/me")
-                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
-                        .retrieve()
-                        .body(Identity.class);
-                if (identity != null && identity.id() != null && identity.email() != null
-                        && identity.role() != null && identity.active()) {
+                if (Boolean.TRUE.equals(redis.hasKey("auth:revoked:" + identity.sessionId()))) {
+                    expireCookie(response);
+                } else {
                     AuthenticatedIdentity principal = new AuthenticatedIdentity(
                             identity.id(), identity.email(), identity.name(), identity.role());
                     List<SimpleGrantedAuthority> authorities = new ArrayList<>();
@@ -66,24 +67,14 @@ public class RemoteAccessAuthenticationFilter extends OncePerRequestFilter {
                             && "RECARGAS_MOVIL".equals(identity.serviceAssignment())) {
                         authorities.add(new SimpleGrantedAuthority("MODERATOR_RECARGAS_MOVIL"));
                     }
-                    var authentication = new UsernamePasswordAuthenticationToken(
-                            principal, null, authorities);
                     request.setAttribute(TOKEN_ATTRIBUTE, token);
-                    SecurityContextHolder.getContext().setAuthentication(authentication);
-                } else {
-                    expireCookie(response);
+                    SecurityContextHolder.getContext().setAuthentication(
+                            new UsernamePasswordAuthenticationToken(principal, null, authorities));
                 }
-            } catch (HttpClientErrorException.Unauthorized | HttpClientErrorException.Forbidden exception) {
-                expireCookie(response);
-            } catch (ResourceAccessException exception) {
-                LOGGER.error("El servicio de Acceso no está disponible.", exception);
+            } catch (RuntimeException redisFailure) {
+                LOGGER.error("Redis no estÃ¡ disponible para verificar la revocaciÃ³n de sesiÃ³n.", redisFailure);
                 response.sendError(HttpServletResponse.SC_SERVICE_UNAVAILABLE,
-                        "El servicio de Acceso no está disponible.");
-                return;
-            } catch (RestClientResponseException exception) {
-                LOGGER.error("El servicio de Acceso respondió con HTTP {}.", exception.getStatusCode().value());
-                response.sendError(HttpServletResponse.SC_BAD_GATEWAY,
-                        "No se pudo validar la sesión con el servicio de Acceso.");
+                        "No se pudo validar el estado de la sesiÃ³n.");
                 return;
             }
         }
@@ -92,15 +83,10 @@ public class RemoteAccessAuthenticationFilter extends OncePerRequestFilter {
 
     private String getToken(HttpServletRequest request) {
         String authorization = request.getHeader(HttpHeaders.AUTHORIZATION);
-        if (authorization != null && authorization.startsWith("Bearer ")) {
-            return authorization.substring(7);
-        }
+        if (authorization != null && authorization.startsWith("Bearer ")
+                && authorization.length() > "Bearer ".length()) return authorization.substring(7);
         if (request.getCookies() != null) {
-            for (Cookie cookie : request.getCookies()) {
-                if ("JWT_TOKEN".equals(cookie.getName())) {
-                    return cookie.getValue();
-                }
-            }
+            for (Cookie cookie : request.getCookies()) if ("JWT_TOKEN".equals(cookie.getName())) return cookie.getValue();
         }
         return null;
     }
@@ -109,9 +95,5 @@ public class RemoteAccessAuthenticationFilter extends OncePerRequestFilter {
         String secure = secureCookie ? "; Secure" : "";
         response.addHeader(HttpHeaders.SET_COOKIE,
                 "JWT_TOKEN=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax" + secure);
-    }
-
-    private record Identity(
-            String id, String email, String name, String role, boolean active, String serviceAssignment) {
     }
 }
