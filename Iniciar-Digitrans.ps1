@@ -13,6 +13,7 @@ $mongoDatabases = [ordered]@{
     LECTOR_MONGODB_URI = 'digitrans_lector'
     RECARGAS_MONGODB_URI = 'digitrans_recargas'
     STREAMING_MONGODB_URI = 'digitrans_streaming'
+    JUEGOS_MONGODB_URI = 'digitrans_juegos'
     COMUNICACIONES_MONGODB_URI = 'digitrans_comunicaciones'
 }
 

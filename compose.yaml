@@ -198,6 +198,28 @@ services:
       MAIL_SERVICE_API_KEY: ${MAIL_SERVICE_API_KEY:?Define MAIL_SERVICE_API_KEY in .env}
       APP_COOKIE_SECURE: ${APP_COOKIE_SECURE:-false}
 
+  juegos:
+    build:
+      context: .
+      dockerfile: Juegos/Juegos/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      mongo:
+        condition: service_healthy
+      pagos:
+        condition: service_started
+    ports:
+      - "127.0.0.1:8092:8092"
+    environment:
+      SERVER_PORT: 8092
+      JUEGOS_MONGODB_URI: ${DOCKER_JUEGOS_MONGODB_URI:-mongodb://mongo:27017/digitrans_juegos}
+      ACCESO_BASE_URL: http://localhost:8080
+      ACCESO_INTERNAL_URL: http://acceso:8080
+      PAGOS_BASE_URL: http://pagos:8085
+      PAGOS_INTERNAL_URL: http://pagos:8085
+      PAGOS_SERVICE_API_KEY: ${PAGOS_SERVICE_API_KEY:?Define PAGOS_SERVICE_API_KEY in .env}
+      APP_COOKIE_SECURE: ${APP_COOKIE_SECURE:-false}
+
   lector:
     build:
       context: .

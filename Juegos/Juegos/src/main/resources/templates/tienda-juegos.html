@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111827"><title>Juegos · DigiMAX</title>
+  <link rel="stylesheet" th:href="@{/css/juegos.css}">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" th:href="${portalUrl}"><span class="brand-mark">D</span><span>DigiMAX <small>JUEGOS</small></span></a>
+  <nav><a href="#tipo-JUEGO_DIGITAL">Juegos</a><a href="#tipo-TARJETA_REGALO">Tarjetas</a><a href="#tipo-MONEDA_VIRTUAL">Monedas</a><a href="#compras">Mis compras</a>
+    <a class="admin-link" th:if="${identity.role() == 'ROLE_ADMIN'}" href="/admin">Administración</a><a class="moderator-nav-link" th:if="${identity.role() == 'ROLE_MODERATOR' or identity.role() == 'ROLE_ADMIN'}" href="/moderador">Moderación</a><a class="back-link" th:href="${portalUrl}">Volver a servicios</a></nav>
+</header>
+<main>
+  <section class="hero">
+    <div class="hero-copy"><span class="eyebrow">TU PRÓXIMA PARTIDA EMPIEZA AQUÍ</span>
+      <h1>Elige. Compra.<br><em>Juega.</em></h1>
+      <p>Juegos digitales, tarjetas de regalo y moneda virtual en un solo catálogo. Revisa el valor y la región antes de cada compra.</p>
+      <a class="button primary" href="#catalogo">Explorar catálogo <span aria-hidden="true">↓</span></a>
+    </div>
+    <div class="hero-art" aria-hidden="true"><div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><div class="hero-cube">G<span>+</span></div><i class="spark spark-a">✦</i><i class="spark spark-b">✧</i></div>
+    <div class="hero-note"><span class="pulse"></span> Catálogo académico <b>·</b> Compras y códigos simulados</div>
+  </section>
+
+  <div class="notice" th:if="${error}" th:text="${error}"></div><div class="notice success" th:if="${mensaje}" th:text="${mensaje}"></div>
+
+  <section class="catalog section" id="catalogo">
+    <div class="section-heading"><div><span class="eyebrow">EXPLORA EL CATÁLOGO</span><h2>Encuentra tu siguiente juego</h2></div><span class="count-pill" th:text="|${tarjetas.size()} productos|">20 productos</span></div>
+    <div class="platform-nav" aria-label="Categorías">
+      <a class="platform-pill selected" href="#catalogo">Todo</a>
+      <a class="platform-pill" th:each="tipo : ${tiposProducto}" th:href="|#tipo-${tipo.name()}|" th:text="${tipo.nombre}">Juegos digitales</a>
+    </div>
+    <div class="catalog-filters" aria-label="Buscar y filtrar productos">
+      <label class="catalog-search"><span class="sr-only">Buscar juegos</span><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.8"></circle><path d="m16 16 5 5"></path></svg><input id="catalog-search" type="search" placeholder="Buscar juego, saga o plataforma…" autocomplete="off"></label>
+      <label><span>Categoría</span><select id="category-filter"><option value="">Todas</option><option th:each="categoria : ${categorias}" th:value="${categoria.name()}" th:text="${categoria.nombre}">Acción</option></select></label>
+      <label><span>Plataforma</span><select id="platform-filter"><option value="">Todas</option><option th:each="plataforma : ${plataformas}" th:value="${plataforma.name()}" th:text="${plataforma.nombre}">Steam</option></select></label>
+      <label><span>Precio</span><select id="price-sort"><option value="default">Recomendados</option><option value="asc">Menor a mayor</option><option value="desc">Mayor a menor</option></select></label>
+    </div>
+    <p class="catalog-result-count" id="catalog-result-count" aria-live="polite"></p>
+    <div class="product-groups">
+      <section class="platform-group" th:each="tipo : ${tiposProducto}" th:id="|tipo-${tipo.name()}|" th:if="${!productosPorTipo[tipo.name()].isEmpty()}">
+        <div class="group-heading"><span class="platform-logo" th:style="|--platform-color:${tipo.name() == 'JUEGO_DIGITAL' ? '#7158d9' : (tipo.name() == 'MONEDA_VIRTUAL' ? '#c17b27' : '#2f9a8e')}|" th:text="${tipo.name() == 'JUEGO_DIGITAL' ? 'PLAY' : (tipo.name() == 'MONEDA_VIRTUAL' ? 'COIN' : 'GIFT')}">PLAY</span>
+          <div><h3 th:text="${tipo.nombre}">Juegos digitales</h3><p th:text="${tipo.descripcion}">Encuentra tu siguiente experiencia</p></div></div>
+        <div class="product-grid">
+          <article class="product-card" th:each="producto : ${productosPorTipo[tipo.name()]}" th:attr="data-name=${producto.nombre},data-description=${producto.descripcion},data-category=${producto.categoria == null ? 'OTROS' : producto.categoria.name()},data-price=${producto.precioCop},data-platform=${producto.plataforma.name()},data-platforms=${producto.plataformasDisponibles}">
+            <div class="card-top"><span class="mini-platform" th:text="${producto.plataforma.nombre}">Steam</span>
+              <span class="digital-tag" th:text="${producto.tipoProducto == null ? 'PRODUCTO DIGITAL' : producto.tipoProducto.nombre}">Juego digital</span></div>
+            <div class="product-art" th:style="|--platform-color:${producto.plataforma.color}|" th:classappend="${producto.portadaUrl == null ? ' art-fallback' : ''}">
+              <img th:if="${producto.portadaUrl != null}" th:src="${producto.portadaUrl}" th:alt="|Portada de ${producto.nombre}|" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display='none'">
+              <span class="art-platform" th:text="${producto.plataforma.codigo}">STEAM</span>
+              <span class="featured-tag" th:if="${producto.destacado}">POPULAR</span>
+              <strong class="art-value" th:if="${producto.valorTarjeta != null}" th:text="|${#numbers.formatDecimal(producto.valorTarjeta,1,'POINT',0,'COMMA')} ${producto.monedaValor}|">10 USD</strong>
+              <span class="art-shade"></span>
+            </div>
+            <h4 th:text="${producto.nombre}">Nombre de producto</h4>
+            <p class="product-description" th:text="${producto.descripcion}">Descripción</p>
+            <div class="product-meta"><span>CATEGORÍA <strong th:text="${producto.categoria == null ? 'Otros' : producto.categoria.nombre}">Acción</strong></span><span>PLATAFORMAS <strong th:text="${producto.plataformasDisponibles}">Steam</strong></span><span>REGIÓN <strong th:text="${producto.region}">Global</strong></span></div>
+            <div class="buy-row"><div><small>PRECIO DE DEMOSTRACIÓN</small><strong th:text="|$${#numbers.formatDecimal(producto.precioCop,1,'POINT',0,'COMMA')} COP|">$108.000 COP</strong></div>
+              <form method="post" action="/comprar"><input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                <input type="hidden" name="productoId" th:value="${producto.id}"><input type="hidden" name="operationId" th:value="${operaciones[producto.id]}">
+                <button class="button buy-button" type="submit">Comprar <span aria-hidden="true">↗</span></button></form></div>
+          </article>
+        </div>
+      </section>
+    </div>
+  </section>
+
+  <section class="how section"><div class="section-heading"><div><span class="eyebrow">UN SOLO FLUJO</span><h2>Compra en tres pasos</h2></div></div>
+    <div class="steps"><article><b>01</b><h3>Elige tu producto</h3><p>Busca un juego, una tarjeta o moneda virtual y confirma que la región diga Global.</p></article>
+      <article><b>02</b><h3>Confirma el pago</h3><p>Pagos simula la transacción y Juegos conserva su estado en tu historial.</p></article>
+      <article><b>03</b><h3>Obtén tu código demo</h3><p>Al aprobarse, se muestra un código de demostración. No se puede canjear en la plataforma.</p></article></div>
+    <p class="catalog-disclaimer">Precios, códigos y disponibilidad son de demostración. La etiqueta Global describe este catálogo simulado; no garantiza que una clave comercial real sea canjeable en todos los países.</p>
+  </section>
+
+  <section class="history section" id="compras"><div class="section-heading"><div><span class="eyebrow">TU ACTIVIDAD</span><h2>Mis compras</h2></div></div>
+    <p class="empty-state" th:if="${compras.isEmpty()}">Todavía no tienes compras. Tus operaciones aparecerán aquí.</p>
+    <div class="table-wrap" th:unless="${compras.isEmpty()}"><table><thead><tr><th>Producto</th><th>Tipo</th><th>Región</th><th>Fecha</th><th>Estado</th><th></th></tr></thead>
+      <tbody><tr th:each="compra : ${compras}"><td><strong th:text="${compra.tarjetaNombre}">Cyberpunk 2077</strong><small th:text="${compra.plataforma.nombre}">Steam</small></td>
+        <td th:text="${compra.tipoProducto == null ? 'Producto digital' : compra.tipoProducto.nombre}">Juego digital</td><td th:text="${compra.region}">Global</td><td th:text="${#temporals.format(compra.fecha,'dd/MM/yyyy HH:mm')}">25/12/2026</td>
+        <td><span class="status" th:classappend="${compra.estado == 'PAGADA' ? ' paid' : (compra.estado == 'RECHAZADA' ? ' rejected' : ' pending')}" th:text="${compra.estado}">PENDIENTE</span></td>
+        <td><a class="text-link" th:href="@{/compras/{id}(id=${compra.operacionId})}">Ver detalle →</a></td></tr></tbody></table></div>
+  </section>
+</main>
+<script th:src="@{/js/catalogo-juegos.js}" defer></script>
+<footer><a th:href="${portalUrl}">DigiMAX</a><span>Catálogo simulado para proyecto universitario.</span><a href="#catalogo">Volver arriba ↑</a></footer>
+</body></html>

@@ -23,6 +23,7 @@ Desarrollado en la **Fundación Universitaria Tecnológico Comfenalco** por:
 | `Correo` | 8084 | API interna para el envío de correo mediante SMTP. |
 | `Pagos` | 8085 | API para iniciar y consultar pagos simulados, con solicitudes y estados persistidos en MongoDB; Billetera y RecargasMovil la usan como medio de pago. |
 | `Streaming` | 8091 | Catálogo de Netflix, Amazon Prime, Disney+, HBO Max, Paramount+, Crunchyroll, YouTube Premium y Spotify con planes mensuales, anuales y de estudiantes en COP; cobra mediante Pagos y envía por correo un código de activación de un solo uso. |
+| `Juegos` | 8092 | Catálogo simulado de juegos digitales populares, tarjetas Steam/PlayStation/Xbox/Nintendo y monedas virtuales para Fortnite y Roblox; cobra mediante Pagos y entrega códigos ficticios. |
 | `Lector` | 8086 | Registra tarjetas Digitrans RFID en inventario y consulta tarjetas vinculadas e historial de titulares. |
 | `Seguridad` | 8088 | Centro de cuenta para consultar y revocar sesiones asociadas a la identidad central de Acceso. |
 | `Orquestador` | 8087 | Panel local para supervisar, detener y reiniciar los demás módulos; escribe logs en `Orquestador/logs/`. |
@@ -82,10 +83,13 @@ Cada módulo persistente usa una base MongoDB independiente:
 | `Billetera` | `BILLETERA_MONGODB_URI` | `mongodb://localhost:27017/digitrans_billetera` |
 | `RecargasMovil` | `RECARGAS_MONGODB_URI` | `mongodb://localhost:27017/digitrans_recargas` |
 | `Streaming` | `STREAMING_MONGODB_URI` | `mongodb://localhost:27017/digitrans_streaming` |
+| `Juegos` | `JUEGOS_MONGODB_URI` | `mongodb://localhost:27017/digitrans_juegos` |
 | `Comunicaciones` | `COMUNICACIONES_MONGODB_URI` | `mongodb://localhost:27017/digitrans_comunicaciones` |
 | `Lector` | `LECTOR_MONGODB_URI` | `mongodb://localhost:27017/digitrans_lector` |
 
 Streaming guarda planes, compras y códigos en `digitrans_streaming`. El flujo es: el usuario elige un plan (`POST /comprar`), Streaming inicia el pago en Pagos con la compra como referencia idempotente y, cuando Pagos informa `APROBADO`, genera un código `PREFIJO-XXXX-XXXX-XXXX-XXXX`, guarda solo su hash SHA-256 y lo envía por Correo al comprador. El usuario lo escribe en **Activar un código**; cada código funciona una vez y solo en la cuenta compradora, con límite de 5 intentos fallidos cada 15 minutos. Un proceso programado concilia pagos pendientes y reintenta correos fallidos; el reenvío invalida el código anterior. Los administradores pueden ajustar precios y reenviar códigos en `/admin`. La activación es **simulada**: no se vincula ninguna cuenta real de las plataformas. Los planes de estudiantes piden confirmar la verificación de la plataforma (SheerID); Digitrans no la valida. Los precios iniciales (COP, IVA incluido; mensuales o anuales) son una referencia de diciembre de 2026 y se editan desde `/admin`. Variables propias: `STREAMING_MONGODB_URI`, `STREAMING_PUBLIC_URL`.
+
+Juegos organiza tres tipos de producto: juegos digitales populares de Steam/Epic, tarjetas de regalo y monedas virtuales (Pavos de Fortnite y Robux de Roblox). El catálogo incluye búsqueda, orden por precio y filtros de categoría/plataforma. Los moderadores (`ROLE_MODERATOR`) pueden agregar juegos con portada subida, categoría y plataforma, y descargar reportes Excel filtrados por plataforma, juego y categoría desde `/moderador`; los administradores también pueden usar ese panel y ajustar precio/disponibilidad en `/admin`. El usuario consulta las compras en su historial; al aprobarse aparece un código ficticio. No se venden claves comerciales ni se acredita moneda real. Los precios y códigos son de demostración en COP. Variable propia: `JUEGOS_MONGODB_URI`.
 
 Pagos persiste las referencias de idempotencia y los estados en `digitrans_pagos`. El proveedor sigue simulado, pero reiniciar el servicio ya no borra las solicitudes. En el perfil Atlas, `PAGOS_MONGODB_URI` puede derivarse de `ACCESO_MONGODB_URI` con el nombre de base `digitrans_pagos`.
 
@@ -145,6 +149,13 @@ Set-Location .\Acceso
 .\gradlew.bat bootRun
 ```
 
+Para iniciar Juegos individualmente:
+
+```powershell
+Set-Location .\Juegos\Juegos
+.\gradlew.bat bootRun
+```
+
 Otros ejemplos: ejecuta `.\gradlew.bat bootRun` desde `Billetera`, `RecargasMovil` o `Correo`; para Transporte, ejecuta `.\gradlew.bat bootRun` desde `Transporte`; para Pagos, ejecuta `.\Pagos\gradlew.bat -p Pagos bootRun` desde la raíz.
 
 RecargasMovil inicia un pago en Pagos y deja la recarga en `PAGO_PENDIENTE`. Por ahora, Pagos aprueba automáticamente los pagos simulados después de 10 segundos; luego usa **Revisar pago** en RecargasMovil. Para probar otros resultados, puedes usar `POST http://localhost:8085/api/pagos/{idProveedor}/rechazar` o `/cancelar` antes de la aprobación automática. Solo cuando Pagos responde `APROBADO` la recarga pasa a `SIMULADA`; un pago rechazado o cancelado deja la recarga en `RECHAZADA`. Este flujo no descuenta de Billetera ni envía saldo al operador.
@@ -157,7 +168,9 @@ Con todos los módulos activos, la página principal está en <http://localhost:
 
 ## Ejecutar con Docker
 
-La configuración de Docker ejecuta Acceso, Transporte, Billetera, RecargasMovil, Streaming, Correo, Pagos, Lector, Seguridad y una instancia propia de MongoDB. Orquestador queda fuera de Compose porque su implementación actual inicia y detiene procesos mediante comandos de Windows; los servicios de la plataforma se administran con Docker Compose.
+Compose incluye Juegos en el puerto `8092`; configura `DOCKER_JUEGOS_MONGODB_URI` si quieres conectarlo a una base externa.
+
+La configuración de Docker ejecuta Acceso, Transporte, Billetera, RecargasMovil, Streaming, Juegos, Correo, Pagos, Lector, Seguridad y una instancia propia de MongoDB. Orquestador queda fuera de Compose porque su implementación actual inicia y detiene procesos mediante comandos de Windows; los servicios de la plataforma se administran con Docker Compose.
 
 Necesitas Docker Desktop con Docker Compose v2. Desde PowerShell, en la raíz del repositorio:
 
@@ -173,11 +186,11 @@ Luego construye e inicia los servicios:
 docker compose up --build
 ```
 
-Abre Acceso en <http://localhost:8080>. Seguridad queda disponible en <http://localhost:8088>; los demás módulos están en los puertos `8081` a `8086`. Para detenerlos, usa `Ctrl+C`; para iniciarlos después en segundo plano, agrega `-d` al comando. `docker compose down` detiene y elimina los contenedores, pero conserva los datos de MongoDB en el volumen `mongodb-data`. Para borrar también esos datos, Docker requiere `docker compose down -v`.
+Abre Acceso en <http://localhost:8080>. Seguridad queda disponible en <http://localhost:8088>; Juegos está en `8092` y los demás módulos están en los puertos `8081` a `8086` y `8091`. Para detenerlos, usa `Ctrl+C`; para iniciarlos después en segundo plano, agrega `-d` al comando. `docker compose down` detiene y elimina los contenedores, pero conserva los datos de MongoDB en el volumen `mongodb-data`. Para borrar también esos datos, Docker requiere `docker compose down -v`.
 
 MongoDB queda disponible en `localhost:27018` para herramientas locales, evitando el puerto `27017` de una instalación MongoDB que ya tengas. Puedes cambiarlo con `MONGO_PORT` en `.env`. La primera ejecución puede tardar mientras Docker descarga imágenes y compila las aplicaciones.
 
-Por defecto, los servicios usan el MongoDB local del Compose, incluso si tienes URI de Atlas configuradas para el arranque tradicional de DigiMAX. Si quieres que la versión Docker use Atlas, configura las variables `DOCKER_ACCESO_MONGODB_URI`, `DOCKER_PAGOS_MONGODB_URI`, `DOCKER_TRANSPORTE_MONGODB_URI`, `DOCKER_BILLETERA_MONGODB_URI`, `DOCKER_RECARGAS_MONGODB_URI`, `DOCKER_STREAMING_MONGODB_URI` y `DOCKER_LECTOR_MONGODB_URI` en `.env`; al hacerlo, los servicios escribirán en esas bases externas y la instancia Mongo local quedará sin uso.
+Por defecto, los servicios usan el MongoDB local del Compose, incluso si tienes URI de Atlas configuradas para el arranque tradicional de DigiMAX. Si quieres que la versión Docker use Atlas, configura las variables `DOCKER_ACCESO_MONGODB_URI`, `DOCKER_PAGOS_MONGODB_URI`, `DOCKER_TRANSPORTE_MONGODB_URI`, `DOCKER_BILLETERA_MONGODB_URI`, `DOCKER_RECARGAS_MONGODB_URI`, `DOCKER_STREAMING_MONGODB_URI`, `DOCKER_JUEGOS_MONGODB_URI` y `DOCKER_LECTOR_MONGODB_URI` en `.env`; al hacerlo, los servicios escribirán en esas bases externas y la instancia Mongo local quedará sin uso.
 
 Las direcciones internas usan nombres de servicio de Compose; los enlaces abiertos por el navegador continúan usando `localhost`. El inicio de sesión de Google debe tener registrado el callback local `http://localhost:8080/login/oauth2/code/google`. Esta configuración está pensada para desarrollo local; no publiques sus puertos en Internet.
 
