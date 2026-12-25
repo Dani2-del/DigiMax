@@ -9,6 +9,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.User;
+import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
@@ -75,7 +76,7 @@ public class RemoteAccessAuthenticationFilter extends OncePerRequestFilter {
                     request.setAttribute(AccessIdentityClient.USER_ATTRIBUTE, identity);
                     String role = Usuario.ROLE_MODERATOR.equals(identity.role())
                             && !identity.isTransportModerator() ? Usuario.ROLE_USER : identity.role();
-                    User principal = User.withUsername(identity.email()).password("").authorities(role).build();
+                    UserDetails principal = User.withUsername(identity.email()).password("").authorities(role).build();
                     SecurityContextHolder.getContext().setAuthentication(
                             new UsernamePasswordAuthenticationToken(principal, null, principal.getAuthorities()));
                 }

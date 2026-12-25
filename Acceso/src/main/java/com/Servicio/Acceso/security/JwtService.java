@@ -59,6 +59,18 @@ public class JwtService {
     public String extractSessionId(String token) { return claims(token).getId(); }
     public Date extractExpiration(String token) { return claims(token).getExpiration(); }
 
+    public String extractUsername(String token) { return claims(token).getSubject(); }
+
+    public boolean isTokenValid(String token, UserDetails userDetails) {
+        Claims tokenClaims = claims(token);
+        return tokenClaims.getSubject() != null
+                && tokenClaims.getSubject().equals(userDetails.getUsername())
+                && tokenClaims.getExpiration() != null
+                && tokenClaims.getExpiration().after(new Date())
+                && userDetails.isEnabled()
+                && userDetails.isAccountNonLocked();
+    }
+
     private Claims claims(String token) {
         // Acceso's own filter validates user sessions; this parser is for trusted local issuance metadata.
         return Jwts.parser().verifyWith(publicKey).build()

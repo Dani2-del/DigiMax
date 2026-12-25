@@ -3,6 +3,7 @@ package com.Servicio.RecargasMovil.service;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.regex.Pattern;
 
@@ -51,10 +52,20 @@ public class RecargasService {
     }
 
     public List<PaqueteMovil> paquetesActivos() {
-        return operadoresActivos().stream()
-                .flatMap(operator -> paquetes
-                        .findByOperadorIdAndActivoTrueOrderByPrecioAsc(operator.getId()).stream())
+        List<OperadorMovil> activeOperators = operadoresActivos();
+        if (activeOperators.isEmpty()) {
+            return List.of();
+        }
+        Map<String, Integer> operatorOrder = new java.util.HashMap<>();
+        for (int i = 0; i < activeOperators.size(); i++) {
+            operatorOrder.put(activeOperators.get(i).getId(), i);
+        }
+        return paquetes.findByOperadorIdInAndActivoTrue(
+                        activeOperators.stream().map(OperadorMovil::getId).toList()).stream()
                 .filter(mobilePackage -> mobilePackage.getCategoria() != CategoriaPaquete.RECARGA_DINERO)
+                .sorted(java.util.Comparator
+                        .comparingInt((PaqueteMovil mobilePackage) -> operatorOrder.get(mobilePackage.getOperadorId()))
+                        .thenComparing(PaqueteMovil::getPrecio))
                 .toList();
     }
 

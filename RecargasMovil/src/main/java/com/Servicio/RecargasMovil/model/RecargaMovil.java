@@ -10,6 +10,7 @@ import org.springframework.data.mongodb.core.mapping.Document;
 
 @Document(collection = "recargas_movil")
 @CompoundIndex(name = "recargas_estado_fecha_idx", def = "{'estado': 1, 'fecha': 1}")
+@CompoundIndex(name = "recargas_usuario_fecha_idx", def = "{'usuarioId': 1, 'fecha': -1}")
 public class RecargaMovil {
 
     public static final String STATUS_PROCESSING = "PROCESANDO";

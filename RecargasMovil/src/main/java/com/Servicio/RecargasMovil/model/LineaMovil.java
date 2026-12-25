@@ -3,10 +3,12 @@ package com.Servicio.RecargasMovil.model;
 import java.time.LocalDateTime;
 
 import org.springframework.data.annotation.Id;
+import org.springframework.data.mongodb.core.index.CompoundIndex;
 import org.springframework.data.mongodb.core.index.Indexed;
 import org.springframework.data.mongodb.core.mapping.Document;
 
 @Document(collection = "lineas_movil")
+@CompoundIndex(name = "lineas_usuario_creada_idx", def = "{'usuarioId': 1, 'creadaEn': -1}")
 public class LineaMovil {
 
     @Id

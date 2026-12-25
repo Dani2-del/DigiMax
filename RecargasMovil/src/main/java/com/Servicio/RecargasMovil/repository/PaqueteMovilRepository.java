@@ -11,6 +11,8 @@ public interface PaqueteMovilRepository extends MongoRepository<PaqueteMovil, St
 
     List<PaqueteMovil> findByOperadorIdAndActivoTrueOrderByPrecioAsc(String operadorId);
 
+    List<PaqueteMovil> findByOperadorIdInAndActivoTrue(List<String> operatorIds);
+
     Optional<PaqueteMovil> findByOperadorIdAndNombreIgnoreCase(String operadorId, String nombre);
 
     List<PaqueteMovil> findAllByOrderByNombreAsc();

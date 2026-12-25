@@ -3,9 +3,11 @@ package com.Servicio.RecargasMovil.model;
 import java.math.BigDecimal;
 
 import org.springframework.data.annotation.Id;
+import org.springframework.data.mongodb.core.index.CompoundIndex;
 import org.springframework.data.mongodb.core.mapping.Document;
 
 @Document(collection = "paquetes_movil")
+@CompoundIndex(name = "paquetes_operador_activo_precio_idx", def = "{'operadorId': 1, 'activo': 1, 'precio': 1}")
 public class PaqueteMovil {
 
     @Id

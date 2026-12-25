@@ -27,3 +27,4 @@ mailpit-windows-amd64/
 *.log
 
 **/.gradle-cache/
+**/.gradle-user-home/

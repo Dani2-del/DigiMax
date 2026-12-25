@@ -21,6 +21,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestAttribute;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.client.ResourceAccessException;
+import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestClientResponseException;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
@@ -147,12 +148,13 @@ public class ServiceLandingController {
         } catch (IllegalArgumentException exception) {
             redirectAttributes.addFlashAttribute("error", exception.getMessage());
         } catch (ResourceAccessException exception) {
-            redirectAttributes.addFlashAttribute("error",
-                    "Pagos no está disponible. La operación queda pendiente y puedes revisar su estado sin crear otro pago.");
+            return "redirect:/transacciones/" + operationId + "?cargando=true";
         } catch (RestClientResponseException exception) {
             redirectAttributes.addFlashAttribute("error", "Pagos respondió con un error (HTTP "
                     + exception.getStatusCode().value()
                     + "). La operación queda pendiente; vuelve a revisar su estado.");
+        } catch (RestClientException exception) {
+            return "redirect:/transacciones/" + operationId + "?cargando=true";
         }
         return "redirect:/";
     }
@@ -173,12 +175,13 @@ public class ServiceLandingController {
         } catch (IllegalArgumentException exception) {
             redirectAttributes.addFlashAttribute("error", exception.getMessage());
         } catch (ResourceAccessException exception) {
-            redirectAttributes.addFlashAttribute("error",
-                    "Pagos no está disponible. La operación queda pendiente y puedes revisar su estado sin crear otro pago.");
+            return "redirect:/transacciones/" + operationId + "?cargando=true";
         } catch (RestClientResponseException exception) {
             redirectAttributes.addFlashAttribute("error", "Pagos respondió con un error (HTTP "
                     + exception.getStatusCode().value()
                     + "). La operación queda pendiente; revisa su estado antes de reintentar.");
+        } catch (RestClientException exception) {
+            return "redirect:/transacciones/" + operationId + "?cargando=true";
         }
         return "redirect:/";
     }
@@ -196,11 +199,12 @@ public class ServiceLandingController {
         } catch (IllegalArgumentException exception) {
             redirectAttributes.addFlashAttribute("error", exception.getMessage());
         } catch (ResourceAccessException exception) {
-            redirectAttributes.addFlashAttribute("error",
-                    "No se pudo consultar Pagos. La operación conserva su estado actual; inténtalo más tarde.");
+            return "redirect:/transacciones/" + operationId + "?cargando=true";
         } catch (RestClientResponseException exception) {
             redirectAttributes.addFlashAttribute("error", "Pagos respondió con un error (HTTP "
                     + exception.getStatusCode().value() + ").");
+        } catch (RestClientException exception) {
+            return "redirect:/transacciones/" + operationId + "?cargando=true";
         }
         return "redirect:/";
     }

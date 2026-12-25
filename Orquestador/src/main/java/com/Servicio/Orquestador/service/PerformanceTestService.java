@@ -47,11 +47,11 @@ public class PerformanceTestService {
 
     public record Dependency(String name, boolean available, String detail) { }
     public record Readiness(boolean enabled, boolean loginReady, boolean registrationReady, boolean transportReady,
-            boolean paymentsReady, boolean correoReady, boolean walletReady,
+            boolean paymentsReady, boolean correoReady, boolean walletReady, boolean mobileRechargeReady,
             String databaseName, List<Dependency> dependencies, RunStatus latestRun) { }
     public record RunRequest(String scenario, int vus, int iterations, String email, String password,
             boolean confirmHighVolume, boolean confirmTestDatabase, boolean confirmTransportTestAccount,
-            int rechargePassages, boolean confirmWalletTestAccount) { }
+            int rechargePassages, boolean confirmWalletTestAccount, boolean confirmMobileTestAccount) { }
     public record RunStatus(String id, String scenario, int vus, int iterations, String state,
             Instant startedAt, Instant finishedAt, long durationMs, String output) { }
 
@@ -62,9 +62,11 @@ public class PerformanceTestService {
     private final String transportAccessUrl;
     private final String paymentsUrl;
     private final String walletUrl;
+    private final String mobileUrl;
     private final String transportMongoUri;
     private final String paymentsMongoUri;
     private final String walletMongoUri;
+    private final String mobileMongoUri;
     private final String correoUrl;
     private final String mailpitUrl;
     private final String accessMongoUri;
@@ -87,6 +89,7 @@ public class PerformanceTestService {
     private volatile Process transportProcess;
     private volatile Process paymentsProcess;
     private volatile Process walletProcess;
+    private volatile Process mobileProcess;
 
     public PerformanceTestService(
             @Value("${orquestador.pruebas.enabled:false}") boolean enabled,
@@ -95,6 +98,7 @@ public class PerformanceTestService {
             @Value("${orquestador.pruebas.transport-url:http://127.0.0.1:8181}") String transportUrl,
             @Value("${orquestador.pruebas.payments-url:http://127.0.0.1:8185}") String paymentsUrl,
             @Value("${orquestador.pruebas.wallet-url:http://127.0.0.1:8199}") String walletUrl,
+            @Value("${orquestador.pruebas.mobile-url:http://127.0.0.1:8183}") String mobileUrl,
             @Value("${orquestador.pruebas.correo-url:http://127.0.0.1:8084}") String correoUrl,
             @Value("${orquestador.pruebas.mailpit-url:http://127.0.0.1:8025}") String mailpitUrl,
             @Value("${orquestador.pruebas.access-mongodb-uri:${ACCESO_MONGODB_URI:mongodb://localhost:27017/digitrans_acceso}}") String mongoUri,
@@ -109,9 +113,11 @@ public class PerformanceTestService {
         this.transportAccessUrl = this.accessUrl;
         this.paymentsUrl = requireLoopback(paymentsUrl, "Pagos");
         this.walletUrl = requireLoopback(walletUrl, "Billetera");
+        this.mobileUrl = requireLoopback(mobileUrl, "Recargas Móviles");
         this.transportMongoUri = databaseUri(System.getenv("TRANSPORTE_MONGODB_URI"), "digitrans_transporte_loadtest");
         this.paymentsMongoUri = databaseUri(System.getenv("PAGOS_MONGODB_URI"), "digitrans_pagos_loadtest");
         this.walletMongoUri = databaseUri(System.getenv("BILLETERA_MONGODB_URI"), "digitrans_billetera_loadtest");
+        this.mobileMongoUri = databaseUri(System.getenv("RECARGAS_MONGODB_URI"), "digitrans_recargas_loadtest");
         this.correoUrl = requireLoopback(correoUrl, "Correo");
         this.mailpitUrl = requireLoopback(mailpitUrl, "Mailpit");
         this.accessMongoUri = mongoUri;
@@ -157,6 +163,12 @@ public class PerformanceTestService {
         boolean walletOwned = walletProcess != null && walletProcess.isAlive() && walletResponds;
         boolean walletCanStart = !walletResponds && !isPortOpen(portOf(walletUrl))
                 && walletDatabaseSafe && accessDatabaseIsSafe() && jwtKeysReady && redisReady;
+        boolean mobileDatabaseSafe = "digitrans_recargas_loadtest".equals(databaseName(mobileMongoUri));
+        boolean mobileResponds = checkHttp(mobileUrl + "/", 302);
+        boolean mobileOwned = mobileProcess != null && mobileProcess.isAlive() && mobileResponds;
+        boolean mobileCanStart = !mobileResponds && !isPortOpen(portOf(mobileUrl))
+                && mobileDatabaseSafe && accessDatabaseIsSafe() && jwtKeysReady && redisReady
+                && hasProcessEnvironment("PAGOS_SERVICE_API_KEY");
         boolean paymentsCanStart = !paymentsResponds && !isPortOpen(portOf(paymentsUrl))
                 && paymentsDatabaseSafe && hasProcessEnvironment("PAGOS_SERVICE_API_KEY");
         boolean paymentsReady = enabled && k6Ready && paymentsDatabaseSafe
@@ -166,6 +178,10 @@ public class PerformanceTestService {
                 && (mailpitRunning || mailpitCanStart);
         boolean walletReady = enabled && k6Ready && redisReady && jwtKeysReady && walletDatabaseSafe && accessDatabaseIsSafe()
                 && correoReady && (accessOwned || accessCanStart) && (walletOwned || walletCanStart);
+        boolean mobileRechargeReady = enabled && k6Ready && redisReady && jwtKeysReady && mobileDatabaseSafe
+                && paymentsDatabaseSafe && accessDatabaseIsSafe() && hasProcessEnvironment("PAGOS_SERVICE_API_KEY")
+                && (accessOwned || accessCanStart) && (paymentsOwned || paymentsCanStart)
+                && (walletOwned || walletCanStart) && (mobileOwned || mobileCanStart);
         String paymentsDetail = paymentsOwned ? "Servicio de pagos simulado iniciado por Orquestador"
                 : paymentsResponds ? "Puerto 8185 ocupado por una instancia no controlada"
                 : paymentsMongoUri == null ? "No se recibió PAGOS_MONGODB_URI al iniciar Orquestador"
@@ -216,6 +232,21 @@ public class PerformanceTestService {
                         : transportResponds ? "Puerto de Transporte ocupado por una instancia no controlada"
                         : transportCanStart ? "Se iniciará aislado en el puerto local 8181"
                                 : "Falta URI de Transporte o una dependencia de pruebas"));
+        dependencies.add(new Dependency("Pagos para Recargas Móviles", paymentsOwned || paymentsCanStart,
+                paymentsDetail));
+        dependencies.add(new Dependency("Billetera para Recargas Móviles", walletOwned || walletCanStart,
+                walletOwned ? "Instancia aislada disponible en el puerto local 8199"
+                        : walletCanStart ? "Se iniciará aislada en el puerto local 8199"
+                                : "Falta la base aislada de Billetera o una dependencia local"));
+        dependencies.add(new Dependency("Base de datos de Recargas Móviles", mobileDatabaseSafe,
+                mobileDatabaseSafe ? "Nombre detectado: " + databaseName(mobileMongoUri)
+                        : mobileMongoUri == null ? "No se recibió RECARGAS_MONGODB_URI al iniciar Orquestador"
+                                : "La URI debe apuntar exactamente a digitrans_recargas_loadtest"));
+        dependencies.add(new Dependency("Recargas Móviles", mobileOwned || mobileCanStart,
+                mobileOwned ? "Instancia aislada iniciada por Orquestador"
+                        : mobileResponds ? "Puerto de Recargas Móviles ocupado por una instancia no controlada"
+                        : mobileCanStart ? "Se iniciará aislado en el puerto local 8183"
+                                : "Falta una URI aislada, Redis, claves JWT o la clave de Pagos"));
 
         boolean loginReady = enabled && k6Ready && redisReady && jwtKeysReady && databaseSafe && accessDatabaseIsSafe()
                 && (accessOwned || accessCanStart);
@@ -225,7 +256,7 @@ public class PerformanceTestService {
                 && transportDatabaseSafe && paymentsDatabaseSafe && transportAccessResponds
                 && (transportOwned || transportCanStart) && (paymentsOwned || paymentsCanStart);
         return new Readiness(enabled, loginReady, registrationReady, transportReady, paymentsReady, correoReady,
-                walletReady,
+                walletReady, mobileRechargeReady,
                 accessDatabase, List.copyOf(dependencies), status());
     }
 
@@ -237,7 +268,7 @@ public class PerformanceTestService {
         if (request == null || request.scenario() == null
                 || !(request.scenario().equals("login") || request.scenario().equals("registration")
                         || List.of("transport", "transport-ride", "transport-recharge", "payments", "correo",
-                                "wallet-browse").contains(request.scenario()))) {
+                                "wallet-browse", "mobile-recharge").contains(request.scenario()))) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Escenario de prueba desconocido.");
         }
         if (request.vus() < 1 || request.vus() > maxVus || request.iterations() < request.vus()
@@ -253,7 +284,8 @@ public class PerformanceTestService {
         if (needsPassword && (request.password() == null || request.password().length() < 8 || request.password().length() > 200)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "La contraseña de prueba debe tener entre 8 y 200 caracteres.");
         }
-        boolean usesAccountPool = request.scenario().startsWith("transport") || request.scenario().startsWith("wallet-");
+        boolean usesAccountPool = request.scenario().startsWith("transport") || request.scenario().startsWith("wallet-")
+                || request.scenario().equals("mobile-recharge");
         List<String> emailPool = usesAccountPool
                 ? parseTransportEmails(request.email()) : List.of();
         if (usesAccountPool && emailPool.size() < request.vus()) {
@@ -293,6 +325,11 @@ public class PerformanceTestService {
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
                     "Billetera requiere Acceso y Billetera en bases aisladas, y confirmar las cuentas de prueba.");
         }
+        if (request.scenario().equals("mobile-recharge")
+                && (!ready.mobileRechargeReady() || !request.confirmMobileTestAccount())) {
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
+                    "Recargas Móviles requiere Acceso, Pagos, Billetera y Recargas Móviles aislados; confirma las cuentas de prueba.");
+        }
         if (request.scenario().equals("payments") && !ready.paymentsReady()) {
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
                     "No se puede preparar Pagos simulado; revisa la URI aislada y PAGOS_SERVICE_API_KEY.");
@@ -319,6 +356,7 @@ public class PerformanceTestService {
                     case "payments" -> "payments.js";
                     case "correo" -> "correo.js";
                     case "wallet-browse" -> "wallet-browse.js";
+                    case "mobile-recharge" -> "mobile-recharge.js";
                     default -> "transport-recharge.js";
                 });
         if (!Files.isRegularFile(script)) {
@@ -363,10 +401,14 @@ public class PerformanceTestService {
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
                     "No se puede preparar Billetera. Revisa Acceso, Correo/Mailpit y las bases aisladas en el laboratorio.");
         }
+        if ("mobile".equals(module) && !ready.mobileRechargeReady()) {
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
+                    "No se puede preparar Recargas Móviles. Revisa las dependencias y bases aisladas indicadas en el laboratorio.");
+        }
         if ("access".equals(module) && !ready.loginReady()) {
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "No se puede preparar Acceso. Revisa Acceso, k6 y la base aislada en el laboratorio.");
         }
-        if (!List.of("access", "transport", "payments", "correo", "wallet").contains(module)) {
+        if (!List.of("access", "transport", "payments", "correo", "wallet", "mobile").contains(module)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Módulo de pruebas desconocido.");
         }
         try {
@@ -392,6 +434,11 @@ public class PerformanceTestService {
                 ensureTestCorreo();
                 ensureAccess();
                 ensureTestWallet();
+            } else if ("mobile".equals(module)) {
+                ensureAccess();
+                ensureTestPayments();
+                ensureTestWallet();
+                ensureTestMobileRecharge();
             }
         } catch (IOException | InterruptedException exception) {
             if (exception instanceof InterruptedException) Thread.currentThread().interrupt();
@@ -410,6 +457,7 @@ public class PerformanceTestService {
             case "correo" -> "correo-loadtest.log";
             case "payments" -> "pagos-loadtest.log";
             case "wallet" -> "billetera-loadtest.log";
+            case "mobile" -> "recargas-moviles-loadtest.log";
             case "transport" -> "transporte-loadtest.log";
             default -> throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Log de pruebas desconocido.");
         };
@@ -438,6 +486,11 @@ public class PerformanceTestService {
             } else if (run.scenario.startsWith("wallet-")) {
                 ensureAccess();
                 ensureTestWallet();
+            } else if ("mobile-recharge".equals(run.scenario)) {
+                ensureAccess();
+                ensureTestPayments();
+                ensureTestWallet();
+                ensureTestMobileRecharge();
             } else {
                 ensureAccess();
             }
@@ -626,6 +679,32 @@ public class PerformanceTestService {
         awaitHttp(transportUrl + "/login", 302, 120, transportProcess, "Transporte aislado");
     }
 
+    private synchronized void ensureTestMobileRecharge() throws IOException, InterruptedException {
+        if (mobileProcess != null && mobileProcess.isAlive() && checkHttp(mobileUrl + "/", 302)) return;
+        if (!"digitrans_recargas_loadtest".equals(databaseName(mobileMongoUri)) || mobileMongoUri == null
+                || !accessDatabaseIsSafe() || !hasProcessEnvironment("PAGOS_SERVICE_API_KEY")) {
+            throw new IllegalStateException("Recargas Móviles requiere RECARGAS_MONGODB_URI aislada y Pagos simulado.");
+        }
+        if (isPortOpen(portOf(mobileUrl))) {
+            throw new IllegalStateException("El puerto de Recargas Móviles de pruebas ya está ocupado; no se modificó esa instancia.");
+        }
+        ProcessBuilder builder = gradleBootRun(projectRoot.resolve("RecargasMovil"), "recargas-moviles-loadtest.log", null);
+        Map<String, String> environment = builder.environment();
+        addGradleEnvironment(environment);
+        environment.put("SERVER_PORT", portOf(mobileUrl));
+        environment.put("SERVER_ADDRESS", "127.0.0.1");
+        environment.put("RECARGAS_MONGODB_URI", mobileMongoUri);
+        environment.put("ACCESO_BASE_URL", accessUrl);
+        environment.put("BILLETERA_BASE_URL", walletUrl);
+        environment.put("PAGOS_BASE_URL", paymentsUrl);
+        environment.put("APP_COOKIE_SECURE", "false");
+        copyEnvironment("APP_JWT_PUBLIC_KEY", environment);
+        copyEnvironment("REDIS_URL", environment);
+        copyEnvironment("PAGOS_SERVICE_API_KEY", environment);
+        mobileProcess = builder.start();
+        awaitHttp(mobileUrl + "/", 302, 120, mobileProcess, "Recargas Móviles aislado");
+    }
+
     private ProcessBuilder gradleBootRun(Path directory, String logName, String profileArgument) {
         List<String> command = new ArrayList<>(List.of("cmd.exe", "/c", "gradlew.bat", "--no-daemon", "bootRun"));
         if (profileArgument != null) command.add(profileArgument);
@@ -758,6 +837,7 @@ public class PerformanceTestService {
         put(environment, "USERPROFILE", userProfile);
         if (run.scenario.startsWith("transport")) environment.put("BASE_URL", transportAccessUrl);
         else if (run.scenario.startsWith("wallet-")) environment.put("BASE_URL", accessUrl);
+        else if ("mobile-recharge".equals(run.scenario)) environment.put("BASE_URL", accessUrl);
         else if ("login".equals(run.scenario) || "registration".equals(run.scenario)) environment.put("BASE_URL", accessUrl);
         environment.put("VUS", Integer.toString(run.vus));
         environment.put("ITERATIONS", Integer.toString(run.iterations));
@@ -776,6 +856,10 @@ public class PerformanceTestService {
             environment.put("LOGIN_EMAILS", String.join(";", emailPool));
             environment.put("LOGIN_PASSWORD", password);
             environment.put("WALLET_URL", walletUrl);
+        } else if ("mobile-recharge".equals(run.scenario)) {
+            environment.put("LOGIN_EMAILS", String.join(";", emailPool));
+            environment.put("LOGIN_PASSWORD", password);
+            environment.put("MOBILE_URL", mobileUrl);
         } else if ("registration".equals(run.scenario)) {
             environment.put("MAILPIT_URL", mailpitUrl);
             environment.put("REGISTRATION_PASSWORD", password);
@@ -936,12 +1020,14 @@ public class PerformanceTestService {
         stopManagedProcess(transportProcess);
         stopManagedProcess(paymentsProcess);
         stopManagedProcess(walletProcess);
+        stopManagedProcess(mobileProcess);
         accessProcess = null;
         correoProcess = null;
         mailpitProcess = null;
         transportProcess = null;
         paymentsProcess = null;
         walletProcess = null;
+        mobileProcess = null;
     }
 
     public synchronized void stopManagedEnvironment() {
@@ -955,12 +1041,14 @@ public class PerformanceTestService {
         stopManagedProcess(transportProcess);
         stopManagedProcess(paymentsProcess);
         stopManagedProcess(walletProcess);
+        stopManagedProcess(mobileProcess);
         accessProcess = null;
         correoProcess = null;
         mailpitProcess = null;
         transportProcess = null;
         paymentsProcess = null;
         walletProcess = null;
+        mobileProcess = null;
     }
 
     private static void stopManagedProcess(Process process) {
