@@ -9,6 +9,7 @@ import org.springframework.data.mongodb.core.mapping.Document;
 
 @Document(collection = "sesiones_usuario")
 @CompoundIndex(name = "usuario_sesion_activa_idx", def = "{'usuarioId': 1, 'revocadaEn': 1, 'expiraEn': 1}")
+@CompoundIndex(name = "usuario_sesion_reciente_idx", def = "{'usuarioId': 1, 'revocadaEn': 1, 'creadaEn': -1}")
 public class UserSession {
 
     @Id

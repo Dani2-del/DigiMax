@@ -19,7 +19,7 @@ public class OrquestadorAccessFilter extends OncePerRequestFilter {
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
         String path = request.getServletPath();
-        return path.equals("/login.html") || path.equals("/acceso") || path.equals("/salir")
+        return path.equals("/login.html") || path.equals("/acceso") || path.equals("/salir") || path.equals("/modo")
                 || path.startsWith("/css/") || path.startsWith("/js/")
                 || path.startsWith("/images/") || path.startsWith("/error");
     }

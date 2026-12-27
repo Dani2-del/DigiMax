@@ -7,6 +7,8 @@ import java.util.Optional;
 import java.util.UUID;
 import java.time.Duration;
 
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
@@ -14,6 +16,7 @@ import org.springframework.stereotype.Service;
 import com.Servicio.Acceso.model.UserSession;
 import com.Servicio.Acceso.repository.UserSessionRepository;
 import com.Servicio.Acceso.repository.UsuarioRepository;
+import com.Servicio.Acceso.security.AuthenticatedUserPrincipal;
 import com.Servicio.Acceso.security.JwtService;
 
 import jakarta.servlet.http.HttpServletRequest;
@@ -44,6 +47,22 @@ public class UserSessionService {
         UserSession session = new UserSession();
         session.setId(sessionId);
         session.setUsuarioId(account.getId());
+        session.setUserAgent(limit(request.getHeader("User-Agent"), 512));
+        session.setCreadaEn(now);
+        session.setUltimaActividadEn(now);
+        session.setExpiraEn(jwtService.extractExpiration(token).toInstant());
+        sessions.insert(session);
+        return token;
+    }
+
+    /** Creates a session from the account data already loaded by authentication. */
+    public String createSessionToken(AuthenticatedUserPrincipal principal, HttpServletRequest request) {
+        String sessionId = UUID.randomUUID().toString();
+        String token = jwtService.generateSessionToken(principal, sessionId);
+        Instant now = Instant.now();
+        UserSession session = new UserSession();
+        session.setId(sessionId);
+        session.setUsuarioId(principal.id());
         session.setUserAgent(limit(request.getHeader("User-Agent"), 512));
         session.setCreadaEn(now);
         session.setUltimaActividadEn(now);
@@ -108,9 +127,9 @@ public class UserSessionService {
 
     public List<SessionView> activeSessions(String userId, String currentSessionId) {
         Instant now = Instant.now();
-        return sessions.findByUsuarioIdAndRevocadaEnIsNullAndExpiraEnAfterOrderByCreadaEnDesc(userId, now)
+        return sessions.findByUsuarioIdAndRevocadaEnIsNullAndExpiraEnAfter(userId, now,
+                        PageRequest.of(0, 100, Sort.by(Sort.Direction.DESC, "creadaEn")))
                 .stream()
-                .limit(100)
                 .map(session -> new SessionView(session.getId(), session.getUserAgent(),
                         session.getCreadaEn(), session.getUltimaActividadEn(), session.getExpiraEn(),
                         session.getId().equals(currentSessionId)))

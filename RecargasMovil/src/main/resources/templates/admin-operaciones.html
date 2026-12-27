@@ -53,8 +53,8 @@
           <thead><tr><th>Operación</th><th>Usuario</th><th>Operador / línea</th><th>Concepto</th><th>Importe</th><th>Estado</th><th>Pago simulado</th><th>Fecha</th></tr></thead>
           <tbody>
             <tr th:each="recarga : ${recargasPage.content}">
-              <td class="mono" th:text="${recarga.operacionId}">id</td>
-              <td th:text="${recarga.usuarioId}">usuario</td>
+              <td class="mono" th:text="${recarga.numeroTransaccion != null ? #numbers.formatInteger(recarga.numeroTransaccion, 1, 'POINT') : '—'}">27.190</td>
+              <td th:text="${usuariosPorId[recarga.usuarioId] != null ? usuariosPorId[recarga.usuarioId] : 'Usuario no disponible'}">Usuario</td>
               <td><strong th:text="${recarga.operador}">Operador</strong><span class="subtext" th:text="${recarga.telefono}">línea</span></td>
               <td th:text="${recarga.paquete}">Concepto</td>
               <td th:text="${recarga.monto != null ? '$' + #numbers.formatDecimal(recarga.monto, 1, 2) : '—'}">—</td>

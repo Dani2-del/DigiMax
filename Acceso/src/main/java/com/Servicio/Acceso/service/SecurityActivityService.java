@@ -43,13 +43,18 @@ public class SecurityActivityService {
 
     /** Stores a successful login and its durable email notice in the same Mongo document. */
     public void recordLogin(Usuario user, String type, String description) {
-        if (user == null || user.getId() == null) {
+        recordLoginForUserId(user == null ? null : user.getId(), type, description);
+    }
+
+    /** Stores the event using the authenticated account id without another user lookup. */
+    public void recordLoginForUserId(String userId, String type, String description) {
+        if (userId == null || userId.isBlank()) {
             return;
         }
         try {
             Instant now = Instant.now();
             SecurityActivityEvent event = new SecurityActivityEvent();
-            event.setUsuarioId(user.getId());
+            event.setUsuarioId(userId);
             event.setTipo(type);
             event.setDescripcion(description);
             event.setOcurrioEn(now);

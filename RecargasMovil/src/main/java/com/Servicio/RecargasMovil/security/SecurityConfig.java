@@ -11,8 +11,9 @@ import org.springframework.http.ResponseCookie;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.session.SessionManagementFilter;
+import org.springframework.security.web.authentication.session.NullAuthenticatedSessionStrategy;
 import org.springframework.security.web.csrf.CsrfFilter;
-import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 import org.springframework.security.web.csrf.CsrfTokenRepository;
 
@@ -78,8 +79,9 @@ public class SecurityConfig {
                         .requestMatchers("/css/**", "/js/**", "/images/**", "/error", "/error/**").permitAll()
                         .requestMatchers("/admin/**").hasAnyAuthority("MODERATOR_RECARGAS_MOVIL", "ROLE_ADMIN")
                         .anyRequest().authenticated())
-                .addFilterBefore(authenticationFilter, UsernamePasswordAuthenticationFilter.class)
-                .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .sessionManagement(session -> session
+                        .sessionCreationPolicy(SessionCreationPolicy.STATELESS)
+                        .sessionAuthenticationStrategy(new NullAuthenticatedSessionStrategy()))
                 .exceptionHandling(exception -> exception.authenticationEntryPoint(
                         (request, response, authException) -> response.sendRedirect(accesoUrl + "/login"))
                         .accessDeniedPage("/error/403"))
@@ -97,6 +99,7 @@ public class SecurityConfig {
                         })
                         .logoutSuccessHandler((request, response, authentication) ->
                                 response.sendRedirect(accesoUrl + "/")));
+        http.addFilterAfter(authenticationFilter, SessionManagementFilter.class);
         http.addFilterBefore(sameOriginUserManagementFilter, CsrfFilter.class);
         return http.build();
     }

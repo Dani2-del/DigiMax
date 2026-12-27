@@ -5,8 +5,10 @@ import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Map;
 import java.util.Set;
 import java.util.regex.Pattern;
@@ -16,6 +18,7 @@ import java.util.stream.Stream;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
@@ -60,6 +63,7 @@ import com.Servicio.RecargasMovil.repository.PaqueteMovilRepository;
 import com.Servicio.RecargasMovil.repository.RecargaMovilRepository;
 import com.Servicio.RecargasMovil.service.RecargasExcelReportService;
 import com.Servicio.RecargasMovil.service.RecargasService;
+import com.Servicio.RecargasMovil.service.NumeroTransaccionService;
 
 import jakarta.servlet.http.HttpServletRequest;
 
@@ -77,7 +81,28 @@ public class AdminCatalogController {
     private final MongoTemplate mongoTemplate;
     private final RecargasExcelReportService excelReportService;
     private final String accesoUrl;
+    private final NumeroTransaccionService numeroTransaccionService;
     private final RestClient restClient = RestClient.create();
+
+    @Autowired
+    public AdminCatalogController(
+            RecargasService recargasService,
+            OperadorMovilRepository operadores,
+            PaqueteMovilRepository paquetes,
+            RecargaMovilRepository recargas,
+            MongoTemplate mongoTemplate,
+            RecargasExcelReportService excelReportService,
+            @Value("${app.acceso.base-url}") String accesoUrl,
+            NumeroTransaccionService numeroTransaccionService) {
+        this.recargasService = recargasService;
+        this.operadores = operadores;
+        this.paquetes = paquetes;
+        this.recargas = recargas;
+        this.mongoTemplate = mongoTemplate;
+        this.excelReportService = excelReportService;
+        this.accesoUrl = accesoUrl;
+        this.numeroTransaccionService = numeroTransaccionService;
+    }
 
     public AdminCatalogController(
             RecargasService recargasService,
@@ -86,14 +111,9 @@ public class AdminCatalogController {
             RecargaMovilRepository recargas,
             MongoTemplate mongoTemplate,
             RecargasExcelReportService excelReportService,
-            @Value("${app.acceso.base-url}") String accesoUrl) {
-        this.recargasService = recargasService;
-        this.operadores = operadores;
-        this.paquetes = paquetes;
-        this.recargas = recargas;
-        this.mongoTemplate = mongoTemplate;
-        this.excelReportService = excelReportService;
-        this.accesoUrl = accesoUrl;
+            String accesoUrl) {
+        this(recargasService, operadores, paquetes, recargas, mongoTemplate,
+                excelReportService, accesoUrl, null);
     }
 
     @ModelAttribute("serviciosUrl")
@@ -222,7 +242,11 @@ public class AdminCatalogController {
             @RequestParam(required = false) LocalDate desde,
             @RequestParam(required = false) LocalDate hasta,
             @RequestParam(defaultValue = "0") int pagina,
-            Model model) {
+            Model model,
+            HttpServletRequest request) {
+        if (numeroTransaccionService != null) {
+            numeroTransaccionService.initializeIfNeeded();
+        }
         var allOperators = operadores.findAll();
         int pageIndex = Math.max(0, pagina);
         boolean invalidDates = desde != null && hasta != null && desde.isAfter(hasta);
@@ -240,6 +264,7 @@ public class AdminCatalogController {
 
         model.addAttribute("operadores", allOperators);
         model.addAttribute("recargasPage", rechargePage);
+        model.addAttribute("usuariosPorId", loadUserNames(rechargePage, request));
         model.addAttribute("filtroQ", q);
         model.addAttribute("filtroEstado", estado);
         model.addAttribute("filtroOperador", operadorId);
@@ -252,6 +277,47 @@ public class AdminCatalogController {
                 : null);
         addSummary(model);
         return "admin-operaciones";
+    }
+
+    public String operations(
+            String q, String estado, String operadorId, String tipo,
+            LocalDate desde, LocalDate hasta, int pagina, Model model) {
+        return operations(q, estado, operadorId, tipo, desde, hasta, pagina, model, null);
+    }
+
+    private Map<String, String> loadUserNames(Page<RecargaMovil> rechargePage, HttpServletRequest request) {
+        Map<String, String> names = new HashMap<>();
+        Object tokenValue = request == null
+                ? null
+                : request.getAttribute(RemoteAccessAuthenticationFilter.TOKEN_ATTRIBUTE);
+        if (!(tokenValue instanceof String token) || token.isBlank()) {
+            rechargePage.getContent().forEach(recharge -> names.put(recharge.getUsuarioId(), "Usuario no disponible"));
+            return names;
+        }
+
+        rechargePage.getContent().stream()
+                .map(RecargaMovil::getUsuarioId)
+                .filter(userId -> userId != null && !userId.isBlank())
+                .distinct()
+                .forEach(userId -> {
+                    String name = "Usuario no disponible";
+                    try {
+                        String encodedId = UriUtils.encodePathSegment(userId, StandardCharsets.UTF_8);
+                        Map<?, ?> account = restClient.get()
+                                .uri(accesoUrl + "/api/admin/users/" + encodedId)
+                                .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                                .retrieve()
+                                .body(Map.class);
+                        if (account != null && account.get("name") instanceof String accountName
+                                && !accountName.isBlank()) {
+                            name = accountName;
+                        }
+                    } catch (RestClientResponseException | ResourceAccessException exception) {
+                        LOGGER.debug("No se pudo resolver el nombre de una cuenta de Recargas mediante Acceso.");
+                    }
+                    names.put(userId, name);
+                });
+        return names;
     }
 
     @GetMapping("/operadores")

@@ -7,7 +7,7 @@
     <a th:href="@{/}">Centro de seguridad</a>
     <a th:if="${identity != null and identity.hasPassword()}" th:href="@{/account/password}">Contraseña</a>
     <a th:href="@{/account/email}">Correo</a>
-    <a th:href="@{/#sessions}">Sesiones</a>
+    <a href="#sessions" data-open-security-dialog="sessions">Sesiones</a>
     <a th:href="${accesoUrl + '/servicios'}">Servicios</a>
   </div>
 </nav>

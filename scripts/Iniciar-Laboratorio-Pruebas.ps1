@@ -199,6 +199,7 @@ try {
         ($null -eq $configuration.PaymentsMongoUri) -or
         ($null -eq $configuration.WalletMongoUri) -or
         ($null -eq $configuration.MobileMongoUri) -or
+        ($null -eq $configuration.CommunicationsMongoUri) -or
         ($null -eq $configuration.PaymentsServiceApiKey)) {
         $transportUri = Get-ExistingValue 'TRANSPORTE_MONGODB_URI'
         if ([string]::IsNullOrWhiteSpace($transportUri)) { $transportUri = $accessUri }
@@ -208,12 +209,15 @@ try {
         if ([string]::IsNullOrWhiteSpace($walletUri)) { $walletUri = $accessUri }
         $mobileUri = Get-ExistingValue 'RECARGAS_MONGODB_URI'
         if ([string]::IsNullOrWhiteSpace($mobileUri)) { $mobileUri = $accessUri }
+        $communicationsUri = Get-ExistingValue 'COMUNICACIONES_MONGODB_URI'
+        if ([string]::IsNullOrWhiteSpace($communicationsUri)) { $communicationsUri = $accessUri }
         $paymentsApiKey = Get-ExistingValue 'PAGOS_SERVICE_API_KEY'
         if ([string]::IsNullOrWhiteSpace($paymentsApiKey)) { $paymentsApiKey = New-RandomApiKey }
         $configuration | Add-Member -Force -NotePropertyName TransportMongoUri -NotePropertyValue (ConvertTo-ProtectedValue (New-LoadtestUri $transportUri 'digitrans_transporte_loadtest'))
         $configuration | Add-Member -Force -NotePropertyName PaymentsMongoUri -NotePropertyValue (ConvertTo-ProtectedValue (New-LoadtestUri $paymentsUri 'digitrans_pagos_loadtest'))
         $configuration | Add-Member -Force -NotePropertyName WalletMongoUri -NotePropertyValue (ConvertTo-ProtectedValue (New-LoadtestUri $walletUri 'digitrans_billetera_loadtest'))
         $configuration | Add-Member -Force -NotePropertyName MobileMongoUri -NotePropertyValue (ConvertTo-ProtectedValue (New-LoadtestUri $mobileUri 'digitrans_recargas_loadtest'))
+        $configuration | Add-Member -Force -NotePropertyName CommunicationsMongoUri -NotePropertyValue (ConvertTo-ProtectedValue (New-LoadtestUri $communicationsUri 'digitrans_comunicaciones_loadtest'))
         $configuration | Add-Member -Force -NotePropertyName PaymentsServiceApiKey -NotePropertyValue (ConvertTo-ProtectedValue $paymentsApiKey)
         $configuration | Export-Clixml -LiteralPath $configPath -Force
     }
@@ -229,20 +233,24 @@ try {
     $paymentsUri = if ($null -ne $configuration.PaymentsMongoUri) { ConvertFrom-ProtectedValue $configuration.PaymentsMongoUri } else { $accessUri }
     $walletUri = if ($null -ne $configuration.WalletMongoUri) { ConvertFrom-ProtectedValue $configuration.WalletMongoUri } else { $accessUri }
     $mobileUri = if ($null -ne $configuration.MobileMongoUri) { ConvertFrom-ProtectedValue $configuration.MobileMongoUri } else { $accessUri }
+    $communicationsUri = if ($null -ne $configuration.CommunicationsMongoUri) { ConvertFrom-ProtectedValue $configuration.CommunicationsMongoUri } else { $accessUri }
     if ([string]::IsNullOrWhiteSpace($transportUri) -or $transportUri -notmatch '^mongodb(?:\+srv)?://[^/]+/[^?]+(?:\?.*)?$') { $transportUri = $accessUri }
     if ([string]::IsNullOrWhiteSpace($paymentsUri) -or $paymentsUri -notmatch '^mongodb(?:\+srv)?://[^/]+/[^?]+(?:\?.*)?$') { $paymentsUri = $accessUri }
     if ([string]::IsNullOrWhiteSpace($walletUri) -or $walletUri -notmatch '^mongodb(?:\+srv)?://[^/]+/[^?]+(?:\?.*)?$') { $walletUri = $accessUri }
     if ([string]::IsNullOrWhiteSpace($mobileUri) -or $mobileUri -notmatch '^mongodb(?:\+srv)?://[^/]+/[^?]+(?:\?.*)?$') { $mobileUri = $accessUri }
+    if ([string]::IsNullOrWhiteSpace($communicationsUri) -or $communicationsUri -notmatch '^mongodb(?:\+srv)?://[^/]+/[^?]+(?:\?.*)?$') { $communicationsUri = $accessUri }
     $transportUri = New-LoadtestUri $transportUri 'digitrans_transporte_loadtest'
     $paymentsUri = New-LoadtestUri $paymentsUri 'digitrans_pagos_loadtest'
     $walletUri = New-LoadtestUri $walletUri 'digitrans_billetera_loadtest'
     $mobileUri = New-LoadtestUri $mobileUri 'digitrans_recargas_loadtest'
+    $communicationsUri = New-LoadtestUri $communicationsUri 'digitrans_comunicaciones_loadtest'
     $paymentsApiKey = if ($null -ne $configuration.PaymentsServiceApiKey) { ConvertFrom-ProtectedValue $configuration.PaymentsServiceApiKey } else { $null }
     if ([string]::IsNullOrWhiteSpace($paymentsApiKey) -or $paymentsApiKey.Length -lt 32) { $paymentsApiKey = New-RandomApiKey }
     $configuration | Add-Member -Force -NotePropertyName TransportMongoUri -NotePropertyValue (ConvertTo-ProtectedValue $transportUri)
     $configuration | Add-Member -Force -NotePropertyName PaymentsMongoUri -NotePropertyValue (ConvertTo-ProtectedValue $paymentsUri)
     $configuration | Add-Member -Force -NotePropertyName WalletMongoUri -NotePropertyValue (ConvertTo-ProtectedValue $walletUri)
     $configuration | Add-Member -Force -NotePropertyName MobileMongoUri -NotePropertyValue (ConvertTo-ProtectedValue $mobileUri)
+    $configuration | Add-Member -Force -NotePropertyName CommunicationsMongoUri -NotePropertyValue (ConvertTo-ProtectedValue $communicationsUri)
     $configuration | Add-Member -Force -NotePropertyName PaymentsServiceApiKey -NotePropertyValue (ConvertTo-ProtectedValue $paymentsApiKey)
     $configuration | Export-Clixml -LiteralPath $configPath -Force
 
@@ -251,6 +259,7 @@ try {
     Set-ProcessEnvironment 'PAGOS_MONGODB_URI' $paymentsUri
     Set-ProcessEnvironment 'BILLETERA_MONGODB_URI' $walletUri
     Set-ProcessEnvironment 'RECARGAS_MONGODB_URI' $mobileUri
+    Set-ProcessEnvironment 'COMUNICACIONES_MONGODB_URI' $communicationsUri
     Set-ProcessEnvironment 'PAGOS_SERVICE_API_KEY' $paymentsApiKey
     Set-ProcessEnvironment 'APP_JWT_SECRET' (ConvertFrom-ProtectedValue $configuration.AppJwtSecret)
     Set-ProcessEnvironment 'APP_JWT_PRIVATE_KEY' (ConvertFrom-ProtectedValue $configuration.AppJwtPrivateKey)
@@ -264,6 +273,7 @@ try {
     Set-ProcessEnvironment 'ORQUESTADOR_TESTS_ENABLED' 'true'
     Set-ProcessEnvironment 'ORQUESTADOR_TEST_ACCESS_URL' 'http://127.0.0.1:8180'
     Set-ProcessEnvironment 'ORQUESTADOR_TEST_CORREO_URL' 'http://127.0.0.1:8084'
+    Set-ProcessEnvironment 'ORQUESTADOR_TEST_COMMUNICATIONS_URL' 'http://127.0.0.1:8189'
     Set-ProcessEnvironment 'ORQUESTADOR_MAILPIT_URL' 'http://127.0.0.1:8025'
     Set-ProcessEnvironment 'MAILPIT_EXECUTABLE' $mailpitExecutable
     Set-ProcessEnvironment 'K6_EXECUTABLE' $k6.Source
@@ -286,7 +296,7 @@ try {
     if (-not (Test-LocalPort 6379)) {
         throw 'Redis no responde en 127.0.0.1:6379. Inicia un servidor Redis compatible antes de abrir el laboratorio.'
     }
-    Write-Host 'El laboratorio iniciara Acceso, Correo/Mailpit, Transporte, Pagos, Billetera y Recargas Moviles con bases loadtest al ejecutar escenarios.'
+    Write-Host 'El laboratorio iniciara Acceso, Correo/Mailpit, Transporte, Pagos, Billetera, Recargas Moviles, Lector y Seguridad aislados al ejecutar escenarios.'
     Push-Location $orchestratorDirectory
     try {
         & .\gradlew.bat --no-daemon bootRun

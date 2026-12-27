@@ -21,6 +21,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
 import com.Servicio.Acceso.model.Usuario;
+import com.Servicio.Acceso.security.AuthenticatedUserPrincipal;
 import com.Servicio.Acceso.security.JwtAuthenticationFilter;
 import com.Servicio.Acceso.security.JwtService;
 import com.Servicio.Acceso.service.AccountService;
@@ -114,40 +115,33 @@ public class AccountSecurityApiController {
 
     @GetMapping("/events")
     public java.util.List<ActivityResponse> securityEvents(
-            @AuthenticationPrincipal UserDetails principal,
+            @AuthenticationPrincipal AuthenticatedUserPrincipal principal,
             @RequestHeader(name = SERVICE_KEY_HEADER, required = false) String suppliedKey) {
         requireServiceKey(suppliedKey);
-        return users.findByCorreoIgnoreCase(principal.getUsername())
-                .map(user -> activity.recent(user.getId()).stream()
-                        .map(event -> new ActivityResponse(event.getTipo(), event.getDescripcion(), event.getOcurrioEn()))
-                        .toList())
-                .orElseGet(java.util.List::of);
+        return activity.recent(principal.id()).stream()
+                .map(event -> new ActivityResponse(event.getTipo(), event.getDescripcion(), event.getOcurrioEn()))
+                .toList();
     }
 
     @GetMapping("/events/history")
     public ActivityPageResponse securityEventHistory(
-            @AuthenticationPrincipal UserDetails principal,
+            @AuthenticationPrincipal AuthenticatedUserPrincipal principal,
             @RequestHeader(name = SERVICE_KEY_HEADER, required = false) String suppliedKey,
             @org.springframework.web.bind.annotation.RequestParam(defaultValue = "0") int page) {
         requireServiceKey(suppliedKey);
-        return users.findByCorreoIgnoreCase(principal.getUsername())
-                .map(user -> {
-                    var result = activity.page(user.getId(), page, 5);
-                    var entries = result.getContent().stream()
-                            .map(event -> new ActivityResponse(event.getTipo(), event.getDescripcion(), event.getOcurrioEn()))
-                            .toList();
-                    return new ActivityPageResponse(entries, result.getNumber(), result.getTotalPages(),
-                            result.getTotalElements());
-                })
-                .orElseGet(() -> new ActivityPageResponse(java.util.List.of(), 0, 0, 0));
+        var result = activity.page(principal.id(), page, 5);
+        var entries = result.getContent().stream()
+                .map(event -> new ActivityResponse(event.getTipo(), event.getDescripcion(), event.getOcurrioEn()))
+                .toList();
+        return new ActivityPageResponse(entries, result.getNumber(), result.getTotalPages(),
+                result.getTotalElements());
     }
 
     @GetMapping("/mfa/status")
-    public MfaStatusResponse mfaStatus(@AuthenticationPrincipal UserDetails principal,
+    public MfaStatusResponse mfaStatus(@AuthenticationPrincipal AuthenticatedUserPrincipal principal,
             @RequestHeader(name = SERVICE_KEY_HEADER, required = false) String suppliedKey) {
         requireServiceKey(suppliedKey);
-        Usuario user = users.findByCorreoIgnoreCase(principal.getUsername()).orElseThrow();
-        return new MfaStatusResponse(user.isMfaEnabled(), user.getMfaRecoveryCodeHashes().size());
+        return new MfaStatusResponse(principal.mfaEnabled(), principal.mfaRecoveryCodesRemaining());
     }
 
     @PostMapping("/mfa/setup")

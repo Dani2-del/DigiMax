@@ -6,6 +6,7 @@ import java.util.concurrent.ConcurrentHashMap;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Controller;
+import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -22,17 +23,28 @@ public class OrquestadorAccessController {
     private final byte[] password;
     private final int maxAttempts;
     private final long lockDurationMs;
+    private final boolean modoPruebas;
     private final ConcurrentHashMap<String, LoginAttempts> attemptsByAddress = new ConcurrentHashMap<>();
 
     public OrquestadorAccessController(
             @Value("${orquestador.auth.username:}") String username,
             @Value("${orquestador.auth.password:}") String password,
             @Value("${orquestador.auth.max-intentos:8}") int maxAttempts,
-            @Value("${orquestador.auth.bloqueo-ms:900000}") long lockDurationMs) {
+            @Value("${orquestador.auth.bloqueo-ms:900000}") long lockDurationMs,
+            @Value("${orquestador.pruebas.enabled:false}") boolean modoPruebas) {
         this.username = username.getBytes(StandardCharsets.UTF_8);
         this.password = password.getBytes(StandardCharsets.UTF_8);
         this.maxAttempts = Math.max(1, maxAttempts);
         this.lockDurationMs = Math.max(60_000, lockDurationMs);
+        this.modoPruebas = modoPruebas;
+    }
+
+    public record ModeResponse(boolean testMode) { }
+
+    @GetMapping("/modo")
+    @ResponseBody
+    public ModeResponse mode() {
+        return new ModeResponse(modoPruebas);
     }
 
     @GetMapping("/acceso")

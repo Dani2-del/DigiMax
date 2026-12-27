@@ -26,6 +26,7 @@ public class AccessSessionsClient {
         this.client = RestClient.builder()
                 .baseUrl(accessUrl)
                 .requestFactory(factory)
+                .requestInterceptor(new CorrelatedAccessRequestInterceptor())
                 .build();
     }
 

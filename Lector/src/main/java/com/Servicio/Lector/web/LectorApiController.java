@@ -9,6 +9,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.ResourceAccessException;
 
 import com.Servicio.Lector.model.TarjetaRfid;
@@ -72,6 +73,9 @@ public class LectorApiController {
         } catch (ResourceAccessException exception) {
             return ResponseEntity.status(HttpStatus.BAD_GATEWAY)
                     .body(new ErrorResponse("No se pudo conectar con Billetera."));
+        } catch (RestClientException exception) {
+            return ResponseEntity.status(HttpStatus.BAD_GATEWAY)
+                    .body(new ErrorResponse("Billetera no respondió correctamente al cobro."));
         } catch (IllegalStateException exception) {
             return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
                     .body(new ErrorResponse(exception.getMessage()));

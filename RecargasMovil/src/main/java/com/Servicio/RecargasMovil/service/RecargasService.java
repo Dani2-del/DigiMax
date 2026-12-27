@@ -4,10 +4,12 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.regex.Pattern;
 
 import org.springframework.dao.DuplicateKeyException;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
@@ -33,6 +35,23 @@ public class RecargasService {
     private final LineaMovilRepository lineas;
     private final RecargaMovilRepository recargas;
     private final PagosClient pagosClient;
+    private final NumeroTransaccionService numeroTransaccionService;
+
+    @Autowired
+    public RecargasService(
+            OperadorMovilRepository operadores,
+            PaqueteMovilRepository paquetes,
+            LineaMovilRepository lineas,
+            RecargaMovilRepository recargas,
+            PagosClient pagosClient,
+            NumeroTransaccionService numeroTransaccionService) {
+        this.operadores = operadores;
+        this.paquetes = paquetes;
+        this.lineas = lineas;
+        this.recargas = recargas;
+        this.pagosClient = pagosClient;
+        this.numeroTransaccionService = numeroTransaccionService;
+    }
 
     public RecargasService(
             OperadorMovilRepository operadores,
@@ -40,11 +59,7 @@ public class RecargasService {
             LineaMovilRepository lineas,
             RecargaMovilRepository recargas,
             PagosClient pagosClient) {
-        this.operadores = operadores;
-        this.paquetes = paquetes;
-        this.lineas = lineas;
-        this.recargas = recargas;
-        this.pagosClient = pagosClient;
+        this(operadores, paquetes, lineas, recargas, pagosClient, null);
     }
 
     public List<OperadorMovil> operadoresActivos() {
@@ -52,7 +67,10 @@ public class RecargasService {
     }
 
     public List<PaqueteMovil> paquetesActivos() {
-        List<OperadorMovil> activeOperators = operadoresActivos();
+        return paquetesActivos(operadoresActivos());
+    }
+
+    public List<PaqueteMovil> paquetesActivos(List<OperadorMovil> activeOperators) {
         if (activeOperators.isEmpty()) {
             return List.of();
         }
@@ -75,6 +93,14 @@ public class RecargasService {
 
     public List<RecargaMovil> historialDelUsuario(String usuarioId) {
         return recargas.findByUsuarioIdOrderByFechaDesc(usuarioId);
+    }
+
+    public Optional<RecargaMovil> buscarPorOperacion(String usuarioId, String operationId) {
+        if (!StringUtils.hasText(operationId)) {
+            return Optional.empty();
+        }
+        return recargas.findById(operationId)
+                .filter(recharge -> usuarioId.equals(recharge.getUsuarioId()));
     }
 
     public OperadorMovil crearOperador(String nombre) {
@@ -183,6 +209,16 @@ public class RecargasService {
 
     public RecargaMovil solicitarRecarga(
             String usuarioId, String lineaId, String paqueteId, String operacionId, String pagador) {
+        return solicitarRecarga(usuarioId, lineaId, null, paqueteId, operacionId, pagador);
+    }
+
+    public RecargaMovil solicitarRecarga(
+            String usuarioId,
+            String lineaId,
+            String telefono,
+            String paqueteId,
+            String operacionId,
+            String pagador) {
         String operationKey = requiredText(operacionId, "Identificador de operación inválido.", 100);
         RecargaMovil previous = recargas.findById(operationKey).orElse(null);
         if (previous != null) {
@@ -195,31 +231,29 @@ public class RecargasService {
             return procesar(previous, pagador);
         }
 
-        LineaMovil line = lineas.findById(lineaId)
-                .filter(storedLine -> usuarioId.equals(storedLine.getUsuarioId()))
-                .orElseThrow(() -> new IllegalArgumentException("Selecciona una línea tuya."));
-        OperadorMovil operator = operadores.findById(line.getOperadorId())
-                .filter(OperadorMovil::isActivo)
-                .orElseThrow(() -> new IllegalArgumentException("El operador de la línea ya no está disponible."));
         PaqueteMovil mobilePackage = paquetes.findById(paqueteId)
                 .filter(PaqueteMovil::isActivo)
-                .filter(plan -> operator.getId().equals(plan.getOperadorId()))
                 .filter(plan -> plan.getCategoria() != CategoriaPaquete.POSTPAGO)
                 .orElseThrow(() -> new IllegalArgumentException(
                         "El plan no corresponde a una oferta prepago disponible para esa línea."));
+        DestinoRecarga destination = resolverDestino(usuarioId, lineaId, mobilePackage.getOperadorId(), telefono);
+        if (!destination.operador().getId().equals(mobilePackage.getOperadorId())) {
+            throw new IllegalArgumentException("El número guardado no corresponde al operador del paquete.");
+        }
 
         RecargaMovil recharge = new RecargaMovil();
         recharge.setOperacionId(operationKey);
         recharge.setUsuarioId(usuarioId);
-        recharge.setLineaId(line.getId());
-        recharge.setTelefono(line.getTelefono());
-        recharge.setOperador(operator.getNombre());
+        recharge.setLineaId(destination.lineaId());
+        recharge.setTelefono(destination.telefono());
+        recharge.setOperador(destination.operador().getNombre());
         recharge.setPaquete(mobilePackage.getNombre());
         recharge.setMonto(mobilePackage.getPrecio());
         recharge.setEstado(RecargaMovil.STATUS_PROCESSING);
         recharge.setEstadoPago(RecargaMovil.PAYMENT_INITIATING);
         recharge.setPagador(requiredText(pagador, "El correo del pagador no es válido.", 254));
         recharge.setFecha(LocalDateTime.now());
+        assignTransactionNumber(recharge);
         try {
             recargas.insert(recharge);
         } catch (DuplicateKeyException exception) {
@@ -234,6 +268,17 @@ public class RecargasService {
     public RecargaMovil solicitarRecargaDinero(
             String usuarioId,
             String lineaId,
+            BigDecimal monto,
+            String operacionId,
+            String pagador) {
+        return solicitarRecargaDinero(usuarioId, lineaId, null, null, monto, operacionId, pagador);
+    }
+
+    public RecargaMovil solicitarRecargaDinero(
+            String usuarioId,
+            String lineaId,
+            String operadorId,
+            String telefono,
             BigDecimal monto,
             String operacionId,
             String pagador) {
@@ -257,26 +302,21 @@ public class RecargasService {
                     "El monto debe estar entre $1.000 y $100.000 COP, en incrementos de $1.000.");
         }
 
-        LineaMovil line = lineas.findById(lineaId)
-                .filter(storedLine -> usuarioId.equals(storedLine.getUsuarioId()))
-                .orElseThrow(() -> new IllegalArgumentException("Selecciona una línea tuya."));
-        OperadorMovil operator = operadores.findById(line.getOperadorId())
-                .filter(OperadorMovil::isActivo)
-                .orElseThrow(() -> new IllegalArgumentException(
-                        "El operador de la línea ya no está disponible."));
+        DestinoRecarga destination = resolverDestino(usuarioId, lineaId, operadorId, telefono);
 
         RecargaMovil recharge = new RecargaMovil();
         recharge.setOperacionId(operationKey);
         recharge.setUsuarioId(usuarioId);
-        recharge.setLineaId(line.getId());
-        recharge.setTelefono(line.getTelefono());
-        recharge.setOperador(operator.getNombre());
+        recharge.setLineaId(destination.lineaId());
+        recharge.setTelefono(destination.telefono());
+        recharge.setOperador(destination.operador().getNombre());
         recharge.setPaquete("Recarga de saldo $" + monto.toPlainString());
         recharge.setMonto(monto.setScale(2, java.math.RoundingMode.UNNECESSARY));
         recharge.setEstado(RecargaMovil.STATUS_PROCESSING);
         recharge.setEstadoPago(RecargaMovil.PAYMENT_INITIATING);
         recharge.setPagador(requiredText(pagador, "El correo del pagador no es válido.", 254));
         recharge.setFecha(LocalDateTime.now());
+        assignTransactionNumber(recharge);
         try {
             recargas.insert(recharge);
         } catch (DuplicateKeyException exception) {
@@ -286,6 +326,37 @@ public class RecargasService {
             return procesar(existing, pagador);
         }
         return procesar(recharge, pagador);
+    }
+
+    private DestinoRecarga resolverDestino(
+            String usuarioId, String lineaId, String operadorId, String telefono) {
+        if (StringUtils.hasText(lineaId)) {
+            LineaMovil line = lineas.findById(lineaId.trim())
+                    .filter(storedLine -> usuarioId.equals(storedLine.getUsuarioId()))
+                    .orElseThrow(() -> new IllegalArgumentException("Selecciona una línea tuya."));
+            OperadorMovil operator = operadores.findById(line.getOperadorId())
+                    .filter(OperadorMovil::isActivo)
+                    .orElseThrow(() -> new IllegalArgumentException(
+                            "El operador de la línea ya no está disponible."));
+            return new DestinoRecarga(line.getId(), line.getTelefono(), operator);
+        }
+
+        OperadorMovil operator = operadores.findById(operadorId)
+                .filter(OperadorMovil::isActivo)
+                .orElseThrow(() -> new IllegalArgumentException("Selecciona un operador activo."));
+        String normalizedPhone = telefono == null ? "" : telefono.replaceAll("[\\s-]", "");
+        if (!PHONE_NUMBER.matcher(normalizedPhone).matches()) {
+            throw new IllegalArgumentException("Escribe un número móvil de 10 dígitos que empiece por 3.");
+        }
+        return new DestinoRecarga(null, normalizedPhone, operator);
+    }
+
+    private record DestinoRecarga(String lineaId, String telefono, OperadorMovil operador) {}
+
+    private void assignTransactionNumber(RecargaMovil recharge) {
+        if (numeroTransaccionService != null) {
+            recharge.setNumeroTransaccion(numeroTransaccionService.siguienteNumero());
+        }
     }
 
     public RecargaMovil reintentarRecarga(String usuarioId, String operationId, String pagador) {

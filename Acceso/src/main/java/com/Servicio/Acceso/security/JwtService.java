@@ -56,6 +56,23 @@ public class JwtService {
                 .signWith(privateKey, Jwts.SIG.RS256).compact();
     }
 
+    public String generateSessionToken(AuthenticatedUserPrincipal principal, String sessionId) {
+        if (sessionId == null || sessionId.isBlank()) {
+            throw new IllegalArgumentException("Se requiere un identificador de sesion.");
+        }
+        Date issuedAt = new Date();
+        return Jwts.builder().subject(principal.getUsername()).id(sessionId)
+                .claim("roles", roles(principal))
+                .claim("uid", principal.id()).claim("name", principal.name())
+                .claim("role", principal.role()).claim("active", principal.active())
+                .claim("verified", principal.verified()).claim("serviceAssignment", principal.serviceAssignment())
+                .claim("registeredAt", principal.registeredAt() == null ? null : principal.registeredAt().toString())
+                .claim("phone", principal.phone()).claim("hasPassword", principal.hasPassword())
+                .claim("googleLinked", principal.googleLinked())
+                .issuedAt(issuedAt).expiration(new Date(issuedAt.getTime() + expirationMillis))
+                .signWith(privateKey, Jwts.SIG.RS256).compact();
+    }
+
     public String extractSessionId(String token) { return claims(token).getId(); }
     public Date extractExpiration(String token) { return claims(token).getExpiration(); }
 

@@ -22,6 +22,7 @@ public class RecargaMovil {
     @Id
     private String operacionId;
 
+    private Long numeroTransaccion;
     private String usuarioId;
     private String lineaId;
     private String telefono;
@@ -37,6 +38,9 @@ public class RecargaMovil {
 
     public String getOperacionId() { return operacionId; }
     public void setOperacionId(String operacionId) { this.operacionId = operacionId; }
+
+    public Long getNumeroTransaccion() { return numeroTransaccion; }
+    public void setNumeroTransaccion(Long numeroTransaccion) { this.numeroTransaccion = numeroTransaccion; }
 
     public String getUsuarioId() { return usuarioId; }
     public void setUsuarioId(String usuarioId) { this.usuarioId = usuarioId; }

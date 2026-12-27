@@ -21,14 +21,17 @@ public class EstadoController {
     private final ProcesoService procesos;
     private final String apiToken;
     private final int timeoutSegundos;
+    private final boolean modoPruebas;
 
     public EstadoController(ModulosConfig config, ProcesoService procesos,
                             @Value("${orquestador.api-token:}") String apiToken,
-                            @Value("${orquestador.arranque-timeout-segundos:120}") int timeoutSegundos) {
+                            @Value("${orquestador.arranque-timeout-segundos:120}") int timeoutSegundos,
+                            @Value("${orquestador.pruebas.enabled:false}") boolean modoPruebas) {
         this.config = config;
         this.procesos = procesos;
         this.apiToken = apiToken;
         this.timeoutSegundos = timeoutSegundos;
+        this.modoPruebas = modoPruebas;
     }
 
     @GetMapping("/estado")
@@ -41,6 +44,7 @@ public class EstadoController {
             @RequestHeader(value = "Origin", required = false) String origin,
             @RequestHeader(value = "Sec-Fetch-Site", required = false) String fetchSite) throws Exception {
         validarOrigenLocal(origin, fetchSite);
+        validarModoNormal();
         for (var modulo : config.todos()) {
             procesos.iniciarManual(modulo.nombre());
             if (!procesos.esperarDisponible(modulo.nombre(), timeoutSegundos)) {
@@ -56,6 +60,7 @@ public class EstadoController {
             @RequestHeader(value = "Origin", required = false) String origin,
             @RequestHeader(value = "Sec-Fetch-Site", required = false) String fetchSite) {
         validarOrigenLocal(origin, fetchSite);
+        validarModoNormal();
         procesos.detenerServicios();
         return procesos.resumen();
     }
@@ -123,8 +128,16 @@ public class EstadoController {
     }
 
     private void validar(String nombre) {
+        validarModoNormal();
         if (!config.existe(nombre)) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Módulo no existe: " + nombre);
+        }
+    }
+
+    private void validarModoNormal() {
+        if (modoPruebas) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                    "El control de módulos normales está deshabilitado en modo de pruebas.");
         }
     }
 

@@ -23,7 +23,8 @@ public class AccountSecurityClient {
         SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
         factory.setConnectTimeout(Duration.ofSeconds(3));
         factory.setReadTimeout(Duration.ofSeconds(5));
-        this.client = RestClient.builder().baseUrl(accessUrl).requestFactory(factory).build();
+        this.client = RestClient.builder().baseUrl(accessUrl).requestFactory(factory)
+                .requestInterceptor(new CorrelatedAccessRequestInterceptor()).build();
         this.serviceKey = serviceKey;
     }
 

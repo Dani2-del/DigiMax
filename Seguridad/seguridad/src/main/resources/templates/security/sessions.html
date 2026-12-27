@@ -5,14 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0f172a">
   <title>Seguridad de la cuenta | Digitrans</title>
-  <link rel="stylesheet" th:href="@{/css/security.css(v=20261212-2)}">
+  <link rel="stylesheet" th:href="@{/css/security.css(v=20261226-1)}">
 </head>
 <body>
   <nav th:replace="~{fragments/security-nav :: securityNav}"></nav>
 
   <main class="page-shell">
     <section class="intro">
-      <div class="intro-icon" aria-hidden="true">盾</div>
+      <div class="intro-icon" aria-hidden="true">&#128737;</div>
       <p class="eyebrow">Centro de seguridad</p>
       <h1>Protege tu cuenta</h1>
       <p class="intro-copy" th:if="${identity != null}">Hola, <strong th:text="${identity.name()}">usuario</strong>. Administra tu contraseña, correo y los dispositivos donde has iniciado sesión.</p>
@@ -25,13 +25,37 @@
       No pudimos consultar las sesiones en este momento. Por favor, inténtalo de nuevo más tarde.
     </div>
 
-    <section class="account-settings" aria-labelledby="account-settings-title">
+    <section class="security-shortcuts" aria-label="Secciones del centro de seguridad">
+      <button class="security-shortcut" type="button" data-open-security-dialog="account-settings">
+        <span class="setting-icon" aria-hidden="true">&#128274;</span>
+        <span class="setting-copy"><strong>Acceso a la cuenta</strong><span>Contraseña, correo y verificación en dos pasos.</span></span>
+        <span class="setting-arrow" aria-hidden="true">&#8594;</span>
+      </button>
+      <button class="security-shortcut" type="button" data-open-security-dialog="sessions">
+        <span class="setting-icon" aria-hidden="true">&#128187;</span>
+        <span class="setting-copy"><strong>Sesiones activas</strong><span th:text="|${#lists.size(sessions)} dispositivo(s) conectado(s)|">Revisa dónde has iniciado sesión.</span></span>
+        <span class="setting-arrow" aria-hidden="true">&#8594;</span>
+      </button>
+      <button class="security-shortcut" type="button" data-open-security-dialog="protection">
+        <span class="setting-icon setting-icon-email" aria-hidden="true">&#10003;</span>
+        <span class="setting-copy"><strong>Estado de protección</strong><span>Consulta tus métodos de acceso y protecciones.</span></span>
+        <span class="setting-arrow" aria-hidden="true">&#8594;</span>
+      </button>
+      <button class="security-shortcut" type="button" data-open-security-dialog="activity">
+        <span class="setting-icon setting-icon-email" aria-hidden="true">&#128221;</span>
+        <span class="setting-copy"><strong>Historial de seguridad</strong><span th:text="|${#lists.size(activityEvents)} evento(s) recientes|">Revisa la actividad reciente de tu cuenta.</span></span>
+        <span class="setting-arrow" aria-hidden="true">&#8594;</span>
+      </button>
+    </section>
+
+    <dialog class="security-dialog" id="account-settings" aria-labelledby="account-settings-title">
       <div class="settings-heading">
         <div>
           <p class="eyebrow">Ajustes de cuenta</p>
           <h2 id="account-settings-title">Protege el acceso a tu cuenta</h2>
           <p class="muted">Cambia tus credenciales con códigos enviados a tu correo y administra tus sesiones desde este centro.</p>
         </div>
+        <button class="button button-secondary" type="button" data-close-security-dialog>Cerrar</button>
       </div>
       <div class="settings-grid">
         <a class="setting-card" th:if="${identity != null and identity.hasPassword()}" th:href="@{/account/password}">
@@ -59,9 +83,9 @@
           <span class="setting-arrow" aria-hidden="true">&#8599;</span>
         </a>
       </div>
-    </section>
+    </dialog>
 
-    <section class="panel" id="sessions" aria-labelledby="sessions-title">
+    <dialog class="security-dialog panel" id="sessions" aria-labelledby="sessions-title">
       <div class="panel-heading">
         <div>
           <p class="eyebrow" th:if="${identity != null}">Tu cuenta · <span th:text="${identity.email()}">correo</span></p>
@@ -106,9 +130,10 @@
           <button class="button button-danger" type="submit">Cerrar todas las sesiones</button>
         </form>
       </div>
-    </section>
+      <div class="security-dialog-footer"><button class="button button-secondary" type="button" data-close-security-dialog>Cerrar</button></div>
+    </dialog>
 
-    <section class="panel" aria-labelledby="review-title">
+    <dialog class="security-dialog panel" id="protection" aria-labelledby="review-title">
       <div class="panel-heading">
         <div>
           <p class="eyebrow">Revisión de cuenta</p>
@@ -116,7 +141,7 @@
           <p class="muted">Resumen de las protecciones disponibles para esta cuenta.</p>
         </div>
       </div>
-      <div class="settings-grid">
+      <div class="settings-grid status-grid">
         <article class="setting-card" th:if="${identity != null}">
           <span class="setting-icon" aria-hidden="true">&#10003;</span>
           <span class="setting-copy"><strong>Correo</strong><span th:text="${identity.verified() ? 'Correo verificado' : 'Correo pendiente de verificación'}">Estado</span></span>
@@ -142,9 +167,10 @@
           </span>
         </article>
       </div>
-    </section>
+      <div class="security-dialog-footer"><button class="button button-secondary" type="button" data-close-security-dialog>Cerrar</button></div>
+    </dialog>
 
-    <section class="panel activity-panel" id="activity" aria-labelledby="activity-title">
+    <dialog class="security-dialog panel activity-panel" id="activity" aria-labelledby="activity-title">
       <div class="panel-heading activity-heading">
         <div>
           <p class="eyebrow">Actividad de la cuenta</p>
@@ -174,10 +200,35 @@
       </div>
       <div class="activity-footer">
         <a class="button button-secondary activity-history-link" th:href="@{/activity}">Ver historial completo <span aria-hidden="true">&#8594;</span></a>
+        <button class="button button-secondary" type="button" data-close-security-dialog>Cerrar</button>
       </div>
-    </section>
+    </dialog>
 
     <p class="privacy-note">Por tu seguridad, esta página solo muestra las sesiones vinculadas a tu propia cuenta.</p>
   </main>
+  <script>
+    (() => {
+      const dialogs = [...document.querySelectorAll(".security-dialog")];
+      document.querySelectorAll("[data-open-security-dialog]").forEach((trigger) => {
+        trigger.addEventListener("click", (event) => {
+          const dialog = document.getElementById(trigger.dataset.openSecurityDialog);
+          if (!dialog) return;
+          event.preventDefault();
+          if (dialog.open) return;
+          dialog.showModal();
+          dialog.classList.add("is-opening");
+          window.setTimeout(() => dialog.classList.remove("is-opening"), 260);
+        });
+      });
+      document.querySelectorAll("[data-close-security-dialog]").forEach((button) => {
+        button.addEventListener("click", () => button.closest("dialog")?.close());
+      });
+      dialogs.forEach((dialog) => {
+        dialog.addEventListener("click", (event) => {
+          if (event.target === dialog) event.preventDefault();
+        });
+      });
+    })();
+  </script>
 </body>
 </html>

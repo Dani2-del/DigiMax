@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.Servicio.Acceso.repository.UsuarioRepository;
+import com.Servicio.Acceso.security.AuthenticatedUserPrincipal;
 import com.Servicio.Acceso.security.JwtAuthenticationFilter;
 import com.Servicio.Acceso.service.UserSessionService;
 import com.Servicio.Acceso.service.SecurityActivityService;
@@ -40,18 +41,14 @@ public class UserSessionController {
 
     @GetMapping
     public ResponseEntity<List<UserSessionService.SessionView>> list(
-            @AuthenticationPrincipal UserDetails principal,
+            @AuthenticationPrincipal AuthenticatedUserPrincipal principal,
             @RequestAttribute(name = JwtAuthenticationFilter.SESSION_ID_ATTRIBUTE, required = false)
                     String currentSessionId) {
         if (currentSessionId == null || currentSessionId.isBlank()) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).cacheControl(CacheControl.noStore()).build();
         }
-        String userId = users.findByCorreoIgnoreCase(principal.getUsername())
-                .orElseThrow(() -> new org.springframework.web.server.ResponseStatusException(
-                        HttpStatus.UNAUTHORIZED))
-                .getId();
         return ResponseEntity.ok().cacheControl(CacheControl.noStore())
-                .body(sessions.activeSessions(userId, currentSessionId));
+                .body(sessions.activeSessions(principal.id(), currentSessionId));
     }
 
     @DeleteMapping("/{sessionId}")

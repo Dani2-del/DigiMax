@@ -7,10 +7,10 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
 
 import com.Servicio.Orquestador.service.PerformanceTestService;
 import com.Servicio.Orquestador.service.PerformanceTestService.Readiness;
@@ -68,9 +68,21 @@ public class PerformanceTestController {
         return ResponseEntity.noContent().cacheControl(CacheControl.noStore()).build();
     }
 
-    @GetMapping(value = "/logs/{component}", produces = MediaType.TEXT_PLAIN_VALUE)
+    @GetMapping(value = "/logs/{component}", produces = "text/plain;charset=UTF-8")
     public ResponseEntity<String> startupLog(@org.springframework.web.bind.annotation.PathVariable String component) {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(tests.startupLog(component));
+    }
+
+    @GetMapping(value = "/logs/dependencias", produces = "text/plain;charset=UTF-8")
+    public ResponseEntity<String> dependencyLogs(@RequestParam java.util.List<String> components) {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(tests.dependencyLogs(components));
+    }
+
+    @GetMapping(value = "/logs/ejecucion", produces = "text/plain;charset=UTF-8")
+    public ResponseEntity<String> executionDependencyLogs(@RequestParam String runId,
+            @RequestParam java.util.List<String> components) {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+                .body(tests.executionDependencyLogs(runId, components));
     }
 
     @PostMapping("/detener-entorno")

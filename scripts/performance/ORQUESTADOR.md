@@ -32,6 +32,10 @@ Los procesos que Orquestador lanzó permanecen activos para facilitar pruebas po
 
 Los resultados se guardan en `Orquestador\logs\performance`. La sesión de Orquestador debe permanecer abierta mientras se ejecuta k6.
 
+El panel de logs permite ver **Servicios de esta prueba** o seleccionar un servicio individual. La vista conjunta reúne la salida de cada proceso administrado por Orquestador en secciones separadas; por ejemplo, Seguridad incluye Seguridad y Acceso, y Lector incluye Lector, Billetera y Acceso. Seguridad propaga `X-Correlation-ID` a Acceso: busca el mismo ID en `seguridad-loadtest.log` y `acceso-test.log` para relacionar la llamada, el estado y la duración. Los servicios iniciados fuera de Orquestador no tienen su consola capturada por el laboratorio.
+
+Al iniciar k6, Orquestador guarda el punto de inicio de cada log dependiente. Al terminar, espera hasta 10 segundos para capturar respuestas tardías y archiva las líneas nuevas en `Orquestador\logs\performance\runs\<id-de-ejecución>\<servicio>.log`. La sección **Servicios de esta prueba** consulta ese archivo completo; conserva hasta 8 MiB por servicio y muestra una nota si se supera ese límite.
+
 ## Protecciones
 
 - Solo se ejecuta la lista permitida de escenarios de Acceso y Transporte; el navegador no puede enviar comandos ni rutas de archivo.
@@ -47,6 +51,14 @@ Selecciona **Pagos** para ejecutar solicitudes al proveedor simulado local en `1
 Selecciona **Correo** para enviar mensajes de prueba a direcciones generadas bajo `example.test`. Correo se inicia con el perfil `loadtest`, que fija SMTP a Mailpit local; k6 confirma cada entrega consultando la API local de Mailpit. No se usa una cuenta SMTP real ni se envian mensajes a destinatarios externos.
 
 En ambos modulos se puede configurar hasta 100 VUs e iteraciones, con confirmacion de carga alta por encima de cinco. Los resultados y latencias quedan en `Orquestador\logs\performance`; las claves de servicio no se muestran en el panel ni se imprimen en los logs de k6.
+
+## Seguridad
+
+Selecciona **Seguridad** para medir el panel de sesiones, protecciones y actividad de cuenta. El escenario inicia sesion una vez en Acceso loadtest y consulta Seguridad en `127.0.0.1:8188`, enlazado a Acceso loadtest en `127.0.0.1:8180`. Cada corrida crea una sesion y un evento de inicio de sesion; no cambia credenciales, MFA ni revoca sesiones. Requiere una cuenta activa y verificada sin MFA, Redis, claves JWT, `ACCOUNT_SECURITY_API_KEY` y `MAIL_SERVICE_API_KEY`. Consulta `scripts/performance/SECURITY.md` para el detalle del flujo.
+
+## Comunicaciones
+
+Selecciona **Comunicaciones** para consultar la bandeja, el contador de mensajes no leídos y las preferencias de alertas. Orquestador inicia Acceso loadtest en `8180` y Comunicaciones en `8189`, conectado a Redis y a `digitrans_comunicaciones_loadtest`. Cada VU reutiliza el JWT de una cuenta de Acceso aislada; las iteraciones solo hacen GET y no crean, leen, archivan ni cambian mensajes. Requiere una cuenta activa y verificada, claves JWT, Redis y una URI Mongo que apunte exactamente a la base aislada. El lanzador local guarda esa URI cifrada junto con las demás configuraciones del laboratorio.
 
 ## Billetera
 

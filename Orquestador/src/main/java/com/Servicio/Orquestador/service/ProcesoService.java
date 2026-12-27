@@ -58,6 +58,7 @@ public class ProcesoService {
     }
 
     private final ModulosConfig config;
+    private final JwtRuntimeEnvironment jwtRuntime;
     private final Path raiz;
     private final Path logsDir;
     private final int gracia;
@@ -65,10 +66,12 @@ public class ProcesoService {
     private final Map<String, EstadoModulo> estados = new LinkedHashMap<>();
 
     public ProcesoService(ModulosConfig config,
+                          JwtRuntimeEnvironment jwtRuntime,
                           @Value("${orquestador.raiz:..}") String raizProp,
                           @Value("${orquestador.gracia-segundos:120}") int gracia,
                           @Value("${orquestador.max-fallos:3}") int maxFallos) throws IOException {
         this.config = config;
+        this.jwtRuntime = jwtRuntime;
         this.raiz = resolverRaizProyecto(raizProp);
         this.logsDir = this.raiz.resolve("Orquestador").resolve("logs");
         this.gracia = gracia;
@@ -237,6 +240,7 @@ public class ProcesoService {
                 .redirectErrorStream(true)
                 .redirectOutput(ProcessBuilder.Redirect.appendTo(
                         logsDir.resolve(m.nombre() + ".log").toFile()));
+        jwtRuntime.applyTo(pb.environment());
 
         e.proceso = pb.start();
         e.inicio = Instant.now();

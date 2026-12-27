@@ -27,10 +27,13 @@ public final class AuthenticatedUserPrincipal implements UserDetails, Serializab
     private final boolean active;
     private final boolean verified;
     private final boolean googleLinked;
+    private final boolean mfaEnabled;
+    private final int mfaRecoveryCodesRemaining;
 
     public AuthenticatedUserPrincipal(String id, String email, String name, String passwordHash,
             String role, String phone, String serviceAssignment, LocalDateTime registeredAt,
-            boolean active, boolean verified, boolean googleLinked) {
+            boolean active, boolean verified, boolean googleLinked, boolean mfaEnabled,
+            int mfaRecoveryCodesRemaining) {
         this.id = id;
         this.email = email;
         this.name = name;
@@ -42,6 +45,8 @@ public final class AuthenticatedUserPrincipal implements UserDetails, Serializab
         this.active = active;
         this.verified = verified;
         this.googleLinked = googleLinked;
+        this.mfaEnabled = mfaEnabled;
+        this.mfaRecoveryCodesRemaining = Math.max(0, mfaRecoveryCodesRemaining);
     }
 
     public String id() { return id; }
@@ -54,6 +59,8 @@ public final class AuthenticatedUserPrincipal implements UserDetails, Serializab
     public boolean active() { return active; }
     public boolean verified() { return verified; }
     public boolean googleLinked() { return googleLinked; }
+    public boolean mfaEnabled() { return mfaEnabled; }
+    public int mfaRecoveryCodesRemaining() { return mfaRecoveryCodesRemaining; }
     public boolean hasPassword() { return !passwordHash.isBlank(); }
 
     @Override

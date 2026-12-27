@@ -60,13 +60,12 @@ public class ServiceLandingController {
     public String index(
             @AuthenticationPrincipal AuthenticatedIdentity identity,
             @RequestAttribute("_csrf") CsrfToken csrfToken,
-            HttpServletRequest request,
             Model model) {
         csrfToken.getToken();
         model.addAttribute("_csrf", csrfToken);
         model.addAttribute("identity", identity);
         var operators = recargasService.operadoresActivos();
-        var packages = recargasService.paquetesActivos();
+        var packages = recargasService.paquetesActivos(operators);
         model.addAttribute("operadores", operators);
         model.addAttribute("paquetes", packages);
         model.addAttribute("operadoresPorId", operators.stream()
@@ -85,28 +84,22 @@ public class ServiceLandingController {
                 .toList());
         model.addAttribute("accesoUrl", accesoUrl);
         model.addAttribute("billeteraUrl", billeteraUrl);
-        model.addAttribute("walletError", false);
-        model.addAttribute("walletMissing", false);
-        model.addAttribute("walletFrozen", false);
-        try {
-            var wallet = walletClient.getWallet(token(request));
-            model.addAttribute("wallet", wallet);
-            model.addAttribute("walletFrozen", wallet.isFrozen());
-        } catch (WalletClient.WalletNotFoundException exception) {
-            model.addAttribute("walletMissing", true);
-        } catch (ResourceAccessException exception) {
-            model.addAttribute("walletError", true);
-            model.addAttribute("error",
-                    "No se pudo cargar el saldo de Billetera. Puedes continuar con el pago simulado de una recarga.");
-        } catch (RestClientResponseException exception) {
-            model.addAttribute("walletError", true);
-            model.addAttribute("error", "No se pudo consultar Billetera (HTTP "
-                    + exception.getStatusCode().value() + ").");
-        } catch (IllegalStateException exception) {
-            model.addAttribute("walletError", true);
-            model.addAttribute("error", exception.getMessage());
-        }
         return "servicio-recargas";
+    }
+
+    @GetMapping(value = "/api/wallet/resumen", produces = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<WalletClient.Wallet> walletSummary(HttpServletRequest request) {
+        try {
+            return ResponseEntity.ok()
+                    .header(HttpHeaders.CACHE_CONTROL, "no-store")
+                    .body(walletClient.getWallet(token(request)));
+        } catch (WalletClient.WalletNotFoundException exception) {
+            return ResponseEntity.notFound().build();
+        } catch (ResourceAccessException | RestClientResponseException | IllegalStateException exception) {
+            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                    .header(HttpHeaders.CACHE_CONTROL, "no-store")
+                    .build();
+        }
     }
 
     @PostMapping("/lineas")
@@ -135,13 +128,14 @@ public class ServiceLandingController {
     @PostMapping("/recargar")
     public String recharge(
             @AuthenticationPrincipal AuthenticatedIdentity identity,
-            @RequestParam String lineaId,
+            @RequestParam(required = false) String lineaId,
+            @RequestParam(required = false) String telefono,
             @RequestParam String paqueteId,
             @RequestParam String operationId,
             RedirectAttributes redirectAttributes) {
         try {
             var recharge = recargasService.solicitarRecarga(
-                    identity.id(), lineaId, paqueteId, operationId, identity.email());
+                    identity.id(), lineaId, telefono, paqueteId, operationId, identity.email());
             return "redirect:/transacciones/" + recharge.getOperacionId() + "?cargando=true";
         } catch (RecargasService.OperacionPendienteAnteriorException exception) {
             redirectAttributes.addFlashAttribute("error", exception.getMessage());
@@ -162,13 +156,15 @@ public class ServiceLandingController {
     @PostMapping("/recargar/saldo")
     public String rechargeBalance(
             @AuthenticationPrincipal AuthenticatedIdentity identity,
-            @RequestParam String lineaId,
+            @RequestParam(required = false) String lineaId,
+            @RequestParam(required = false) String operadorId,
+            @RequestParam(required = false) String telefono,
             @RequestParam BigDecimal monto,
             @RequestParam String operationId,
             RedirectAttributes redirectAttributes) {
         try {
             var recharge = recargasService.solicitarRecargaDinero(
-                    identity.id(), lineaId, monto, operationId, identity.email());
+                    identity.id(), lineaId, operadorId, telefono, monto, operationId, identity.email());
             return "redirect:/transacciones/" + recharge.getOperacionId() + "?cargando=true";
         } catch (RecargasService.OperacionPendienteAnteriorException exception) {
             redirectAttributes.addFlashAttribute("error", exception.getMessage());
@@ -264,9 +260,7 @@ public class ServiceLandingController {
     }
 
     private RecargaMovil buscarRecarga(String usuarioId, String operationId) {
-        return recargasService.historialDelUsuario(usuarioId).stream()
-                .filter(item -> operationId.equals(item.getOperacionId()))
-                .findFirst()
+        return recargasService.buscarPorOperacion(usuarioId, operationId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
     }
 

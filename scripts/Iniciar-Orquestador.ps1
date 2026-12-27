@@ -54,6 +54,12 @@ if ($SoloOrquestador) {
     }
     Save-OrquestadorEnvironmentValue 'ORQUESTADOR_PASSWORD' $orquestadorPassword
 
+    $lectorApiKey = Get-OrquestadorEnvironmentValue 'LECTOR_API_KEY'
+    if ([string]::IsNullOrWhiteSpace($lectorApiKey)) {
+        $lectorApiKey = [guid]::NewGuid().ToString('N') + [guid]::NewGuid().ToString('N')
+    }
+    Save-OrquestadorEnvironmentValue 'LECTOR_API_KEY' $lectorApiKey
+
     $pagosProvider = Get-OrquestadorEnvironmentValue 'PAGOS_PROVIDER'
     if ([string]::IsNullOrWhiteSpace($pagosProvider)) {
         $pagosProvider = 'simulado'

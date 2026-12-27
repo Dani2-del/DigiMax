@@ -27,6 +27,7 @@ public class RfidService {
 
     private static final Pattern UID_PATTERN = Pattern.compile("^[A-Z0-9]{4,20}$");
     private static final long READ_COOLDOWN_MILLIS = 2_000;
+    private static final long READ_IN_PROGRESS = Long.MIN_VALUE;
 
     private final TarjetaRfidRepository tarjetas;
     private final HistorialPropietarioRfidRepository historial;
@@ -140,11 +141,6 @@ public class RfidService {
     public ScanResult cobrar(String rawUid, String sistema, String operationId, String expectedUserId,
             BigDecimal requestedFare) {
         String uid = normalize(rawUid);
-        long now = System.currentTimeMillis();
-        Long previous = lastReads.put(uid, now);
-        if (previous != null && now - previous < READ_COOLDOWN_MILLIS) {
-            throw new RepeatedReadException();
-        }
         TarjetaRfid card = tarjetas.findById(uid)
                 .filter(TarjetaRfid::isActiva)
                 .filter(tarjeta -> !tarjeta.isDisponible())
@@ -166,10 +162,24 @@ public class RfidService {
         }
         String safeOperationId = operationId == null || operationId.isBlank()
                 ? "RFID-" + UUID.randomUUID() : operationId;
+        long now = System.currentTimeMillis();
+        boolean[] reserved = { false };
+        lastReads.compute(uid, (ignored, previous) -> {
+            if (previous != null && (previous == READ_IN_PROGRESS
+                    || now - previous < READ_COOLDOWN_MILLIS)) return previous;
+            reserved[0] = true;
+            return READ_IN_PROGRESS;
+        });
+        if (!reserved[0]) throw new RepeatedReadException();
+        boolean approved = false;
         try {
             BilleteraClient.DebitResult result = billeteraClient.debit(
                     card.getUsuarioId(), fare, safeOperationId,
                     "Pasaje RFID " + normalizedSystem);
+            // Start the duplicate-scan cooldown after the debit completes. The
+            // wallet call can take longer than the cooldown under load.
+            lastReads.put(uid, System.currentTimeMillis());
+            approved = true;
             return new ScanResult("APROBADO", "Cobro aprobado.", uid,
                     card.getUsuarioId(), result.cardNumber(), fare, result.balance());
         } catch (org.springframework.web.client.RestClientResponseException exception) {
@@ -186,6 +196,14 @@ public class RfidService {
             throw new DebitRejectedException(message == null || message.isBlank()
                     ? "Billetera rechazó el cobro (HTTP " + exception.getStatusCode().value() + ")."
                     : "Billetera rechazó el cobro.");
+        } catch (org.springframework.web.client.RestClientException exception) {
+            // A timeout is ambiguous: Billetera may have committed the debit
+            // before its response was lost. Block an immediate retry to avoid
+            // issuing a second debit for the same card.
+            lastReads.put(uid, System.currentTimeMillis());
+            throw exception;
+        } finally {
+            if (!approved) lastReads.remove(uid, READ_IN_PROGRESS);
         }
     }
 

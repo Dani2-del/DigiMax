@@ -51,6 +51,7 @@
     .field small { display:block; margin-top:5px; color:#65737b; line-height:1.4; }
     .consents { display:flex; gap:17px; flex-wrap:wrap; margin:14px 0; }
     .consents label { display:flex; align-items:flex-start; gap:7px; color:#58646b; font-size:12px; line-height:1.45; }
+    .consents label[hidden] { display:none; }
     .result { margin-top:15px; }
     .result-toolbar { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:8px; }
     .result-summary { margin:0 0 8px; color:#303b42; font-size:13px; font-weight:750; }
@@ -68,56 +69,60 @@
   </style>
 </head>
 <body>
-  <header><div class="bar"><span class="brand-mark">D</span><span class="brand">Digitrans Â· Laboratorio</span><a class="back" href="/">â† Volver al Orquestador</a></div></header>
+  <header><div class="bar"><span class="brand-mark">D</span><span class="brand">Digitrans · Laboratorio</span><a class="back" href="/">← Volver al Orquestador</a></div></header>
   <main>
-    <p class="eyebrow">Rendimiento y diagnÃ³stico</p>
-    <h1>Pruebas por mÃ³dulo</h1>
-    <p class="intro">Selecciona un mÃ³dulo, prepara sus servicios locales, ejecuta un escenario y revisa en vivo el arranque y sus resultados.</p>
+    <p class="eyebrow">Rendimiento y diagnóstico</p>
+    <h1>Pruebas por módulo</h1>
+    <p class="intro">Selecciona un módulo, prepara sus servicios locales, ejecuta un escenario y revisa en vivo el arranque y sus resultados.</p>
 
-    <section class="module-picker" aria-label="Seleccionar mÃ³dulo">
-      <button class="module-choice" type="button" data-module="access" aria-pressed="true"><span class="module-icon">A</span><span><strong>Acceso</strong><small>Inicio de sesiÃ³n y registro con OTP</small></span></button>
+    <section class="module-picker" aria-label="Seleccionar módulo">
+      <button class="module-choice" type="button" data-module="access" aria-pressed="true"><span class="module-icon">A</span><span><strong>Acceso</strong><small>Inicio de sesión y registro con OTP</small></span></button>
       <button class="module-choice" type="button" data-module="transport" aria-pressed="false"><span class="module-icon">T</span><span><strong>Transporte</strong><small>Consultar, simular pasaje y recargar saldo</small></span></button>
       <button class="module-choice" type="button" data-module="payments" aria-pressed="false"><span class="module-icon">P</span><span><strong>Pagos</strong><small>Crear y consultar pagos simulados</small></span></button>
       <button class="module-choice" type="button" data-module="correo" aria-pressed="false"><span class="module-icon">C</span><span><strong>Correo</strong><small>Entrega local de mensajes en Mailpit</small></span></button>
       <button class="module-choice" type="button" data-module="wallet" aria-pressed="false"><span class="module-icon">B</span><span><strong>Billetera</strong><small>Consultar saldo e historial</small></span></button>
       <button class="module-choice" type="button" data-module="mobile" aria-pressed="false"><span class="module-icon">M</span><span><strong>Recargas móviles</strong><small>Comprar paquetes con Pagos simulado</small></span></button>
+      <button class="module-choice" type="button" data-module="lector" aria-pressed="false"><span class="module-icon">L</span><span><strong>Lector</strong><small>Consultar inventario y probar lectura RFID</small></span></button>
+      <button class="module-choice" type="button" data-module="security" aria-pressed="false"><span class="module-icon">S</span><span><strong>Seguridad</strong><small>Consultar sesiones y protecciones de cuenta</small></span></button>
+      <button class="module-choice" type="button" data-module="communications" aria-pressed="false"><span class="module-icon">C</span><span><strong>Comunicaciones</strong><small>Consultar bandeja y estado de mensajes</small></span></button>
     </section>
 
     <section class="panel" aria-labelledby="environment-title">
       <div class="section-head"><div><p class="eyebrow">Entorno local aislado</p><h2 id="environment-title">Estado de dependencias</h2></div><div class="actions"><button class="action-button" id="prepare" type="button">Preparar Acceso</button><button class="action-button secondary" id="refresh" type="button">Actualizar estado</button><button class="action-button danger" id="stop" type="button">Detener pruebas</button></div></div>
       <div class="status-grid" id="dependencies" aria-live="polite"></div>
-      <nav class="service-links" aria-label="Herramientas locales"><a data-link-module="access" href="http://127.0.0.1:8180/registro" target="_blank" rel="noopener noreferrer">Crear cuenta de prueba</a><a data-link-module="access" href="http://127.0.0.1:8025" target="_blank" rel="noopener noreferrer">Abrir Mailpit</a><a data-link-module="correo" href="http://127.0.0.1:8025" target="_blank" rel="noopener noreferrer">Abrir Mailpit</a><a data-link-module="transport" href="http://127.0.0.1:8181/menu" target="_blank" rel="noopener noreferrer">Abrir Transporte de pruebas</a><a data-link-module="wallet" href="http://127.0.0.1:8199/" target="_blank" rel="noopener noreferrer">Abrir Billetera de pruebas</a><a data-link-module="mobile" href="http://127.0.0.1:8183/" target="_blank" rel="noopener noreferrer">Abrir Recargas móviles de pruebas</a></nav>
-      <p class="message" id="message" role="status">Consultando entornoâ€¦</p>
+      <nav class="service-links" aria-label="Herramientas locales"><a data-link-module="access" href="http://127.0.0.1:8180/registro" target="_blank" rel="noopener noreferrer">Crear cuenta de prueba</a><a data-link-module="access" href="http://127.0.0.1:8025" target="_blank" rel="noopener noreferrer">Abrir Mailpit</a><a data-link-module="correo" href="http://127.0.0.1:8025" target="_blank" rel="noopener noreferrer">Abrir Mailpit</a><a data-link-module="transport" href="http://127.0.0.1:8181/menu" target="_blank" rel="noopener noreferrer">Abrir Transporte de pruebas</a><a data-link-module="wallet" href="http://127.0.0.1:8199/" target="_blank" rel="noopener noreferrer">Abrir Billetera de pruebas</a><a data-link-module="mobile" href="http://127.0.0.1:8183/" target="_blank" rel="noopener noreferrer">Abrir Recargas móviles de pruebas</a><a data-link-module="lector" href="http://127.0.0.1:8186/api/rfid/tarjetas" target="_blank" rel="noopener noreferrer">Abrir inventario RFID de pruebas</a></nav>
+      <p class="message" id="message" role="status">Consultando entorno…</p>
     </section>
 
     <section class="panel" aria-labelledby="scenario-title">
-      <p class="eyebrow">Escenario</p><h2 id="scenario-title">Configurar ejecuciÃ³n</h2>
+      <p class="eyebrow">Escenario</p><h2 id="scenario-title">Configurar ejecución</h2>
       <div class="form-grid" style="margin-top:15px">
-        <div class="field"><label for="scenario">Prueba</label><select id="scenario"><option value="login">Inicio de sesiÃ³n</option><option value="registration">Registro con OTP</option></select></div>
+        <div class="field"><label for="scenario">Prueba</label><select id="scenario"><option value="login">Inicio de sesión</option><option value="registration">Registro con OTP</option></select></div>
         <div class="field" id="email-field"><label id="email-label" for="email">Correo de prueba</label><textarea id="email" rows="1" autocomplete="off" maxlength="32000" spellcheck="false"></textarea><small id="email-hint" hidden></small></div>
-        <div class="field" id="password-field"><label for="password">ContraseÃ±a de prueba</label><input id="password" type="password" autocomplete="new-password" maxlength="200"></div>
+        <div class="field" id="password-field"><label for="password">Contraseña de prueba</label><input id="password" type="password" autocomplete="new-password" maxlength="200"></div>
         <div class="field"><label for="vus">Usuarios virtuales</label><input id="vus" type="number" min="1" max="100" value="1"></div>
         <div class="field"><label for="iterations">Iteraciones totales</label><input id="iterations" type="number" min="1" max="100" value="1"></div>
         <div class="field" id="recharge-field" hidden><label for="recharge">Pasajes o monto COP</label><input id="recharge" type="number" min="1" max="1000000" value="1"></div>
       </div>
       <div class="consents">
-        <label><input id="high-volume" type="checkbox"> Confirmo la carga si configuro mÃ¡s de 5 VUs o iteraciones.</label>
+        <label><input id="high-volume" type="checkbox"> Confirmo la carga si configuro más de 5 VUs o iteraciones.</label>
         <label id="database-consent" hidden><input id="confirm-database" type="checkbox"> Confirmo el registro persistente en la base aislada de Acceso.</label>
-        <label id="payments-consent" hidden><input id="confirm-payments" type="checkbox"> Confirmo que Pagos guardara operaciones solo en su base aislada de pruebas.</label>
-        <label id="transport-consent" hidden><input id="confirm-transport" type="checkbox"> UsarÃ© cuentas de prueba separadas; viaje y recarga necesitan tarjetas de prueba y escriben en bases aisladas.</label>
+        <label id="payments-consent" hidden><input id="confirm-payments" type="checkbox"> Confirmo que Pagos guardará operaciones solo en su base aislada de pruebas.</label>
+        <label id="transport-consent" hidden><input id="confirm-transport" type="checkbox"> Usaré cuentas de prueba separadas; viaje y recarga necesitan tarjetas de prueba y escriben en bases aisladas.</label>
         <label id="wallet-consent" hidden><input id="confirm-wallet" type="checkbox"> Confirmo que usaré cuentas con billeteras preparadas en digitrans_billetera_loadtest.</label>
         <label id="mobile-consent" hidden><input id="confirm-mobile" type="checkbox"> Confirmo que usaré cuentas con líneas SIM preparadas en digitrans_recargas_loadtest; Pagos usará el proveedor simulado.</label>
+        <label id="lector-consent" hidden><input id="confirm-lector" type="checkbox"> Confirmo que las lecturas usarán tarjetas RFID y billeteras preparadas en bases aisladas; cada lectura aprobada descuenta saldo de prueba.</label>
       </div>
       <div class="actions"><button class="action-button" id="run" type="button">Ejecutar escenario</button><span class="message" id="run-message">Los resultados se guardan en Orquestador/logs/performance.</span></div>
-      <div class="result"><div class="result-toolbar"><p class="result-summary" id="run-summary">TodavÃ­a no se ha ejecutado una prueba.</p><button class="action-button secondary copy-button" id="copy-run-output" type="button">Copiar log</button></div><pre id="run-output">La contraseÃ±a no se guarda en el resultado.</pre></div>
+      <div class="result"><div class="result-toolbar"><p class="result-summary" id="run-summary">Todavía no se ha ejecutado una prueba.</p><button class="action-button secondary copy-button" id="copy-run-output" type="button">Copiar log</button></div><pre id="run-output">La contraseña no se guarda en el resultado.</pre></div>
     </section>
 
     <section class="panel" aria-labelledby="logs-title">
-      <div class="section-head"><div><p class="eyebrow">DiagnÃ³stico en vivo</p><h2 id="logs-title">Logs de inicio</h2></div><div class="logs-toolbar"><label for="log-component">Servicio</label><select id="log-component"><option value="access">Acceso</option><option value="mail">Mailpit</option><option value="correo">Correo</option><option value="payments">Pagos</option><option value="transport">Transporte</option><option value="wallet">Billetera</option><option value="mobile">Recargas móviles</option></select><button class="action-button secondary copy-button" id="copy-startup-log" type="button">Copiar log</button></div></div>
-      <pre id="startup-log" aria-live="polite">Esperando logsâ€¦</pre>
+      <div class="section-head"><div><p class="eyebrow">Diagnóstico en vivo</p><h2 id="logs-title">Logs de servicios</h2><small id="log-scope">Servicios requeridos por la prueba seleccionada</small></div><div class="logs-toolbar"><label for="log-component">Ver</label><select id="log-component"><option value="dependencies">Servicios de esta prueba</option><option value="access">Acceso</option><option value="mail">Mailpit</option><option value="correo">Correo</option><option value="payments">Pagos</option><option value="transport">Transporte</option><option value="wallet">Billetera</option><option value="mobile">Recargas móviles</option><option value="lector">Lector</option><option value="security">Seguridad</option><option value="communications">Comunicaciones</option></select><button class="action-button secondary copy-button" id="copy-startup-log" type="button">Copiar log</button></div></div>
+      <pre id="startup-log" aria-live="polite">Esperando logs…</pre>
     </section>
-    <details><summary>PrÃ³ximos mÃ³dulos</summary><div class="roadmap"><span>Pagos</span><span>Billetera</span><span>Transferencias</span><span>Lector</span><span>Seguridad</span><span>Correo</span><span>Streaming</span></div></details>
-    <footer>Digitrans Â· Laboratorio local Â· Solo bases loadtest</footer>
+    <details><summary>Próximos módulos</summary><div class="roadmap"><span>Pagos</span><span>Billetera</span><span>Transferencias</span><span>Seguridad</span><span>Correo</span><span>Streaming</span></div></details>
+    <footer>Digitrans · Laboratorio local · Solo bases loadtest</footer>
   </main>
   <script>
     const $ = (id) => document.getElementById(id);
@@ -125,23 +130,45 @@
     let readiness = null;
     let refreshTimer;
     let logTimer;
+    let latestExecution = null;
+    const moduleLogDependencies = {
+      access: () => $('scenario').value === 'registration' ? ['access', 'correo', 'mail'] : ['access'],
+      transport: () => ['transport', 'access'], payments: () => ['payments'],
+      correo: () => ['correo', 'mail'], wallet: () => ['wallet', 'access'],
+      mobile: () => ['mobile', 'payments', 'access'], lector: () => ['lector', 'wallet', 'access'],
+      security: () => ['security', 'access'], communications: () => ['communications', 'access']
+    };
+    const logNames = { access: 'Acceso', mail: 'Mailpit', correo: 'Correo', payments: 'Pagos', transport: 'Transporte', wallet: 'Billetera', mobile: 'Recargas móviles', lector: 'Lector', security: 'Seguridad', communications: 'Comunicaciones' };
+    const scenarioLogDependencies = {
+      login: ['access'], registration: ['access', 'correo', 'mail'],
+      transport: ['transport', 'access'], 'transport-ride': ['transport', 'access'], 'transport-recharge': ['transport', 'access', 'correo', 'mail', 'payments'],
+      payments: ['payments'], correo: ['correo', 'mail'], 'wallet-browse': ['wallet', 'access'],
+      'mobile-recharge': ['mobile', 'payments', 'wallet', 'access'],
+      'lector-browse': ['lector', 'wallet', 'access'], 'lector-read': ['lector', 'wallet', 'access'],
+      'security-dashboard': ['security', 'access'], 'communications-inbox': ['communications', 'access']
+    };
     const moduleScenarios = {
-      access: [['login', 'Inicio de sesiÃ³n'], ['registration', 'Registro con OTP']],
-      transport: [['transport', 'Consultar pÃ¡ginas'], ['transport-ride', 'Simular un pasaje'], ['transport-recharge', 'Recargar saldo con Pagos simulado']],
+      access: [['login', 'Inicio de sesión'], ['registration', 'Registro con OTP']],
+      transport: [['transport', 'Consultar páginas'], ['transport-ride', 'Simular un pasaje'], ['transport-recharge', 'Recargar saldo con Pagos simulado']],
       payments: [['payments', 'Crear y consultar pagos simulados']],
       correo: [['correo', 'Enviar mensaje local a Mailpit']],
       wallet: [['wallet-browse', 'Consultar saldo e historial']],
-      mobile: [['mobile-recharge', 'Comprar paquete con Pagos simulado']]
+      mobile: [['mobile-recharge', 'Comprar paquete con Pagos simulado']],
+      lector: [['lector-browse', 'Consultar inventario RFID'], ['lector-read', 'Simular lectura RFID y débito']],
+      security: [['security-dashboard', 'Consultar panel de seguridad']],
+      communications: [['communications-inbox', 'Consultar bandeja y estado de mensajes']]
     };
     function updateScenarioOptions() {
       const scenario = $('scenario');
       scenario.replaceChildren(...moduleScenarios[selectedModule].map(([value, label]) => {
         const option = document.createElement('option'); option.value = value; option.textContent = label; return option;
       }));
-      $('prepare').textContent = `Preparar ${{access:'Acceso',transport:'Transporte',payments:'Pagos',correo:'Correo',wallet:'Billetera',mobile:'Recargas móviles'}[selectedModule]}`;
+      $('prepare').textContent = `Preparar ${{access:'Acceso',transport:'Transporte',payments:'Pagos',correo:'Correo',wallet:'Billetera',mobile:'Recargas móviles',security:'Seguridad'}[selectedModule]}`;
+      if (selectedModule === 'lector') $('prepare').textContent = 'Preparar Lector';
+      if (selectedModule === 'communications') $('prepare').textContent = 'Preparar Comunicaciones';
       document.querySelectorAll('.module-choice').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.module === selectedModule)));
       document.querySelectorAll('[data-link-module]').forEach(link => { link.hidden = link.dataset.linkModule !== selectedModule; });
-      $('log-component').value = ({access:'access',transport:'transport',payments:'payments',correo:'correo',wallet:'wallet',mobile:'mobile'})[selectedModule];
+      $('log-component').value = 'dependencies';
       updateForm(); refreshStatus(); refreshLog();
     }
     function updateForm() {
@@ -152,9 +179,12 @@
       const correo = selectedModule === 'correo';
       const wallet = selectedModule === 'wallet';
       const mobile = selectedModule === 'mobile';
+      const lector = selectedModule === 'lector';
+      const security = selectedModule === 'security';
+      const communications = selectedModule === 'communications';
       const accountPool = transport || wallet || mobile;
       $('email-field').hidden = registration || payments || correo;
-      $('email').required = $('scenario').value === 'login';
+      $('email').required = $('scenario').value === 'login' || lector || security || communications;
       $('password-field').hidden = payments || correo;
       $('password').required = !payments && !correo;
       const emails = $('email').value.split(/[,;\s]+/).filter(Boolean);
@@ -163,25 +193,27 @@
       $('email').placeholder = accountPool ? 'cuenta-01@example.test\ncuenta-02@example.test' : '';
       $('email-hint').hidden = !accountPool;
       $('email-hint').textContent = accountPool
-        ? `${emails.length} cuentas indicadas; necesitas ${$('vus').value || 1} cuentas distintas para esta corrida. Usa la misma contraseÃ±a para todas.` : '';
+        ? `${emails.length} cuentas indicadas; necesitas ${$('vus').value || 1} cuentas distintas para esta corrida. Usa la misma contraseña para todas.` : '';
       $('database-consent').hidden = !registration;
       $('payments-consent').hidden = !payments;
       $('transport-consent').hidden = !transport;
       $('wallet-consent').hidden = !wallet;
       $('mobile-consent').hidden = !mobile;
+      $('lector-consent').hidden = !lector || $('scenario').value !== 'lector-read';
       $('recharge-field').hidden = !recharge && !payments;
       $('recharge-field').querySelector('label').textContent = payments ? 'Monto COP' : 'Pasajes o monto COP';
       const high = Number($('vus').value) > 5 || Number($('iterations').value) > 5;
-      const ready = readiness && (transport ? readiness.transportReady : registration ? readiness.registrationReady : payments ? readiness.paymentsReady : correo ? readiness.correoReady : wallet ? readiness.walletReady : mobile ? readiness.mobileRechargeReady : readiness.loginReady);
+      const ready = readiness && (transport ? readiness.transportReady : registration ? readiness.registrationReady : payments ? readiness.paymentsReady : correo ? readiness.correoReady : wallet ? readiness.walletReady : mobile ? readiness.mobileRechargeReady : lector ? readiness.lectorReady : security ? readiness.securityReady : communications ? readiness.communicationsReady : readiness.loginReady);
       $('run').disabled = !ready || (high && !$('high-volume').checked)
         || (registration && !$('confirm-database').checked)
         || (payments && !$('confirm-payments').checked)
         || (transport && (!$('confirm-transport').checked || emails.length < Number($('vus').value)))
         || ((wallet || mobile) && emails.length < Number($('vus').value))
         || (wallet && !$('confirm-wallet').checked)
-        || (mobile && !$('confirm-mobile').checked);
+        || (mobile && !$('confirm-mobile').checked)
+        || (lector && $('scenario').value === 'lector-read' && !$('confirm-lector').checked);
       $('prepare').disabled = !readiness || !readiness.enabled
-        || !(selectedModule === 'transport' ? readiness.transportReady : selectedModule === 'payments' ? readiness.paymentsReady : selectedModule === 'correo' ? readiness.correoReady : selectedModule === 'wallet' ? readiness.walletReady : selectedModule === 'mobile' ? readiness.mobileRechargeReady : readiness.loginReady);
+        || !(selectedModule === 'transport' ? readiness.transportReady : selectedModule === 'payments' ? readiness.paymentsReady : selectedModule === 'correo' ? readiness.correoReady : selectedModule === 'wallet' ? readiness.walletReady : selectedModule === 'mobile' ? readiness.mobileRechargeReady : selectedModule === 'lector' ? readiness.lectorReady : selectedModule === 'security' ? readiness.securityReady : selectedModule === 'communications' ? readiness.communicationsReady : readiness.loginReady);
     }
     function renderDependencies(items) {
       const names = selectedModule === 'access'
@@ -194,6 +226,12 @@
               ? new Set(['Pruebas habilitadas', 'k6', 'Acceso', 'Billetera de pruebas', 'Base de datos de pruebas'])
             : selectedModule === 'mobile'
               ? new Set(['Pruebas habilitadas', 'k6', 'Acceso', 'Pagos para Recargas Móviles', 'Billetera para Recargas Móviles', 'Base de datos de Recargas Móviles', 'Recargas Móviles'])
+            : selectedModule === 'lector'
+              ? new Set(['Pruebas habilitadas', 'k6', 'Acceso', 'Redis de sesiones', 'Billetera para Lector', 'Base de datos de Lector', 'Clave API de Lector', 'Puerto local de Lector', 'Lector'])
+            : selectedModule === 'security'
+              ? new Set(['Pruebas habilitadas', 'k6', 'Acceso', 'Redis de sesiones', 'Base de datos de pruebas', 'Clave API de Seguridad', 'Clave API de Correo para Seguridad', 'Puerto local de Seguridad', 'Seguridad'])
+            : selectedModule === 'communications'
+              ? new Set(['Pruebas habilitadas', 'k6', 'Acceso', 'Redis de sesiones', 'Base de datos de Comunicaciones', 'Puerto local de Comunicaciones', 'Comunicaciones'])
             : new Set(['Pruebas habilitadas', 'k6', 'Correo de pruebas', 'Correo', 'Mailpit']);
       const root = $('dependencies'); root.replaceChildren();
       items.filter(item => names.has(item.name)).forEach(item => {
@@ -204,9 +242,11 @@
       });
     }
     function renderRun(run) {
-      if (!run || run.state === 'IDLE') { $('run-summary').textContent = 'TodavÃ­a no se ha ejecutado una prueba.'; $('run-output').textContent = 'La contraseÃ±a no se guarda en el resultado.'; return; }
-      $('run-summary').textContent = `${run.scenario}: ${run.state} Â· ${run.vus} VUs Â· ${run.iterations} iteraciones${run.durationMs ? ` Â· ${(run.durationMs / 1000).toFixed(1)} s` : ''}`;
-      $('run-output').textContent = run.output || 'Esperando salida de k6â€¦'; $('run-output').scrollTop = $('run-output').scrollHeight;
+      latestExecution = run && run.state !== 'IDLE' ? run : null;
+      if (!run || run.state === 'IDLE') { $('run-summary').textContent = 'Todavía no se ha ejecutado una prueba.'; $('run-output').textContent = 'La contraseña no se guarda en el resultado.'; return; }
+      const stateLabel = run.state === 'CAPTURING_LOGS' ? 'GUARDANDO LOGS DE DEPENDENCIAS' : run.state;
+      $('run-summary').textContent = `${run.scenario}: ${stateLabel} · ${run.vus} VUs · ${run.iterations} iteraciones${run.durationMs ? ` · ${(run.durationMs / 1000).toFixed(1)} s` : ''}`;
+      $('run-output').textContent = run.output || 'Esperando salida de k6…'; $('run-output').scrollTop = $('run-output').scrollHeight;
     }
     async function copyConsole(preId, button) {
       const content = $(preId).textContent || '';
@@ -225,7 +265,7 @@
           temporary.select();
           const copied = document.execCommand('copy');
           temporary.remove();
-          if (!copied) throw new Error('El navegador no permitiÃ³ copiar el texto.');
+          if (!copied) throw new Error('El navegador no permitió copiar el texto.');
         }
         button.textContent = 'Copiado';
       } catch (error) {
@@ -242,27 +282,49 @@
         if (!statusResponse.ok || !runResponse.ok) throw new Error(`HTTP ${statusResponse.status}/${runResponse.status}`);
         readiness = await statusResponse.json(); const run = await runResponse.json();
         renderDependencies(readiness.dependencies || []); renderRun(run); updateForm();
-        $('message').textContent = readiness.enabled ? 'Estado actualizado desde Orquestador.' : 'Las pruebas estÃ¡n deshabilitadas en esta configuraciÃ³n.';
-        clearTimeout(refreshTimer); refreshTimer = setTimeout(refreshStatus, run && ['PREPARING', 'RUNNING', 'QUEUED'].includes(run.state) ? 1500 : 10000);
+        $('message').textContent = readiness.enabled ? 'Estado actualizado desde Orquestador.' : 'Las pruebas están deshabilitadas en esta configuración.';
+        clearTimeout(refreshTimer); refreshTimer = setTimeout(refreshStatus, run && ['PREPARING', 'RUNNING', 'QUEUED', 'CAPTURING_LOGS'].includes(run.state) ? 1500 : 10000);
       } catch (error) { $('message').textContent = `No se pudo consultar el estado: ${error.message}`; $('run').disabled = true; refreshTimer = setTimeout(refreshStatus, 5000); }
     }
     async function refreshLog() {
-      try { const response = await fetch(`/api/ui/pruebas/logs/${$('log-component').value}`, { cache: 'no-store', credentials: 'same-origin' });
+      try {
+        const selectedLog = $('log-component').value;
+        let url;
+        if (selectedLog === 'dependencies') {
+          const dependencies = latestExecution
+            ? (scenarioLogDependencies[latestExecution.scenario] || moduleLogDependencies[selectedModule]())
+            : moduleLogDependencies[selectedModule]();
+          const params = new URLSearchParams(); dependencies.forEach(component => params.append('components', component));
+          if (latestExecution) {
+            $('log-scope').textContent = `Ejecución ${latestExecution.id} · ${dependencies.map(component => logNames[component]).join(' + ')}`;
+            params.set('runId', latestExecution.id);
+            url = `/api/ui/pruebas/logs/ejecucion?${params}`;
+          } else {
+            $('log-scope').textContent = dependencies.map(component => logNames[component]).join(' + ');
+            url = `/api/ui/pruebas/logs/dependencias?${params}`;
+          }
+        } else {
+          $('log-scope').textContent = logNames[selectedLog] || selectedLog;
+          url = `/api/ui/pruebas/logs/${selectedLog}`;
+        }
+        const response = await fetch(url, { cache: 'no-store', credentials: 'same-origin' });
         if (!response.ok) throw new Error(`HTTP ${response.status}`); const value = await response.text();
-        $('startup-log').textContent = value || 'TodavÃ­a no hay líneas de log para este servicio.'; $('startup-log').scrollTop = $('startup-log').scrollHeight;
+        $('startup-log').textContent = value || 'Todavía no hay líneas de log para este servicio.'; $('startup-log').scrollTop = $('startup-log').scrollHeight;
       } catch (error) { $('startup-log').textContent = `No se pudieron consultar los logs (${error.message}).`; }
-      clearTimeout(logTimer); logTimer = setTimeout(refreshLog, 1200);
+      const runFinished = latestExecution && !['QUEUED', 'PREPARING', 'RUNNING', 'CAPTURING_LOGS'].includes(latestExecution.state);
+      clearTimeout(logTimer); logTimer = setTimeout(refreshLog, runFinished ? 10000 : 1200);
     }
+    $('log-component').addEventListener('change', refreshLog);
     document.querySelectorAll('.module-choice').forEach(button => button.addEventListener('click', () => { selectedModule = button.dataset.module; updateScenarioOptions(); }));
-    $('scenario').addEventListener('change', updateForm);
+    $('scenario').addEventListener('change', () => { updateForm(); if ($('log-component').value === 'dependencies') refreshLog(); });
     ['vus', 'iterations', 'email'].forEach(id => $(id).addEventListener('input', updateForm));
-    ['high-volume', 'confirm-database', 'confirm-payments', 'confirm-transport', 'confirm-wallet', 'confirm-mobile'].forEach(id => $(id).addEventListener('change', updateForm));
+    ['high-volume', 'confirm-database', 'confirm-payments', 'confirm-transport', 'confirm-wallet', 'confirm-mobile', 'confirm-lector'].forEach(id => $(id).addEventListener('change', updateForm));
     $('copy-run-output').addEventListener('click', (event) => copyConsole('run-output', event.currentTarget));
     $('copy-startup-log').addEventListener('click', (event) => copyConsole('startup-log', event.currentTarget));
     $('refresh').addEventListener('click', refreshStatus);
 addEventListener('click', refreshStatus);
     $('prepare').addEventListener('click', async () => {
-      $('prepare').disabled = true; $('message').textContent = 'Iniciando los servicios. Los logs se actualizan abajoâ€¦'; refreshLog();
+      $('prepare').disabled = true; $('message').textContent = 'Iniciando los servicios. Los logs se actualizan abajo…'; refreshLog();
       try { const response = await fetch('/api/ui/pruebas/preparar', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' }, credentials: 'same-origin', cache: 'no-store', body: JSON.stringify({ module: selectedModule }) });
         if (!response.ok) { const error = await response.json().catch(() => ({})); throw new Error(error.detail || `HTTP ${response.status}`); }
         $('message').textContent = 'Entorno preparado. Revisa los estados y abre el servicio de prueba que necesites.';
@@ -270,21 +332,22 @@ addEventListener('click', refreshStatus);
       await refreshStatus();
     });
     $('stop').addEventListener('click', async () => {
-      if (!confirm('Se detendrÃ¡n solo los procesos de pruebas iniciados por Orquestador. Â¿Continuar?')) return;
+      if (!confirm('Se detendrán solo los procesos de pruebas iniciados por Orquestador. ¿Continuar?')) return;
       $('stop').disabled = true;
       try { const response = await fetch('/api/ui/pruebas/detener-entorno', { method: 'POST', credentials: 'same-origin', cache: 'no-store' }); if (!response.ok) throw new Error(`HTTP ${response.status}`); $('message').textContent = 'Entorno de pruebas detenido.'; }
       catch (error) { $('message').textContent = `No se pudo detener el entorno (${error.message}).`; }
       finally { $('stop').disabled = false; await refreshStatus(); }
     });
     $('run').addEventListener('click', async () => {
-      const password = $('password'); $('run').disabled = true; $('run-message').textContent = 'Iniciando k6â€¦';
+      const password = $('password'); $('run').disabled = true; $('run-message').textContent = 'Iniciando k6…';
       const payload = { scenario: $('scenario').value, vus: Number($('vus').value), iterations: Number($('iterations').value), email: $('email').value.trim(), password: password.value,
         confirmHighVolume: $('high-volume').checked, confirmTestDatabase: $('confirm-database').checked,
         confirmTransportTestAccount: $('confirm-transport').checked, rechargePassages: Number($('recharge').value),
-        confirmWalletTestAccount: $('confirm-wallet').checked, confirmMobileTestAccount: $('confirm-mobile').checked };
+        confirmWalletTestAccount: $('confirm-wallet').checked, confirmMobileTestAccount: $('confirm-mobile').checked,
+        confirmLectorTestData: $('confirm-lector').checked };
       try { const response = await fetch('/api/ui/pruebas/ejecutar', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' }, credentials: 'same-origin', cache: 'no-store', body: JSON.stringify(payload) });
         password.value = ''; if (!response.ok) { const error = await response.json().catch(() => ({})); throw new Error(error.detail || `HTTP ${response.status}`); }
-        renderRun(await response.json()); $('run-message').textContent = 'Prueba iniciada. Los resultados se actualizarÃ¡n automÃ¡ticamente.'; refreshStatus();
+        const run = await response.json(); renderRun(run); $('run-message').textContent = 'Prueba iniciada. Los resultados se actualizarán automáticamente.'; refreshLog(); refreshStatus();
       } catch (error) { password.value = ''; $('run-message').textContent = error.message || 'No se pudo iniciar la prueba.'; updateForm(); }
     });
     updateScenarioOptions(); refreshLog();

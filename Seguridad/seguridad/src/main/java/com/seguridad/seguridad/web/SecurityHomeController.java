@@ -3,6 +3,9 @@ package com.seguridad.seguridad.web;
 import java.util.List;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
+import java.net.ConnectException;
+import java.net.SocketTimeoutException;
+import java.net.UnknownHostException;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
@@ -10,6 +13,8 @@ import org.springframework.http.ResponseCookie;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.stereotype.Controller;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -19,6 +24,7 @@ import org.springframework.web.bind.annotation.RequestAttribute;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import org.springframework.web.client.RestClientException;
+import org.springframework.web.client.RestClientResponseException;
 
 import com.seguridad.seguridad.security.AuthenticatedIdentity;
 import com.seguridad.seguridad.security.RemoteAccessAuthenticationFilter;
@@ -29,6 +35,8 @@ import jakarta.servlet.http.HttpServletResponse;
 
 @Controller
 public class SecurityHomeController {
+
+    private static final Logger log = LoggerFactory.getLogger(SecurityHomeController.class);
 
     private final AccessSessionsClient sessionsClient;
     private final AccountSecurityClient accountSecurityClient;
@@ -63,6 +71,7 @@ public class SecurityHomeController {
             model.addAttribute("sessions", sessionRows(sessionsClient.activeSessions(token)));
             model.addAttribute("accessUnavailable", false);
         } catch (RestClientException | IllegalStateException exception) {
+            logDashboardFailure("active sessions", "GET /api/account/sessions (Access)", exception);
             model.addAttribute("sessions", List.of());
             model.addAttribute("accessUnavailable", true);
         }
@@ -72,6 +81,7 @@ public class SecurityHomeController {
             model.addAttribute("activityCount", activityPage.totalEvents());
             model.addAttribute("activityUnavailable", false);
         } catch (RestClientException | IllegalStateException exception) {
+            logDashboardFailure("security activity", "GET /api/internal/account-security/events/history (Access)", exception);
             model.addAttribute("activityEvents", List.of());
             model.addAttribute("activityCount", 0L);
             model.addAttribute("activityUnavailable", true);
@@ -80,6 +90,7 @@ public class SecurityHomeController {
             model.addAttribute("mfa", accountSecurityClient.mfaStatus(token));
             model.addAttribute("mfaUnavailable", false);
         } catch (RestClientException | IllegalStateException exception) {
+            logDashboardFailure("protection status", "GET /api/internal/account-security/mfa/status (Access)", exception);
             model.addAttribute("mfa", null);
             model.addAttribute("mfaUnavailable", true);
         }
@@ -108,6 +119,7 @@ public class SecurityHomeController {
             model.addAttribute("activityHasNext", result.page() + 1 < result.totalPages());
             model.addAttribute("activityUnavailable", false);
         } catch (RestClientException | IllegalStateException exception) {
+            logDashboardFailure("security activity history", "GET /api/internal/account-security/events/history (Access)", exception);
             model.addAttribute("activityEvents", List.of());
             model.addAttribute("activityPage", 0);
             model.addAttribute("activityTotalPages", 0);
@@ -187,6 +199,29 @@ public class SecurityHomeController {
                 .map(event -> new ActivityRow(event.type(), event.description(),
                         LocalDateTime.ofInstant(event.occurredAt(), zone)))
                 .toList();
+    }
+
+    private static void logDashboardFailure(String section, String operation, Exception exception) {
+        Throwable rootCause = exception;
+        while (rootCause.getCause() != null && rootCause.getCause() != rootCause) {
+            rootCause = rootCause.getCause();
+        }
+
+        String detail;
+        if (exception instanceof RestClientResponseException responseException) {
+            detail = "HTTP " + responseException.getStatusCode().value();
+        } else if (rootCause instanceof SocketTimeoutException) {
+            detail = "read timed out";
+        } else if (rootCause instanceof ConnectException) {
+            detail = "connection failed";
+        } else if (rootCause instanceof UnknownHostException) {
+            detail = "host could not be resolved";
+        } else {
+            detail = rootCause.getClass().getSimpleName();
+        }
+
+        log.warn("Security dashboard section '{}' failed during {}: {} (exception={})",
+                section, operation, detail, exception.getClass().getSimpleName());
     }
 
     private static String deviceLabel(String userAgent) {
