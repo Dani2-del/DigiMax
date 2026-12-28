@@ -77,6 +77,56 @@ public class AccountSecurityClient {
                 .retrieve().body(RecoveryResponse.class);
     }
 
+    public RecoveryResponse requestAccountRecovery(String recoveryEmail) {
+        return client.post().uri("/api/internal/account-security/recovery/account/request")
+                .header("X-Account-Security-Key", serviceKey)
+                .body(new RecoveryRequest(recoveryEmail))
+                .retrieve().body(RecoveryResponse.class);
+    }
+
+    public AccountRecoveryResponse verifyAccountRecovery(String recoveryEmail, String code) {
+        return client.post().uri("/api/internal/account-security/recovery/account/verify")
+                .header("X-Account-Security-Key", serviceKey)
+                .body(new RecoveryVerifyRequest(recoveryEmail, code))
+                .retrieve().body(AccountRecoveryResponse.class);
+    }
+
+    public AccountRecoveryResponse resetAccountRecovery(
+            String recoveryEmail, String code, String newPassword) {
+        return client.post().uri("/api/internal/account-security/recovery/account/reset")
+                .header("X-Account-Security-Key", serviceKey)
+                .body(new RecoveryResetRequest(recoveryEmail, code, newPassword))
+                .retrieve().body(AccountRecoveryResponse.class);
+    }
+
+    public RecoveryEmailOverview recoveryEmailOverview(String token) {
+        return client.get().uri("/api/internal/account-security/recovery-email")
+                .headers(headers -> addHeaders(headers, token))
+                .retrieve().body(RecoveryEmailOverview.class);
+    }
+
+    public RecoveryEmailAction requestRecoveryEmail(String token, String email) {
+        return client.post().uri("/api/internal/account-security/recovery-email/request")
+                .headers(headers -> addHeaders(headers, token))
+                .body(new RecoveryEmailSetupRequest(email))
+                .retrieve().body(RecoveryEmailAction.class);
+    }
+
+    public RecoveryEmailAction verifyRecoveryEmail(String token, String requestId, String code) {
+        return client.post().uri("/api/internal/account-security/recovery-email/verify")
+                .headers(headers -> addHeaders(headers, token))
+                .body(new RecoveryEmailVerifyRequest(requestId, code))
+                .retrieve().body(RecoveryEmailAction.class);
+    }
+
+    public RecoveryEmailAction decideRecoveryEmailConsent(
+            String token, String requestId, boolean approved, String code) {
+        return client.post().uri("/api/internal/account-security/recovery-email/consent")
+                .headers(headers -> addHeaders(headers, token))
+                .body(new RecoveryEmailConsentRequest(requestId, approved, code))
+                .retrieve().body(RecoveryEmailAction.class);
+    }
+
     public java.util.List<ActivityEvent> securityEvents(String token) {
         return client.get().uri("/api/internal/account-security/events")
                 .headers(headers -> addHeaders(headers, token))
@@ -114,6 +164,37 @@ public class AccountSecurityClient {
                 .retrieve().body(OperationResponse.class);
     }
 
+    public TransactionReport createTransactionReport(
+            String token, String service, String operationId, String reason, String details) {
+        return client.post().uri("/api/internal/account-security/transaction-reports")
+                .headers(headers -> addHeaders(headers, token))
+                .body(new TransactionReportRequest(service, operationId, reason, details))
+                .retrieve().body(TransactionReport.class);
+    }
+
+    public java.util.List<TransactionReport> myTransactionReports(String token) {
+        java.util.List<TransactionReport> result = client.get()
+                .uri("/api/internal/account-security/transaction-reports")
+                .headers(headers -> addHeaders(headers, token))
+                .retrieve().body(new org.springframework.core.ParameterizedTypeReference<>() { });
+        return result == null ? java.util.List.of() : result;
+    }
+
+    public java.util.List<TransactionReport> transactionReportQueue(String token) {
+        java.util.List<TransactionReport> result = client.get()
+                .uri("/api/internal/account-security/transaction-reports/admin")
+                .headers(headers -> addHeaders(headers, token))
+                .retrieve().body(new org.springframework.core.ParameterizedTypeReference<>() { });
+        return result == null ? java.util.List.of() : result;
+    }
+
+    public TransactionReport updateTransactionReport(String token, String id, String status, String note) {
+        return client.patch().uri("/api/internal/account-security/transaction-reports/admin")
+                .headers(headers -> addHeaders(headers, token))
+                .body(new UpdateTransactionReportRequest(id, status, note))
+                .retrieve().body(TransactionReport.class);
+    }
+
     private void addHeaders(HttpHeaders headers, String token) {
         if (token == null || token.isBlank()) {
             throw new IllegalStateException("No se encontró una sesión autenticada.");
@@ -126,16 +207,32 @@ public class AccountSecurityClient {
     public record OperationResponse(boolean success, String status) { }
     public record EmailChangeResponse(String email, String name, String token, long expiresAtEpochSeconds) { }
     public record RecoveryResponse(boolean success, String status) { }
+    public record AccountRecoveryResponse(boolean success, String status, String email, String name) { }
+    public record RecoveryEmailOverview(String recoveryEmail, RecoveryEmailRequestSummary ownRequest,
+            java.util.List<RecoveryEmailConsentSummary> consentRequests) { }
+    public record RecoveryEmailRequestSummary(String id, String recoveryEmail, String status,
+            java.time.Instant createdAt) { }
+    public record RecoveryEmailConsentSummary(String id, String requesterName, String recoveryEmail,
+            java.time.Instant createdAt) { }
+    public record RecoveryEmailAction(String requestId, String status) { }
     public record ActivityEvent(String type, String description, java.time.Instant occurredAt) { }
     public record ActivityPage(java.util.List<ActivityEvent> events, int page, int totalPages, long totalEvents) { }
     public record MfaStatus(boolean enabled, int recoveryCodesRemaining) { }
     public record MfaSetup(String secret, String otpauthUri) { }
     public record MfaConfirm(boolean enabled, java.util.List<String> recoveryCodes) { }
+    public record TransactionReport(String id, String usuarioId, String correo, String nombreUsuario,
+            String servicio, String operacionId, String motivo, String detalle, String estado,
+            String notaRevision, java.time.Instant createdAt, java.time.Instant updatedAt) { }
     private record PasswordValidationRequest(String currentPassword, String newPassword) { }
     private record PasswordChangeRequest(String passwordHash) { }
     private record EmailChangeRequest(String email) { }
     private record RecoveryRequest(String email) { }
     private record RecoveryVerifyRequest(String email, String code) { }
     private record RecoveryResetRequest(String email, String code, String newPassword) { }
+    private record RecoveryEmailSetupRequest(String email) { }
+    private record RecoveryEmailVerifyRequest(String requestId, String code) { }
+    private record RecoveryEmailConsentRequest(String requestId, boolean approved, String code) { }
     private record CodeRequest(String code) { }
+    private record TransactionReportRequest(String servicio, String operacionId, String motivo, String detalle) { }
+    private record UpdateTransactionReportRequest(String id, String estado, String nota) { }
 }

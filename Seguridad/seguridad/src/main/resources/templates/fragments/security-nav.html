@@ -1,13 +1,15 @@
 <nav xmlns:th="http://www.thymeleaf.org" th:fragment="securityNav" class="security-nav" aria-label="Navegación de Seguridad">
   <a class="security-nav-brand" th:href="@{/}" aria-label="Digitrans, centro de seguridad">
-    <span class="security-nav-mark" aria-hidden="true">D</span>
-    <strong>Digitrans</strong>
+    <img class="security-nav-mark" th:src="@{/images/digitrans-mark.svg}" alt="" width="42" height="42">
+    <span class="security-nav-brand-copy"><strong>Digitrans</strong><small>Centro de seguridad</small></span>
   </a>
   <div class="security-nav-links">
     <a th:href="@{/}">Centro de seguridad</a>
     <a th:if="${identity != null and identity.hasPassword()}" th:href="@{/account/password}">Contraseña</a>
     <a th:href="@{/account/email}">Correo</a>
+    <a th:href="@{/account/recovery-email}">Correo de recuperación</a>
     <a href="#sessions" data-open-security-dialog="sessions">Sesiones</a>
+    <a th:if="${identity != null and identity.role() == 'ROLE_ADMIN'}" th:href="@{/transaction-reports}">Reportes</a>
     <a th:href="${accesoUrl + '/servicios'}">Servicios</a>
   </div>
 </nav>

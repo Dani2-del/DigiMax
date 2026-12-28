@@ -30,6 +30,7 @@ import com.seguridad.seguridad.security.AuthenticatedIdentity;
 import com.seguridad.seguridad.security.RemoteAccessAuthenticationFilter;
 import com.seguridad.seguridad.service.AccessSessionsClient;
 import com.seguridad.seguridad.service.AccountSecurityClient;
+import com.seguridad.seguridad.service.RecentFinancialActivityClient;
 
 import jakarta.servlet.http.HttpServletResponse;
 
@@ -40,14 +41,17 @@ public class SecurityHomeController {
 
     private final AccessSessionsClient sessionsClient;
     private final AccountSecurityClient accountSecurityClient;
+    private final RecentFinancialActivityClient recentFinancialActivityClient;
     private final String accessUrl;
     private final boolean secureCookie;
 
     public SecurityHomeController(AccessSessionsClient sessionsClient, AccountSecurityClient accountSecurityClient,
+            RecentFinancialActivityClient recentFinancialActivityClient,
             @Value("${app.acceso.base-url}") String accessUrl,
             @Value("${app.cookie.secure:false}") boolean secureCookie) {
         this.sessionsClient = sessionsClient;
         this.accountSecurityClient = accountSecurityClient;
+        this.recentFinancialActivityClient = recentFinancialActivityClient;
         this.accessUrl = accessUrl;
         this.secureCookie = secureCookie;
     }
@@ -94,7 +98,98 @@ public class SecurityHomeController {
             model.addAttribute("mfa", null);
             model.addAttribute("mfaUnavailable", true);
         }
+        RecentFinancialActivityClient.Result financialActivity = recentFinancialActivityClient.recent(token);
+        model.addAttribute("financialTransactions", financialActivity.transactions());
+        model.addAttribute("walletTransactionsUnavailable", financialActivity.walletUnavailable());
+        model.addAttribute("rechargeTransactionsUnavailable", financialActivity.rechargesUnavailable());
+        model.addAttribute("financialActivityUnavailable",
+                financialActivity.walletUnavailable() && financialActivity.rechargesUnavailable());
+        try {
+            model.addAttribute("transactionReports", accountSecurityClient.myTransactionReports(token));
+            model.addAttribute("transactionReportsUnavailable", false);
+        } catch (RestClientException | IllegalStateException exception) {
+            logDashboardFailure("transaction reports", "GET /api/internal/account-security/transaction-reports (Access)", exception);
+            model.addAttribute("transactionReports", List.of());
+            model.addAttribute("transactionReportsUnavailable", true);
+        }
         return "security/sessions";
+    }
+
+    @PostMapping("/transaction-reports")
+    public String reportTransaction(
+            @AuthenticationPrincipal AuthenticatedIdentity identity,
+            @RequestAttribute(RemoteAccessAuthenticationFilter.TOKEN_ATTRIBUTE) String token,
+            @RequestParam String servicio,
+            @RequestParam String operacionId,
+            @RequestParam String motivo,
+            @RequestParam(required = false, defaultValue = "") String detalle,
+            RedirectAttributes redirect) {
+        String service = servicio == null ? "" : servicio.trim().toUpperCase(java.util.Locale.ROOT);
+        String operationId = operacionId == null ? "" : operacionId.trim();
+        try {
+            RecentFinancialActivityClient.Result activity = recentFinancialActivityClient.recent(token);
+            boolean belongsToUser = activity.transactions().stream()
+                    .anyMatch(item -> service.equals(item.service()) && operationId.equals(item.operationId()));
+            if (!belongsToUser) {
+                redirect.addFlashAttribute("error", "No se encontró esa operación en tu actividad reciente.");
+                return "redirect:/#financial-activity";
+            }
+            accountSecurityClient.createTransactionReport(token, service, operationId, motivo, detalle);
+            redirect.addFlashAttribute("message", "Recibimos tu reporte. Puedes seguir su estado en Seguridad.");
+        } catch (RestClientResponseException exception) {
+            if (exception.getStatusCode().value() == 409) {
+                redirect.addFlashAttribute("error", "Ya existe un reporte abierto para esa operación.");
+            } else {
+                redirect.addFlashAttribute("error", "No se pudo guardar el reporte. Inténtalo de nuevo más tarde.");
+            }
+        } catch (RestClientException | IllegalStateException exception) {
+            redirect.addFlashAttribute("error", "No se pudo conectar para registrar el reporte.");
+        } catch (IllegalArgumentException exception) {
+            redirect.addFlashAttribute("error", exception.getMessage());
+        }
+        return "redirect:/#financial-activity";
+    }
+
+    @GetMapping("/transaction-reports")
+    public String transactionReportQueue(
+            @AuthenticationPrincipal AuthenticatedIdentity identity,
+            @RequestAttribute(RemoteAccessAuthenticationFilter.TOKEN_ATTRIBUTE) String token,
+            Model model) {
+        if (identity == null || !"ROLE_ADMIN".equals(identity.role())) {
+            throw new org.springframework.web.server.ResponseStatusException(
+                    org.springframework.http.HttpStatus.FORBIDDEN);
+        }
+        try {
+            model.addAttribute("reports", accountSecurityClient.transactionReportQueue(token));
+            model.addAttribute("reportsUnavailable", false);
+        } catch (RestClientException | IllegalStateException exception) {
+            logDashboardFailure("transaction report queue", "GET /api/internal/account-security/transaction-reports/admin (Access)", exception);
+            model.addAttribute("reports", List.of());
+            model.addAttribute("reportsUnavailable", true);
+        }
+        model.addAttribute("identity", identity);
+        return "security/transaction-reports";
+    }
+
+    @PostMapping("/transaction-reports/actualizar")
+    public String updateTransactionReport(
+            @AuthenticationPrincipal AuthenticatedIdentity identity,
+            @RequestAttribute(RemoteAccessAuthenticationFilter.TOKEN_ATTRIBUTE) String token,
+            @RequestParam String id,
+            @RequestParam String estado,
+            @RequestParam(required = false, defaultValue = "") String nota,
+            RedirectAttributes redirect) {
+        if (identity == null || !"ROLE_ADMIN".equals(identity.role())) {
+            throw new org.springframework.web.server.ResponseStatusException(
+                    org.springframework.http.HttpStatus.FORBIDDEN);
+        }
+        try {
+            accountSecurityClient.updateTransactionReport(token, id, estado, nota);
+            redirect.addFlashAttribute("message", "Actualizamos el estado del reporte.");
+        } catch (RestClientException | IllegalStateException exception) {
+            redirect.addFlashAttribute("error", "No se pudo actualizar el reporte.");
+        }
+        return "redirect:/transaction-reports";
     }
 
     @GetMapping("/activity")
@@ -148,6 +243,21 @@ public class SecurityHomeController {
             redirect.addFlashAttribute("error", "No se pudo cerrar la sesión. Inténtalo nuevamente.");
         }
         return "redirect:/";
+    }
+
+    @PostMapping("/sessions/close-current")
+    public String closeCurrentSession(
+            @RequestAttribute(RemoteAccessAuthenticationFilter.TOKEN_ATTRIBUTE) String token,
+            RedirectAttributes redirect,
+            HttpServletResponse response) {
+        try {
+            sessionsClient.closeCurrent(token);
+            clearCookie(response);
+            return "security/signed-out";
+        } catch (RestClientException | IllegalStateException exception) {
+            redirect.addFlashAttribute("error", "No se pudo cerrar esta sesión. Inténtalo nuevamente.");
+            return "redirect:/";
+        }
     }
 
     @PostMapping("/sessions/close-others")

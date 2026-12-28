@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Recuperar cuenta | Digitrans</title>
+  <link rel="stylesheet" th:href="@{/css/security.css}">
+</head>
+<body>
+  <main class="page-shell account-form-shell">
+    <div class="notice success" th:if="${message}" role="status" th:text="${message}"></div>
+    <div class="notice error" th:if="${error}" role="alert" th:text="${error}"></div>
+    <section class="account-form-panel">
+      <p class="eyebrow">Recuperación segura</p>
+      <h1>¿Olvidaste tu correo principal?</h1>
+      <p class="muted">Ingresa el correo de recuperación que verificaste previamente. Te enviaremos un código para identificar tu cuenta y restablecer la contraseña.</p>
+      <form class="account-form" th:action="@{/recovery/account/request}" method="post">
+        <input type="hidden" th:name="${csrf.parameterName}" th:value="${csrf.token}">
+        <label for="email">Correo de recuperación</label>
+        <input id="email" name="email" type="email" autocomplete="email" maxlength="254" required>
+        <button class="button button-primary account-submit" type="submit">Enviar código</button>
+      </form>
+      <a class="form-back-link" th:href="${accesoUrl + '/login'}">Volver a iniciar sesión</a>
+    </section>
+  </main>
+</body>
+</html>

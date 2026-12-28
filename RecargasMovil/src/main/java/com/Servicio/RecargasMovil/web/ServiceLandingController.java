@@ -20,6 +20,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestAttribute;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestClientResponseException;
@@ -100,6 +101,19 @@ public class ServiceLandingController {
                     .header(HttpHeaders.CACHE_CONTROL, "no-store")
                     .build();
         }
+    }
+
+    @GetMapping(value = "/api/security/operations", produces = MediaType.APPLICATION_JSON_VALUE)
+    @ResponseBody
+    public List<SecurityOperationResponse> securityOperations(
+            @AuthenticationPrincipal AuthenticatedIdentity identity) {
+        return recargasService.historialDelUsuario(identity.id()).stream()
+                .limit(10)
+                .map(recharge -> new SecurityOperationResponse(
+                        recharge.getOperacionId(), recharge.getNumeroTransaccion(), recharge.getOperador(),
+                        recharge.getTelefono(), recharge.getPaquete(), recharge.getMonto(), recharge.getEstado(),
+                        recharge.getFecha()))
+                .toList();
     }
 
     @PostMapping("/lineas")
@@ -315,4 +329,8 @@ public class ServiceLandingController {
         }
         throw new IllegalStateException("No se encontró un token de Acceso válido para esta operación.");
     }
+
+    public record SecurityOperationResponse(
+            String operationId, Long transactionNumber, String operator, String phone,
+            String packageName, BigDecimal amount, String status, java.time.LocalDateTime date) { }
 }

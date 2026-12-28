@@ -31,6 +31,7 @@ import com.Servicio.Acceso.repository.UsuarioRepository;
 import com.Servicio.Acceso.service.TotpService;
 import com.Servicio.Acceso.service.SecurityAlertService;
 import com.Servicio.Acceso.service.MailDeliveryException;
+import com.Servicio.Acceso.service.RecoveryEmailService;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
@@ -52,6 +53,7 @@ public class AccountSecurityApiController {
     private final UsuarioRepository users;
     private final TotpService totp;
     private final SecurityAlertService alerts;
+    private final RecoveryEmailService recoveryEmails;
     private final byte[] serviceKey;
 
     public AccountSecurityApiController(AccountService accounts, UserSessionService sessions,
@@ -60,6 +62,7 @@ public class AccountSecurityApiController {
             SecurityActivityService activity, UsuarioRepository users,
             TotpService totp,
             SecurityAlertService alerts,
+            RecoveryEmailService recoveryEmails,
             @Value("${app.internal.account-security-api-key}") String serviceKey) {
         if (!StringUtils.hasText(serviceKey)) {
             throw new IllegalArgumentException("ACCOUNT_SECURITY_API_KEY debe tener un valor.");
@@ -73,6 +76,7 @@ public class AccountSecurityApiController {
         this.users = users;
         this.totp = totp;
         this.alerts = alerts;
+        this.recoveryEmails = recoveryEmails;
         this.serviceKey = serviceKey.getBytes(StandardCharsets.UTF_8);
     }
 
@@ -111,6 +115,97 @@ public class AccountSecurityApiController {
             alerts.notify(request.email(), "Se restableció la contraseña y se cerraron las sesiones.");
         }
         return new RecoveryResponse(changed, changed ? "CHANGED" : "INVALID");
+    }
+
+    @PostMapping("/recovery/account/request")
+    public RecoveryResponse requestAccountRecovery(
+            @RequestHeader(name = SERVICE_KEY_HEADER, required = false) String suppliedKey,
+            @Valid @RequestBody RecoveryRequest request) {
+        requireServiceKey(suppliedKey);
+        try {
+            recoveryEmails.requestAccountRecovery(request.email());
+            return new RecoveryResponse(true, "ACCEPTED");
+        } catch (MailDeliveryException exception) {
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
+                    "No se pudo procesar la solicitud de recuperación.");
+        }
+    }
+
+    @PostMapping("/recovery/account/verify")
+    public AccountRecoveryResponse verifyAccountRecovery(
+            @RequestHeader(name = SERVICE_KEY_HEADER, required = false) String suppliedKey,
+            @Valid @RequestBody RecoveryVerifyRequest request) {
+        requireServiceKey(suppliedKey);
+        var result = recoveryEmails.verifyAccountRecovery(request.email(), request.code());
+        return result.map(account -> new AccountRecoveryResponse(true, "VERIFIED", account.email(), account.name()))
+                .orElseGet(() -> new AccountRecoveryResponse(false, "INVALID", null, null));
+    }
+
+    @PostMapping("/recovery/account/reset")
+    public AccountRecoveryResponse resetAccountByRecoveryEmail(
+            @RequestHeader(name = SERVICE_KEY_HEADER, required = false) String suppliedKey,
+            @Valid @RequestBody RecoveryResetRequest request) {
+        requireServiceKey(suppliedKey);
+        var result = recoveryEmails.resetPasswordByRecoveryEmail(
+                request.email(), request.code(), request.newPassword());
+        if (result.isEmpty()) {
+            return new AccountRecoveryResponse(false, "INVALID", null, null);
+        }
+        var account = result.get();
+        sessions.revokeAllExceptEmail(account.email(), null);
+        activity.record(account.email(), "PASSWORD_RECOVERED", "Contraseña restablecida con correo de recuperación.");
+        alerts.notify(account.email(), "Se restableció la contraseña y se cerraron las sesiones.");
+        return new AccountRecoveryResponse(true, "CHANGED", account.email(), account.name());
+    }
+
+    @GetMapping("/recovery-email")
+    public RecoveryEmailOverviewResponse recoveryEmailOverview(
+            @AuthenticationPrincipal AuthenticatedUserPrincipal principal,
+            @RequestHeader(name = SERVICE_KEY_HEADER, required = false) String suppliedKey) {
+        requireServiceKey(suppliedKey);
+        var overview = recoveryEmails.overview(principal.id());
+        return new RecoveryEmailOverviewResponse(
+                overview.recoveryEmail(), overview.ownRequest(), overview.consentRequests());
+    }
+
+    @PostMapping("/recovery-email/request")
+    public RecoveryEmailActionResponse requestRecoveryEmail(
+            @AuthenticationPrincipal AuthenticatedUserPrincipal principal,
+            @RequestAttribute(name = JwtAuthenticationFilter.SESSION_ID_ATTRIBUTE, required = false)
+                    String currentSessionId,
+            @RequestHeader(name = SERVICE_KEY_HEADER, required = false) String suppliedKey,
+            @Valid @RequestBody RecoveryEmailSetupRequest request) {
+        requireServiceKey(suppliedKey);
+        requireCurrentSession(currentSessionId);
+        var result = recoveryEmails.request(principal.id(), request.email());
+        return new RecoveryEmailActionResponse(result.requestId(), result.status());
+    }
+
+    @PostMapping("/recovery-email/verify")
+    public RecoveryEmailActionResponse verifyRecoveryEmail(
+            @AuthenticationPrincipal AuthenticatedUserPrincipal principal,
+            @RequestAttribute(name = JwtAuthenticationFilter.SESSION_ID_ATTRIBUTE, required = false)
+                    String currentSessionId,
+            @RequestHeader(name = SERVICE_KEY_HEADER, required = false) String suppliedKey,
+            @Valid @RequestBody RecoveryEmailVerifyRequest request) {
+        requireServiceKey(suppliedKey);
+        requireCurrentSession(currentSessionId);
+        var result = recoveryEmails.verify(principal.id(), request.requestId(), request.code());
+        return new RecoveryEmailActionResponse(result.requestId(), result.status());
+    }
+
+    @PostMapping("/recovery-email/consent")
+    public RecoveryEmailActionResponse decideRecoveryEmailConsent(
+            @AuthenticationPrincipal AuthenticatedUserPrincipal principal,
+            @RequestAttribute(name = JwtAuthenticationFilter.SESSION_ID_ATTRIBUTE, required = false)
+                    String currentSessionId,
+            @RequestHeader(name = SERVICE_KEY_HEADER, required = false) String suppliedKey,
+            @Valid @RequestBody RecoveryEmailConsentRequest request) {
+        requireServiceKey(suppliedKey);
+        requireCurrentSession(currentSessionId);
+        var result = recoveryEmails.decide(
+                principal.id(), request.requestId(), request.approved(), request.code());
+        return new RecoveryEmailActionResponse(result.requestId(), result.status());
     }
 
     @GetMapping("/events")
@@ -281,6 +376,14 @@ public class AccountSecurityApiController {
     public record RecoveryResetRequest(@NotBlank @Email String email, @NotBlank String code,
             @NotBlank String newPassword) { }
     public record RecoveryResponse(boolean success, String status) { }
+    public record AccountRecoveryResponse(boolean success, String status, String email, String name) { }
+    public record RecoveryEmailOverviewResponse(String recoveryEmail,
+            RecoveryEmailService.RequestSummary ownRequest,
+            java.util.List<RecoveryEmailService.ConsentSummary> consentRequests) { }
+    public record RecoveryEmailActionResponse(String requestId, String status) { }
+    public record RecoveryEmailSetupRequest(@NotBlank @Email String email) { }
+    public record RecoveryEmailVerifyRequest(@NotBlank String requestId, @NotBlank String code) { }
+    public record RecoveryEmailConsentRequest(@NotBlank String requestId, boolean approved, String code) { }
     public record ActivityResponse(String type, String description, java.time.Instant occurredAt) { }
     public record ActivityPageResponse(java.util.List<ActivityResponse> events, int page,
             int totalPages, long totalEvents) { }

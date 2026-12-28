@@ -104,6 +104,10 @@ services:
     depends_on:
       acceso:
         condition: service_started
+      billetera:
+        condition: service_started
+      recargas:
+        condition: service_started
       redis:
         condition: service_healthy
       correo:
@@ -114,6 +118,10 @@ services:
       SERVER_PORT: 8088
       ACCESO_BASE_URL: http://localhost:8080
       ACCESO_INTERNAL_URL: http://acceso:8080
+      BILLETERA_BASE_URL: http://localhost:8082
+      BILLETERA_INTERNAL_URL: http://billetera:8082
+      RECARGAS_BASE_URL: http://localhost:8083
+      RECARGAS_INTERNAL_URL: http://recargas:8083
       APP_COOKIE_SECURE: ${APP_COOKIE_SECURE:-false}
       APP_JWT_PUBLIC_KEY: ${APP_JWT_PUBLIC_KEY:?Generate an RSA public key for JWT verification}
       REDIS_URL: redis://redis:6379

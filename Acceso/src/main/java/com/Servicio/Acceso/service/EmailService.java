@@ -28,11 +28,13 @@ public class EmailService {
     private final RestClient restClient;
     private final String apiKey;
     private final String appPublicUrl;
+    private final String securityPublicUrl;
 
     public EmailService(
             @Value("${app.mail.base-url}") String mailServiceUrl,
             @Value("${app.mail.api-key}") String apiKey,
-            @Value("${app.public-url:http://localhost:8080}") String appPublicUrl) {
+            @Value("${app.public-url:http://localhost:8080}") String appPublicUrl,
+            @Value("${app.services.seguridad-url:http://localhost:8088}") String securityPublicUrl) {
         if (!StringUtils.hasText(apiKey)) {
             throw new IllegalArgumentException("MAIL_SERVICE_API_KEY debe tener un valor.");
         }
@@ -52,6 +54,8 @@ public class EmailService {
                 .build();
         this.apiKey = apiKey;
         this.appPublicUrl = appPublicUrl == null ? "http://localhost:8080" : appPublicUrl.replaceAll("/+$", "");
+        this.securityPublicUrl = securityPublicUrl == null
+                ? "http://localhost:8088" : securityPublicUrl.replaceAll("/+$", "");
     }
 
     public void enviarCodigoVerificacion(String correo, String nombre, String codigo) {
@@ -64,6 +68,37 @@ public class EmailService {
         enviar(correo, "Recupera tu cuenta Digitrans",
                 "Hola " + nombre + ",\n\nTu código para restablecer la contraseña es: " + codigo
                         + "\n\nEste código vence en 15 minutos. Si no solicitaste este cambio, ignora este mensaje.");
+    }
+
+    public void enviarCodigoCorreoRecuperacion(String correo, String nombre, String codigo) {
+        enviar(correo, "Confirma tu correo de recuperación Digitrans",
+                "Hola " + nombre + ",\n\nTu código para confirmar el correo de recuperación es: " + codigo
+                        + "\n\nEste código vence en 10 minutos. Si no solicitaste este cambio, ignora este mensaje.");
+    }
+
+    public void enviarSolicitudCorreoRecuperacion(
+            String correoTitular, String nombreTitular, String nombreSolicitante, String codigo) {
+        String link = securityPublicUrl + "/account/recovery-email";
+        String text = "Hola " + nombreTitular + ",\n\n" + nombreSolicitante
+                + " solicita usar este correo como dirección de recuperación de su cuenta Digitrans. "
+                + "Si aceptas, quien controle este correo podrá recibir códigos para recuperar esa cuenta. "
+                + "No apruebes la solicitud si no reconoces a la persona.\n\n"
+                + "Código para aprobar la solicitud: " + codigo
+                + "\nEste código vence en 10 minutos y solo debe ingresarse después de iniciar sesión en tu cuenta.\n\n"
+                + "Inicia sesión con tu propia cuenta Digitrans y revisa la solicitud en el Centro de seguridad. "
+                + "Si no quieres autorizarlo, puedes rechazarla o ignorar este mensaje.";
+        EmailContent content = crearContenido("Solicitud de correo de recuperación Digitrans", text, link);
+        try {
+            restClient.post()
+                    .uri("/api/emails")
+                    .header("X-Mail-Service-Key", apiKey)
+                    .body(new SendEmailRequest(List.of(correoTitular),
+                            "Solicitud de correo de recuperación Digitrans", content.text(), content.html()))
+                    .retrieve()
+                    .toBodilessEntity();
+        } catch (RestClientException exception) {
+            throw new MailDeliveryException("No se pudo enviar la solicitud de consentimiento.", exception);
+        }
     }
 
     public void enviarCodigoCambioPerfil(String correo, String nombre, String codigo) {

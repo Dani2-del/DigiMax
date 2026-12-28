@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Restablecer cuenta | Digitrans</title>
+  <link rel="stylesheet" th:href="@{/css/security.css}">
+</head>
+<body>
+  <main class="page-shell account-form-shell">
+    <div class="notice error" th:if="${error}" role="alert" th:text="${error}"></div>
+    <section class="account-form-panel">
+      <p class="eyebrow">Cuenta identificada</p>
+      <h1>Recupera el acceso</h1>
+      <p class="muted">Tu correo principal de inicio de sesión es <strong th:text="${accountEmail}">correo principal</strong>. Elige una contraseña nueva para continuar.</p>
+      <form class="account-form" th:action="@{/recovery/account/reset}" method="post">
+        <input type="hidden" th:name="${csrf.parameterName}" th:value="${csrf.token}">
+        <label for="password">Nueva contraseña</label>
+        <input id="password" name="password" type="password" autocomplete="new-password" minlength="8" maxlength="128" required>
+        <label for="confirmPassword">Confirma la contraseña</label>
+        <input id="confirmPassword" name="confirmPassword" type="password" autocomplete="new-password" minlength="8" maxlength="128" required>
+        <button class="button button-primary account-submit" type="submit">Restablecer contraseña</button>
+      </form>
+    </section>
+  </main>
+</body>
+</html>
