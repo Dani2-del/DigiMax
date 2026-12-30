@@ -337,3 +337,38 @@ a:focus-visible, button:focus-visible { outline: 3px solid rgba(237, 121, 11, .4
   .message-detail-dialog[open],
   .message-detail-dialog::backdrop { animation: none; }
 }
+
+/* Temas de mensajes por servicio */
+.service-recargas_movil .message-source { color: #7250d5; }
+.inbox-message.service-recargas_movil .message-avatar { border-color: #d9cef8; color: #7250d5; background: #f0ebff; }
+.inbox-message.service-recargas_movil:hover .message-avatar { box-shadow: 0 6px 14px rgba(114, 80, 213, .16); }
+.inbox-message.service-recargas_movil .unread-badge { border-color: #d9cef8; color: #5e3dbd; background: #f0ebff; }
+.inbox-message.service-recargas_movil.is-unread {
+  background: linear-gradient(100deg, #f3efff, #fcfaff 76%);
+  box-shadow: inset 3px 0 #7250d5, 0 5px 18px rgba(114, 80, 213, .10);
+  animation: message-enter 560ms cubic-bezier(.2, .75, .25, 1) both, unread-message-glow-recargas 2.8s 600ms ease-in-out infinite;
+}
+.message-detail-dialog.service-recargas_movil { border-top: 4px solid #7250d5; }
+.message-detail-dialog.service-recargas_movil .message-detail-close:hover { color: #5e3dbd; background: #f0ebff; border-color: #d9cef8; }
+
+@keyframes unread-message-glow-recargas {
+  0%, 100% { box-shadow: inset 3px 0 #7250d5, 0 5px 18px rgba(114, 80, 213, .10); }
+  50% { box-shadow: inset 4px 0 #5e3dbd, 0 7px 26px rgba(114, 80, 213, .22); }
+}
+
+.service-billetera .message-source { color: #087c86; }
+.inbox-message.service-billetera .message-avatar { border-color: #bfe3e6; color: #087c86; background: #e8f5f5; }
+.inbox-message.service-billetera:hover .message-avatar { box-shadow: 0 6px 14px rgba(8, 124, 134, .16); }
+.inbox-message.service-billetera .unread-badge { border-color: #bfe3e6; color: #076b76; background: #e8f5f5; }
+.inbox-message.service-billetera.is-unread {
+  background: linear-gradient(100deg, #e8f5f5, #f9fcfc 76%);
+  box-shadow: inset 3px 0 #087c86, 0 5px 18px rgba(8, 124, 134, .10);
+  animation: message-enter 560ms cubic-bezier(.2, .75, .25, 1) both, unread-message-glow-billetera 2.8s 600ms ease-in-out infinite;
+}
+.message-detail-dialog.service-billetera { border-top: 4px solid #087c86; }
+.message-detail-dialog.service-billetera .message-detail-close:hover { color: #076b76; background: #e8f5f5; border-color: #bfe3e6; }
+
+@keyframes unread-message-glow-billetera {
+  0%, 100% { box-shadow: inset 3px 0 #087c86, 0 5px 18px rgba(8, 124, 134, .10); }
+  50% { box-shadow: inset 4px 0 #076b76, 0 7px 26px rgba(8, 124, 134, .22); }
+}

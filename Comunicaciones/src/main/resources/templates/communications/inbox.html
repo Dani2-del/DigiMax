@@ -7,7 +7,7 @@
   <meta name="theme-color" content="#101a2e">
   <title>Mensajes | Digitrans</title>
   <link rel="icon" type="image/svg+xml" th:href="${accesoUrl + '/images/digitrans-mark.svg'}">
-  <link rel="stylesheet" th:href="@{/css/comunicaciones.css(v=20261212-11)}">
+  <link rel="stylesheet" th:href="@{/css/comunicaciones.css(v=20261230-1)}">
 </head>
 <body>
   <header class="topbar">
@@ -90,7 +90,7 @@
       <div class="message-list" th:if="${!#lists.isEmpty(messages)}">
         <div class="message-entry" th:each="message : ${messages}">
         <article class="inbox-message" role="button" tabindex="0" aria-haspopup="dialog"
-                 th:classappend="${(message.unread() ? ' is-unread' : '') + (message.archived() ? ' is-archived' : '')}"
+                 th:classappend="${(message.unread() ? ' is-unread' : '') + (message.archived() ? ' is-archived' : '') + ' service-' + #strings.toLowerCase(message.serviceCode())}"
                  th:attr="data-message-dialog=|message-detail-${message.id()}|, aria-label=|Abrir mensaje: ${message.subject()}|, data-read-url=@{/api/inbox/{id}/read(id=${message.id()})}, data-csrf-header=${csrf.headerName}, data-csrf-token=${csrf.token}">
           <div class="message-avatar" aria-hidden="true">D</div>
           <div class="inbox-message-content">
@@ -126,6 +126,7 @@
             <span>Restaurar</span>
           </button>
           <dialog class="message-detail-dialog" th:id="|message-detail-${message.id()}|"
+                  th:classappend="|service-${#strings.toLowerCase(message.serviceCode())}|"
                   th:attr="aria-labelledby=|message-detail-title-${message.id()}|">
             <header class="message-detail-header">
               <div>

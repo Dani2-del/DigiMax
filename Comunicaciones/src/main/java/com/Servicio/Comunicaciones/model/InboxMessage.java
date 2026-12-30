@@ -17,6 +17,8 @@ public class InboxMessage {
     private String senderId;
     private String senderName;
     private String senderRole;
+    @Indexed
+    private String serviceCode;
     private String service;
     private String subject;
     private String category;
@@ -40,6 +42,8 @@ public class InboxMessage {
     public void setSenderName(String senderName) { this.senderName = senderName; }
     public String getSenderRole() { return senderRole; }
     public void setSenderRole(String senderRole) { this.senderRole = senderRole; }
+    public String getServiceCode() { return serviceCode; }
+    public void setServiceCode(String serviceCode) { this.serviceCode = serviceCode; }
     public String getService() { return service; }
     public void setService(String service) { this.service = service; }
     public String getSubject() { return subject; }

@@ -217,14 +217,32 @@ public class InboxController {
         ZoneId zone = ZoneId.of("America/Bogota");
         Instant sentAt = message.getCreatedAt();
         String service = displayService(message.getService());
+        String serviceCode = resolveServiceCode(message.getServiceCode(), service);
         return new MessageRow(message.getId(), message.getSubject(), message.getBody(),
                 message.getSenderName(), senderRoleLabel(message.getSenderRole(), service),
-                service, message.getImageData(), message.getReadAt() == null,
+                serviceCode, service, message.getImageData(), message.getReadAt() == null,
                 message.getArchivedAt() != null,
                 message.getCategory() == null ? "GENERAL" : message.getCategory(),
                 categoryLabel(message.getCategory()),
                 message.getReadAt() == null ? null : LocalDateTime.ofInstant(message.getReadAt(), zone),
                 sentAt == null ? null : LocalDateTime.ofInstant(sentAt, zone));
+    }
+
+    private static String resolveServiceCode(String serviceCode, String service) {
+        if (serviceCode != null && !serviceCode.isBlank()) {
+            return serviceCode.trim().toUpperCase(java.util.Locale.ROOT);
+        }
+        if (service == null || service.isBlank() || service.startsWith("Administraci")) {
+            return ServiceCatalog.ADMIN_SERVICE_CODE;
+        }
+        String normalized = service.trim().toLowerCase(java.util.Locale.ROOT);
+        if (normalized.contains("recargas")) return "RECARGAS_MOVIL";
+        if (normalized.contains("billetera")) return "BILLETERA";
+        if (normalized.contains("transcaribe")) return "TRANSCARIBE";
+        if (normalized.contains("transmilenio")) return "TRANSMILENIO";
+        if (normalized.contains("transmetro")) return "TRANSMETRO";
+        if (normalized.contains("streaming")) return "STREAMING";
+        return ServiceCatalog.ADMIN_SERVICE_CODE;
     }
 
     private static String categoryLabel(String category) {
@@ -255,7 +273,7 @@ public class InboxController {
     }
 
     public record MessageRow(String id, String subject, String body, String senderName,
-            String senderRoleLabel,
+            String senderRoleLabel, String serviceCode,
             String service, String imageData, boolean unread, boolean archived, String category,
             String categoryLabel, LocalDateTime readAt, LocalDateTime sentAt) { }
 

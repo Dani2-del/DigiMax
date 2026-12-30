@@ -8,6 +8,7 @@
   <title>Seguridad de la cuenta | Digitrans</title>
   <link rel="stylesheet" th:href="@{/css/security.css(v=20261227-1)}">
   <link rel="stylesheet" th:href="@{/css/sessions-theme.css(v=20261227-2)}">
+  <link rel="stylesheet" th:href="@{/css/sessions-dashboard.css(v=20261227-5)}">
 </head>
 <body>
   <nav th:replace="~{fragments/security-nav :: securityNav}"></nav>
@@ -42,7 +43,6 @@
     <section class="security-summary-section" aria-labelledby="security-summary-title">
       <div class="security-preview-heading">
         <div><p class="eyebrow">Tu cuenta</p><h2 id="security-summary-title">Resumen de protección</h2></div>
-        <button class="button button-secondary" type="button" data-open-security-dialog="protection">Ver detalles</button>
       </div>
       <div class="security-summary" aria-label="Indicadores de protección de la cuenta">
       <article class="security-metric">
@@ -64,75 +64,99 @@
       </div>
     </section>
 
-    <section class="security-activity-preview" aria-labelledby="security-preview-title">
+    <section class="dash-section" aria-labelledby="dash-title">
       <div class="security-preview-heading">
-        <div><p class="eyebrow">Actividad de la cuenta</p><h2 id="security-preview-title">Lo más reciente</h2></div>
-        <button class="button button-secondary" type="button" data-open-security-dialog="activity">Ver historial</button>
+        <div><p class="eyebrow">Centro de seguridad</p><h2 id="dash-title">¿Qué quieres revisar?</h2></div>
       </div>
-      <p class="muted" th:if="${activityUnavailable}">No pudimos consultar la actividad. Inténtalo de nuevo más tarde.</p>
-      <p class="muted" th:if="${!activityUnavailable and #lists.isEmpty(activityEvents)}">Todavía no hay eventos de seguridad registrados.</p>
-      <div class="security-preview-list" th:if="${!activityUnavailable and !#lists.isEmpty(activityEvents)}">
-        <article class="security-preview-item" th:each="event, status : ${activityEvents}" th:if="${status.index < 3}">
-          <span class="security-preview-dot" aria-hidden="true"></span>
-          <div><strong th:text="${event.description()}">Actividad de la cuenta</strong><time th:datetime="${event.occurredAt()}" th:text="${#temporals.format(event.occurredAt(), 'dd/MM/yyyy HH:mm')}">fecha</time></div>
-        </article>
-      </div>
-    </section>
+      <div class="dash-grid">
+        <button class="dash-card" type="button" data-open-security-dialog="financial-activity"
+                style="--tone:#0f9f8f;--tone-2:#0b7f72;--tone-soft:#e6f7f4">
+          <span class="dash-card-icon" aria-hidden="true">&#8644;</span>
+          <span class="dash-card-copy">
+            <strong>Movimientos y reportes</strong>
+            <span>Revisa operaciones de Billetera y Recargas, y reporta lo que no reconozcas.</span>
+          </span>
+          <span class="dash-card-count" th:text="${financialActivityUnavailable ? 'No disponible ahora' : #lists.size(financialTransactions) + ' operaciones recientes'}">0 operaciones</span>
+          <span class="dash-card-arrow" aria-hidden="true">&#8594;</span>
+        </button>
 
-    <section class="security-financial-activity" id="financial-activity" aria-labelledby="financial-activity-title">
-      <div class="security-preview-heading">
-        <div><p class="eyebrow">Billetera y recargas</p><h2 id="financial-activity-title">Movimientos recientes</h2><p class="muted">Consulta tus operaciones y reporta cualquier movimiento que no reconozcas.</p></div>
-        <span class="count-pill" th:if="${!financialActivityUnavailable}" th:text="|${#lists.size(financialTransactions)} operaciones|">0 operaciones</span>
-      </div>
-      <div class="notice error" th:if="${financialActivityUnavailable}" role="alert">No fue posible consultar los movimientos de Billetera ni Recargas. Inténtalo nuevamente más tarde.</div>
-      <div class="notice" th:if="${!financialActivityUnavailable and walletTransactionsUnavailable}" role="status">Billetera no está disponible por ahora. Las operaciones de Recargas sí pueden mostrarse.</div>
-      <div class="notice" th:if="${!financialActivityUnavailable and rechargeTransactionsUnavailable}" role="status">Recargas no está disponible por ahora. Las operaciones de Billetera sí pueden mostrarse.</div>
-      <div class="empty-state" th:if="${!financialActivityUnavailable and #lists.isEmpty(financialTransactions)}"><h3>No hay operaciones recientes</h3><p>Cuando realices movimientos desde Billetera o Recargas, aparecerán aquí.</p></div>
-      <div class="financial-activity-list" th:if="${!#lists.isEmpty(financialTransactions)}">
-        <article class="financial-activity-item" th:each="operation : ${financialTransactions}">
-          <span class="financial-service-mark" th:text="${operation.service() == 'BILLETERA' ? 'B' : 'R'}">B</span>
-          <div class="financial-operation-copy">
-            <div class="financial-operation-title"><strong th:text="${operation.label()}">Operación</strong><span class="service-pill" th:text="${operation.service() == 'BILLETERA' ? 'Billetera' : 'Recargas'}">Servicio</span></div>
-            <p th:text="${operation.description()}">Detalle</p>
-            <small><time th:datetime="${operation.date()}" th:text="${#temporals.format(operation.date(), 'dd/MM/yyyy HH:mm')}">fecha</time><span> · </span><span th:text="${operation.status()}">Estado</span></small>
-          </div>
-          <strong class="financial-operation-amount" th:if="${operation.amount() != null}" th:text="|$${operation.amount()} COP|">$0 COP</strong>
-          <button class="button button-secondary report-operation-button" type="button" data-open-security-dialog="report-transaction" th:attr="data-report-service=${operation.service()},data-report-operation-id=${operation.operationId()},data-report-label=${operation.label()}">Reportar</button>
-        </article>
-      </div>
-      <div class="transaction-reports" th:if="${!transactionReportsUnavailable}">
-        <h3>Mis reportes</h3>
-        <p class="muted" th:if="${#lists.isEmpty(transactionReports)}">Todavía no has reportado una operación.</p>
-        <div class="report-status-list" th:if="${!#lists.isEmpty(transactionReports)}">
-          <article class="report-status-item" th:each="report : ${transactionReports}">
-            <div><strong th:text="${report.motivo()}">Motivo</strong><p><span th:text="${report.servicio() == 'BILLETERA' ? 'Billetera' : 'Recargas'}">Servicio</span> · operación <span th:text="${report.operacionId()}">ID</span></p><small th:if="${report.notaRevision() != null and !#strings.isEmpty(report.notaRevision())}" th:text="|Respuesta: ${report.notaRevision()}|">Respuesta</small></div>
-            <span class="report-state" th:classappend="${' report-state-' + #strings.toLowerCase(report.estado())}" th:text="${report.estado() == 'ABIERTO' ? 'Abierto' : (report.estado() == 'EN_REVISION' ? 'En revisión' : (report.estado() == 'RESUELTO' ? 'Resuelto' : 'Descartado'))}">Abierto</span>
-          </article>
-        </div>
-      </div>
-      <p class="muted" th:if="${transactionReportsUnavailable}">No se pudo cargar el estado de tus reportes.</p>
-    </section>
+        <button class="dash-card" type="button" data-open-security-dialog="activity"
+                style="--tone:#fb8500;--tone-2:#e56b00;--tone-soft:#fff0e2">
+          <span class="dash-card-icon" aria-hidden="true">&#128221;</span>
+          <span class="dash-card-copy">
+            <strong>Historial de seguridad</strong>
+            <span>Inicios de sesión, cambios de contraseña y otros eventos de tu cuenta.</span>
+          </span>
+          <span class="dash-card-count" th:text="${activityUnavailable ? 'No disponible ahora' : activityCount + ' eventos recientes'}">0 eventos</span>
+          <span class="dash-card-arrow" aria-hidden="true">&#8594;</span>
+        </button>
 
-    <section class="security-quick-actions" aria-labelledby="quick-actions-title">
-      <div class="security-preview-heading"><div><p class="eyebrow">Acceso rápido</p><h2 id="quick-actions-title">Acciones de seguridad</h2></div></div>
-      <div class="security-shortcuts">
-        <a class="security-shortcut" th:if="${identity != null and identity.hasPassword()}" th:href="@{/account/password}">
-          <span class="setting-icon" aria-hidden="true">&#128274;</span><span class="setting-copy"><strong>Cambiar contraseña</strong><span>Actualiza la clave de acceso de tu cuenta.</span></span><span class="setting-arrow" aria-hidden="true">&#8594;</span>
-        </a>
-        <a class="security-shortcut" th:href="@{/account/email}">
-          <span class="setting-icon setting-icon-email" aria-hidden="true">&#9993;</span><span class="setting-copy"><strong>Actualizar correo</strong><span>Verifica el correo principal asociado.</span></span><span class="setting-arrow" aria-hidden="true">&#8594;</span>
-        </a>
-        <a class="security-shortcut" th:href="@{/account/recovery-email}">
-          <span class="setting-icon" aria-hidden="true">&#128274;</span><span class="setting-copy"><strong>Correo de recuperación</strong><span>Recupera el acceso si olvidas tu correo o contraseña.</span></span><span class="setting-arrow" aria-hidden="true">&#8594;</span>
-        </a>
-        <a class="security-shortcut" th:href="@{/mfa}">
-          <span class="setting-icon" aria-hidden="true">&#128272;</span><span class="setting-copy"><strong th:text="${mfa != null and mfa.enabled() ? 'Administrar segundo factor' : 'Activar segundo factor'}">Activar segundo factor</strong><span>Usa una app autenticadora para proteger el inicio.</span></span><span class="setting-arrow" aria-hidden="true">&#8594;</span>
-        </a>
-        <button class="security-shortcut" type="button" data-open-security-dialog="sessions">
-          <span class="setting-icon setting-icon-email" aria-hidden="true">&#128187;</span><span class="setting-copy"><strong>Administrar sesiones</strong><span th:text="|${#lists.size(sessions)} dispositivo(s) conectado(s)|">Revisa los dispositivos conectados.</span></span><span class="setting-arrow" aria-hidden="true">&#8594;</span>
+        <button class="dash-card" type="button" data-open-security-dialog="sessions"
+                style="--tone:#334155;--tone-2:#0f172a;--tone-soft:#e8edf3">
+          <span class="dash-card-icon" aria-hidden="true">&#128187;</span>
+          <span class="dash-card-copy">
+            <strong>Sesiones activas</strong>
+            <span>Dispositivos donde tienes la cuenta abierta. Puedes cerrar los que no reconozcas.</span>
+          </span>
+          <span class="dash-card-count" th:text="${accessUnavailable ? 'No disponible ahora' : #lists.size(sessions) + ' dispositivo(s)'}">0 dispositivos</span>
+          <span class="dash-card-arrow" aria-hidden="true">&#8594;</span>
+        </button>
+
+        <button class="dash-card" type="button" data-open-security-dialog="account-access"
+                style="--tone:#6554a0;--tone-2:#4f3f88;--tone-soft:#f0edfa">
+          <span class="dash-card-icon" aria-hidden="true">&#128272;</span>
+          <span class="dash-card-copy">
+            <strong>Acceso y protección</strong>
+            <span>Contraseña, correo, recuperación y verificación en dos pasos.</span>
+          </span>
+          <span class="dash-card-count" th:text="${mfaUnavailable ? 'Estado no disponible' : (mfa != null and mfa.enabled() ? 'Segundo factor activo' : 'Revisa tu protección')}">Revisa tu protección</span>
+          <span class="dash-card-arrow" aria-hidden="true">&#8594;</span>
         </button>
       </div>
     </section>
+
+    <dialog class="security-dialog panel wide financial-dialog" id="financial-activity" aria-labelledby="financial-activity-title">
+      <div class="panel-heading">
+        <div>
+          <p class="eyebrow">Billetera y recargas</p>
+          <h2 id="financial-activity-title">Movimientos recientes</h2>
+          <p class="muted">Consulta tus operaciones y reporta cualquier movimiento que no reconozcas.</p>
+        </div>
+        <span class="count-pill" th:if="${!financialActivityUnavailable}" th:text="|${#lists.size(financialTransactions)} operaciones|">0 operaciones</span>
+      </div>
+      <div class="dialog-body">
+        <section class="security-financial-activity" id="financial-activity-content">
+          <div class="notice error" th:if="${financialActivityUnavailable}" role="alert">No fue posible consultar los movimientos de Billetera ni Recargas. Inténtalo nuevamente más tarde.</div>
+          <div class="notice" th:if="${!financialActivityUnavailable and walletTransactionsUnavailable}" role="status">Billetera no está disponible por ahora. Las operaciones de Recargas sí pueden mostrarse.</div>
+          <div class="notice" th:if="${!financialActivityUnavailable and rechargeTransactionsUnavailable}" role="status">Recargas no está disponible por ahora. Las operaciones de Billetera sí pueden mostrarse.</div>
+          <div class="empty-state" th:if="${!financialActivityUnavailable and #lists.isEmpty(financialTransactions)}"><h3>No hay operaciones recientes</h3><p>Cuando realices movimientos desde Billetera o Recargas, aparecerán aquí.</p></div>
+          <div class="financial-activity-list" th:if="${!#lists.isEmpty(financialTransactions)}">
+            <article class="financial-activity-item" th:each="operation : ${financialTransactions}">
+              <span class="financial-service-mark" th:text="${operation.service() == 'BILLETERA' ? 'B' : 'R'}">B</span>
+              <div class="financial-operation-copy">
+                <div class="financial-operation-title"><strong th:text="${operation.label()}">Operación</strong><span class="service-pill" th:text="${operation.service() == 'BILLETERA' ? 'Billetera' : 'Recargas'}">Servicio</span></div>
+                <p th:text="${operation.description()}">Detalle</p>
+                <small><time th:datetime="${operation.date()}" th:text="${#temporals.format(operation.date(), 'dd/MM/yyyy HH:mm')}">fecha</time><span> · </span><span th:text="${operation.status()}">Estado</span></small>
+              </div>
+              <strong class="financial-operation-amount" th:if="${operation.amount() != null}" th:text="|$${operation.amount()} COP|">$0 COP</strong>
+              <button class="button button-secondary report-operation-button" type="button" data-open-security-dialog="report-transaction" th:attr="data-report-service=${operation.service()},data-report-operation-id=${operation.operationId()},data-report-label=${operation.label()}">Reportar</button>
+            </article>
+          </div>
+          <div class="transaction-reports" th:if="${!transactionReportsUnavailable}">
+            <h3>Mis reportes</h3>
+            <p class="muted" th:if="${#lists.isEmpty(transactionReports)}">Todavía no has reportado una operación.</p>
+            <div class="report-status-list" th:if="${!#lists.isEmpty(transactionReports)}">
+              <article class="report-status-item" th:each="report : ${transactionReports}">
+                <div><strong th:text="${report.motivo()}">Motivo</strong><p><span th:text="${report.servicio() == 'BILLETERA' ? 'Billetera' : 'Recargas'}">Servicio</span> · operación <span th:text="${report.operacionId()}">ID</span></p><small th:if="${report.notaRevision() != null and !#strings.isEmpty(report.notaRevision())}" th:text="|Respuesta: ${report.notaRevision()}|">Respuesta</small></div>
+                <span class="report-state" th:classappend="${' report-state-' + #strings.toLowerCase(report.estado())}" th:text="${report.estado() == 'ABIERTO' ? 'Abierto' : (report.estado() == 'EN_REVISION' ? 'En revisión' : (report.estado() == 'RESUELTO' ? 'Resuelto' : 'Descartado'))}">Abierto</span>
+              </article>
+            </div>
+          </div>
+          <p class="muted" th:if="${transactionReportsUnavailable}">No se pudo cargar el estado de tus reportes.</p>
+        </section>
+      </div>
+      <div class="security-dialog-footer"><button class="button button-secondary" type="button" data-close-security-dialog>Cerrar</button></div>
+    </dialog>
 
     <dialog class="security-dialog panel" id="sessions" aria-labelledby="sessions-title">
       <div class="panel-heading">
@@ -186,39 +210,66 @@
       <div class="security-dialog-footer"><button class="button button-secondary" type="button" data-close-security-dialog>Cerrar</button></div>
     </dialog>
 
-    <dialog class="security-dialog panel" id="protection" aria-labelledby="review-title">
+    <dialog class="security-dialog panel wide account-dialog" id="account-access" aria-labelledby="account-access-title">
       <div class="panel-heading">
         <div>
-          <p class="eyebrow">Revisión de cuenta</p>
-          <h2 id="review-title">Estado de protección</h2>
-          <p class="muted">Resumen de las protecciones disponibles para esta cuenta.</p>
+          <p class="eyebrow">Acceso y protección</p>
+          <h2 id="account-access-title">Cuenta y protección</h2>
+          <p class="muted">Revisa el estado de tu cuenta y administra cómo inicias sesión.</p>
         </div>
       </div>
-      <div class="settings-grid status-grid">
-        <article class="setting-card" th:if="${identity != null}">
-          <span class="setting-icon" aria-hidden="true">&#10003;</span>
-          <span class="setting-copy"><strong>Correo</strong><span th:text="${identity.verified() ? 'Correo verificado' : 'Correo pendiente de verificación'}">Estado</span></span>
-        </article>
-        <article class="setting-card" th:if="${identity != null}">
-          <span class="setting-icon" aria-hidden="true">&#128274;</span>
-          <span class="setting-copy"><strong>Segundo factor</strong>
-            <span th:if="${mfaUnavailable}">No disponible</span>
-            <span th:if="${!mfaUnavailable and mfa.enabled()}">Activado</span>
-            <span th:if="${!mfaUnavailable and !mfa.enabled()}">No activado</span>
-          </span>
-        </article>
-        <article class="setting-card" th:if="${identity != null}">
-          <span class="setting-icon setting-icon-email" aria-hidden="true">&#128273;</span>
-          <span class="setting-copy"><strong>Métodos para iniciar sesión</strong>
-            <span th:text="${(identity.hasPassword() ? 'Contraseña' : '') + (identity.hasPassword() and identity.googleLinked() ? ' · ' : '') + (identity.googleLinked() ? 'Google' : '')}">Métodos vinculados</span>
-          </span>
-        </article>
-        <article class="setting-card" th:if="${identity != null}">
-          <span class="setting-icon setting-icon-email" aria-hidden="true">&#9993;</span>
-          <span class="setting-copy"><strong>Confirmación de transferencias</strong>
-            <span>Las transferencias Digitrans mayores de $100.000 COP requieren un código de un solo uso enviado a tu correo.</span>
-          </span>
-        </article>
+      <div class="dialog-body">
+        <p class="dialog-section-title">Estado de protección</p>
+        <div class="settings-grid status-grid">
+          <article class="setting-card" th:if="${identity != null}">
+            <span class="setting-icon" aria-hidden="true">&#10003;</span>
+            <span class="setting-copy"><strong>Correo</strong><span th:text="${identity.verified() ? 'Correo verificado' : 'Correo pendiente de verificación'}">Estado</span></span>
+          </article>
+          <article class="setting-card" th:if="${identity != null}">
+            <span class="setting-icon" aria-hidden="true">&#128274;</span>
+            <span class="setting-copy"><strong>Segundo factor</strong>
+              <span th:if="${mfaUnavailable}">No disponible</span>
+              <span th:if="${!mfaUnavailable and mfa.enabled()}">Activado</span>
+              <span th:if="${!mfaUnavailable and !mfa.enabled()}">No activado</span>
+            </span>
+          </article>
+          <article class="setting-card" th:if="${identity != null}">
+            <span class="setting-icon setting-icon-email" aria-hidden="true">&#128273;</span>
+            <span class="setting-copy"><strong>Métodos para iniciar sesión</strong>
+              <span th:text="${(identity.hasPassword() ? 'Contraseña' : '') + (identity.hasPassword() and identity.googleLinked() ? ' · ' : '') + (identity.googleLinked() ? 'Google' : '')}">Métodos vinculados</span>
+            </span>
+          </article>
+          <article class="setting-card" th:if="${identity != null}">
+            <span class="setting-icon setting-icon-email" aria-hidden="true">&#9993;</span>
+            <span class="setting-copy"><strong>Confirmación de transferencias</strong>
+              <span>Las transferencias Digitrans mayores de $100.000 COP requieren un código de un solo uso enviado a tu correo.</span>
+            </span>
+          </article>
+        </div>
+
+        <p class="dialog-section-title">Administrar</p>
+        <div class="settings-grid">
+          <a class="setting-card" th:if="${identity != null and identity.hasPassword()}" th:href="@{/account/password}">
+            <span class="setting-icon" aria-hidden="true">&#128274;</span>
+            <span class="setting-copy"><strong>Cambiar contraseña</strong><span>Actualiza la clave de acceso de tu cuenta.</span></span>
+            <span class="setting-arrow" aria-hidden="true">&#8594;</span>
+          </a>
+          <a class="setting-card" th:href="@{/account/email}">
+            <span class="setting-icon setting-icon-email" aria-hidden="true">&#9993;</span>
+            <span class="setting-copy"><strong>Actualizar correo</strong><span>Verifica el correo principal asociado.</span></span>
+            <span class="setting-arrow" aria-hidden="true">&#8594;</span>
+          </a>
+          <a class="setting-card" th:href="@{/account/recovery-email}">
+            <span class="setting-icon" aria-hidden="true">&#128274;</span>
+            <span class="setting-copy"><strong>Correo de recuperación</strong><span>Recupera el acceso si olvidas tu correo o contraseña.</span></span>
+            <span class="setting-arrow" aria-hidden="true">&#8594;</span>
+          </a>
+          <a class="setting-card" th:href="@{/mfa}">
+            <span class="setting-icon" aria-hidden="true">&#128272;</span>
+            <span class="setting-copy"><strong th:text="${mfa != null and mfa.enabled() ? 'Administrar segundo factor' : 'Activar segundo factor'}">Activar segundo factor</strong><span>Usa una app autenticadora para proteger el inicio.</span></span>
+            <span class="setting-arrow" aria-hidden="true">&#8594;</span>
+          </a>
+        </div>
       </div>
       <div class="security-dialog-footer"><button class="button button-secondary" type="button" data-close-security-dialog>Cerrar</button></div>
     </dialog>
@@ -270,11 +321,34 @@
         <div class="report-form-actions"><button class="button button-secondary" type="button" data-close-security-dialog>Cancelar</button><button class="button button-primary" type="submit">Enviar reporte</button></div>
       </form>
     </dialog>
+
     <p class="privacy-note">Por tu seguridad, esta página solo muestra la información y las operaciones vinculadas a tu propia cuenta.</p>
   </main>
   <script>
     (() => {
       const dialogs = [...document.querySelectorAll(".security-dialog")];
+      let lockedScrollY = 0;
+
+      const lockPageScroll = () => {
+        if (document.body.classList.contains("security-dialog-open")) return;
+        lockedScrollY = window.scrollY;
+        const scrollbarWidth = window.innerWidth - document.documentElement.clientWidth;
+        document.documentElement.classList.add("security-dialog-open");
+        document.body.classList.add("security-dialog-open");
+        document.body.style.top = `-${lockedScrollY}px`;
+        document.body.style.paddingRight = `${scrollbarWidth}px`;
+      };
+
+      const unlockPageScroll = () => {
+        if (dialogs.some((dialog) => dialog.open)) return;
+        if (!document.body.classList.contains("security-dialog-open")) return;
+        document.documentElement.classList.remove("security-dialog-open");
+        document.body.classList.remove("security-dialog-open");
+        document.body.style.removeProperty("top");
+        document.body.style.removeProperty("padding-right");
+        window.scrollTo(0, lockedScrollY);
+      };
+
       document.querySelectorAll("[data-open-security-dialog]").forEach((trigger) => {
         trigger.addEventListener("click", (event) => {
           const dialog = document.getElementById(trigger.dataset.openSecurityDialog);
@@ -289,6 +363,7 @@
             document.getElementById("report-details").value = "";
           }
           dialog.showModal();
+          lockPageScroll();
           dialog.classList.add("is-opening");
           window.setTimeout(() => dialog.classList.remove("is-opening"), 260);
         });
@@ -297,6 +372,7 @@
         button.addEventListener("click", () => button.closest("dialog")?.close());
       });
       dialogs.forEach((dialog) => {
+        dialog.addEventListener("close", unlockPageScroll);
         dialog.addEventListener("click", (event) => {
           if (event.target === dialog) event.preventDefault();
         });

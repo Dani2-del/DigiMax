@@ -47,7 +47,7 @@ public class AdminMessageApiController {
     public void send(@AuthenticationPrincipal AuthenticatedIdentity sender,
             @RequestHeader(HttpHeaders.AUTHORIZATION) String authorization,
             @Valid @RequestBody SendMessageRequest request) {
-        requireGlobalAdmin(sender, authorization);
+        ServiceCatalog.ServiceInfo service = requireSenderAndResolveService(sender, authorization, request.serviceCode());
         validateImage(request.imageData(), request.imageContentType());
 
         InboxMessage message = new InboxMessage();
@@ -56,7 +56,8 @@ public class AdminMessageApiController {
         message.setSenderId(sender.id());
         message.setSenderName(sender.name() == null || sender.name().isBlank() ? sender.email() : sender.name());
         message.setSenderRole(sender.role());
-        message.setService("Administraci\u00f3n global");
+        message.setServiceCode(service.code());
+        message.setService(service.label());
         message.setSubject(request.subject().trim());
         message.setCategory(normalizeCategory(request.category()));
         message.setBody(request.body().trim());
@@ -70,7 +71,7 @@ public class AdminMessageApiController {
     public void sendBatch(@AuthenticationPrincipal AuthenticatedIdentity sender,
             @RequestHeader(HttpHeaders.AUTHORIZATION) String authorization,
             @Valid @RequestBody BatchSendRequest request) {
-        requireGlobalAdmin(sender, authorization);
+        ServiceCatalog.ServiceInfo defaultService = requireSenderAndResolveService(sender, authorization, request.serviceCode());
         if (request.messages() == null || request.messages().isEmpty()
                 || request.messages().size() > MAX_BATCH_SIZE) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
@@ -81,13 +82,18 @@ public class AdminMessageApiController {
         List<InboxMessage> batch = new ArrayList<>(request.messages().size());
         for (SendMessageRequest item : request.messages()) {
             validateImage(item.imageData(), item.imageContentType());
+            ServiceCatalog.ServiceInfo itemService = "ROLE_ADMIN".equals(sender.role())
+                    && item.serviceCode() != null && !item.serviceCode().isBlank()
+                    ? resolveAdminService(item.serviceCode())
+                    : defaultService;
             InboxMessage message = new InboxMessage();
             message.setRecipientId(item.recipientId().trim());
             message.setRecipientName(item.recipientName().trim());
             message.setSenderId(sender.id());
             message.setSenderName(sender.name() == null || sender.name().isBlank() ? sender.email() : sender.name());
             message.setSenderRole(sender.role());
-            message.setService("Administración global");
+            message.setServiceCode(itemService.code());
+            message.setService(itemService.label());
             message.setSubject(item.subject().trim());
             message.setCategory(normalizeCategory(item.category()));
             message.setBody(item.body().trim());
@@ -102,27 +108,67 @@ public class AdminMessageApiController {
     @GetMapping
     public HistoryResponse history(@AuthenticationPrincipal AuthenticatedIdentity requester,
             @RequestHeader(HttpHeaders.AUTHORIZATION) String authorization,
-            @RequestParam(defaultValue = "0") int page) {
-        requireGlobalAdmin(requester, authorization);
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "5") int size,
+            @RequestParam(required = false) String service) {
+        ServiceCatalog.ServiceInfo resolvedService = requireHistoryAccessAndResolveFilter(requester, authorization, service);
         int safePage = Math.max(page, 0);
-        Page<InboxMessage> result = messages.findAllByOrderByCreatedAtDesc(
-                PageRequest.of(safePage, PAGE_SIZE, Sort.by(Sort.Direction.DESC, "createdAt")));
+        int safeSize = Math.min(Math.max(size, 1), 50);
+        PageRequest pageRequest = PageRequest.of(safePage, safeSize, Sort.by(Sort.Direction.DESC, "createdAt"));
+        Page<InboxMessage> result = resolvedService == null
+                ? messages.findAllByOrderByCreatedAtDesc(pageRequest)
+                : messages.findByServiceScope(resolvedService.code(), resolvedService.label(), pageRequest);
         List<HistoryMessage> rows = result.getContent().stream()
                 .map(message -> new HistoryMessage(message.getId(), message.getRecipientName(),
                         message.getRecipientId(), message.getSubject(), message.getBody(),
                         message.getImageData() != null && !message.getImageData().isBlank(),
                         message.getImageContentType(), message.getCategory(), message.getReadAt(),
-                        message.getCreatedAt()))
+                        message.getCreatedAt(), message.getServiceCode(), message.getService(),
+                        message.getSenderName(), message.getSenderRole()))
                 .toList();
         return new HistoryResponse(rows, result.getTotalElements(), result.getNumber(),
                 result.getTotalPages());
     }
 
-    private static void requireGlobalAdmin(AuthenticatedIdentity identity, String authorization) {
-        if (authorization == null || !authorization.startsWith("Bearer ") || identity == null
-                || !"ROLE_ADMIN".equals(identity.role())) {
+    private static ServiceCatalog.ServiceInfo requireSenderAndResolveService(AuthenticatedIdentity identity,
+            String authorization, String requestedServiceCode) {
+        if (authorization == null || !authorization.startsWith("Bearer ") || identity == null) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN);
         }
+        if ("ROLE_ADMIN".equals(identity.role())) {
+            return resolveAdminService(requestedServiceCode);
+        }
+        if ("ROLE_MODERATOR".equals(identity.role())) {
+            return ServiceCatalog.resolveModeratorService(identity.serviceAssignment())
+                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.FORBIDDEN,
+                            "Tu cuenta de moderador no tiene un servicio v\u00e1lido asignado."));
+        }
+        throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+    }
+
+    private static ServiceCatalog.ServiceInfo requireHistoryAccessAndResolveFilter(AuthenticatedIdentity identity,
+            String authorization, String requestedServiceCode) {
+        if (authorization == null || !authorization.startsWith("Bearer ") || identity == null) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+        }
+        if ("ROLE_ADMIN".equals(identity.role())) {
+            if (requestedServiceCode == null || requestedServiceCode.isBlank()) {
+                return null;
+            }
+            return resolveAdminService(requestedServiceCode);
+        }
+        if ("ROLE_MODERATOR".equals(identity.role())) {
+            return ServiceCatalog.resolveModeratorService(identity.serviceAssignment())
+                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.FORBIDDEN,
+                            "Tu cuenta de moderador no tiene un servicio v\u00e1lido asignado."));
+        }
+        throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+    }
+
+    private static ServiceCatalog.ServiceInfo resolveAdminService(String requestedServiceCode) {
+        return ServiceCatalog.resolveAdminService(requestedServiceCode)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                        "El servicio solicitado no es v\u00e1lido."));
     }
 
     private static String normalizeCategory(String category) {
@@ -137,11 +183,11 @@ public class AdminMessageApiController {
         if ((dataUri == null || dataUri.isBlank()) && (contentType == null || contentType.isBlank())) return;
         if (dataUri == null || contentType == null
                 || !(contentType.equals("image/png") || contentType.equals("image/jpeg"))) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Imagen no vÃ¡lida.");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Imagen no v\u00e1lida.");
         }
         String prefix = "data:" + contentType + ";base64,";
         if (!dataUri.startsWith(prefix)) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Formato de imagen no vÃ¡lido.");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Formato de imagen no v\u00e1lido.");
         }
         try {
             byte[] bytes = Base64.getDecoder().decode(dataUri.substring(prefix.length()));
@@ -155,12 +201,14 @@ public class AdminMessageApiController {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "La imagen debe ser PNG o JPG y pesar hasta 2 MB.");
             }
         } catch (IllegalArgumentException exception) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Imagen codificada no vÃ¡lida.");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Imagen codificada no v\u00e1lida.");
         }
     }
 
-    public record BatchSendRequest(@NotNull @Size(min = 1, max = MAX_BATCH_SIZE)
-            List<@Valid SendMessageRequest> messages) { }
+    public record BatchSendRequest(
+            @NotNull @Size(min = 1, max = MAX_BATCH_SIZE)
+            List<@Valid SendMessageRequest> messages,
+            @Size(max = 40) String serviceCode) { }
 
     public record SendMessageRequest(
             @NotBlank @Size(max = 80) String recipientId,
@@ -169,11 +217,12 @@ public class AdminMessageApiController {
             @NotBlank @Size(max = 3000) String body,
             @Size(max = 2_800_000) String imageData,
             @Size(max = 20) String imageContentType,
-            @Size(max = 30) String category) { }
+            @Size(max = 30) String category,
+            @Size(max = 40) String serviceCode) { }
 
     public record HistoryMessage(String id, String recipientName, String recipientId, String subject,
             String body, boolean hasImage, String imageContentType, String category, Instant readAt,
-            Instant createdAt) { }
+            Instant createdAt, String serviceCode, String service, String senderName, String senderRole) { }
 
     public record HistoryResponse(List<HistoryMessage> messages, long total, int page, int totalPages) { }
 }

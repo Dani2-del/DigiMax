@@ -2,7 +2,12 @@
         th:fragment="logoutFooter"
         class="admin-footer">
   <p>Digitrans · Recargas móviles</p>
-  <form th:action="@{/logout}" method="post">
-    <button type="submit">Salir</button>
-  </form>
+  <a class="button-link" th:href="${serviciosUrl}">Salir</a>
+</footer>
+
+<footer xmlns:th="http://www.thymeleaf.org"
+        th:fragment="backFooter"
+        class="admin-footer">
+  <p>Digitrans · Recargas móviles</p>
+  <a class="button-link" th:href="@{/admin}">Volver</a>
 </footer>

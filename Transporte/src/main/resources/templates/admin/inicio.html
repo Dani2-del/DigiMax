@@ -6,7 +6,7 @@
     <meta name="_csrf_header" th:content="${_csrf?.headerName}"/>
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Panel administrador - Digitrans</title>
-    <link rel="stylesheet" th:href="@{/css/admin.css(v=20261025-3)}">
+    <link rel="stylesheet" th:href="@{/css/admin.css(v=20261230-1)}">
     <link rel="stylesheet" th:href="@{/css/avisos.css(v=20261015-2)}">
     <th:block th:replace="~{fragments/admin-navigation :: styles}"></th:block>
     <th:block th:replace="~{fragments/loading-indicator :: styles}"></th:block>
@@ -109,6 +109,15 @@
                     <span class="admin-module-title">Transacciones</span>
                     <span class="admin-module-description">Revisa los movimientos registrados.</span>
                     <span class="admin-module-link">Abrir sección <span aria-hidden="true">→</span></span>
+                </a>
+
+                <a class="admin-module-card announcements-module" href="/admin/mensajes">
+                    <span class="admin-module-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/></svg>
+                    </span>
+                    <span class="admin-module-title">Mensajes a usuarios</span>
+                    <span class="admin-module-description" th:text="${'Envía mensajes a la bandeja de Comunicaciones desde ' + sistemaActual.nombre + '.'}">Envía mensajes a la bandeja de Comunicaciones.</span>
+                    <span class="admin-module-link">Enviar mensajes <span aria-hidden="true">→</span></span>
                 </a>
 
             </nav>

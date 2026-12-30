@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Moderación · Recargas móviles</title>
-  <link rel="stylesheet" th:href="@{/css/admin-recargas.css(v=20261025-4)}">
+  <link rel="stylesheet" th:href="@{/css/admin-recargas.css(v=20261229-2)}">
 </head>
 <body>
   <div th:replace="~{fragments/admin-recargas-nav :: moderatorNav}"></div>
@@ -57,6 +57,10 @@
         <a class="quick-link" th:href="@{/admin/reportes}">
           <span class="stat-icon" aria-hidden="true">▦</span><h3>Reportes Excel</h3>
           <p>Descarga las operaciones en un archivo Excel y aplica filtros por fecha, estado y operador.</p>
+        </a>
+        <a class="quick-link" th:href="@{/admin/mensajes}">
+          <span class="stat-icon" aria-hidden="true">✉</span><h3>Mensajes a usuarios</h3>
+          <p>Envía avisos a un usuario, un grupo o a todos los usuarios activos de Recargas.</p>
         </a>
       </div>
     </section>

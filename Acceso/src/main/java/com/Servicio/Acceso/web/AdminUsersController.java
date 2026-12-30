@@ -2,6 +2,7 @@ package com.Servicio.Acceso.web;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
@@ -189,27 +190,27 @@ public class AdminUsersController {
                     .body(new UserPage(List.of(), 0, 0, page, size));
         }
 
-        Query filter = new Query(Criteria.where("_id").in(userIds));
-        filter.addCriteria(role.isBlank()
+        List<Criteria> criteria = new ArrayList<>();
+        criteria.add(Criteria.where("_id").in(userIds));
+        criteria.add(role.isBlank()
                 ? Criteria.where("role").in(visibleRoles)
                 : Criteria.where("role").is(role));
-        Criteria serviceMembership = new Criteria().orOperator(
+        criteria.add(new Criteria().orOperator(
                 Criteria.where("role").is(Usuario.ROLE_USER),
                 new Criteria().andOperator(
                         Criteria.where("role").is(Usuario.ROLE_MODERATOR),
-                        Criteria.where("servicioAsignado").is("RECARGAS_MOVIL")));
-        filter.addCriteria(serviceMembership);
+                        Criteria.where("servicioAsignado").is("RECARGAS_MOVIL"))));
         if (!search.isBlank()) {
             String literalSearch = Pattern.quote(search);
-            filter.addCriteria(new Criteria().orOperator(
+            criteria.add(new Criteria().orOperator(
                     Criteria.where("nombre").regex(literalSearch, "i"),
                     Criteria.where("correo").regex(literalSearch, "i")));
         }
         if (request.active() != null) {
-            filter.addCriteria(Criteria.where("activo").is(request.active()));
+            criteria.add(Criteria.where("activo").is(request.active()));
         }
         if (request.verified() != null) {
-            filter.addCriteria(Criteria.where("verificado").is(request.verified()));
+            criteria.add(Criteria.where("verificado").is(request.verified()));
         }
         if (request.registeredFrom() != null || request.registeredTo() != null) {
             Criteria dateRange = Criteria.where("fechaRegistro");
@@ -219,8 +220,9 @@ public class AdminUsersController {
             if (request.registeredTo() != null) {
                 dateRange.lt(request.registeredTo().plusDays(1).atStartOfDay());
             }
-            filter.addCriteria(dateRange);
+            criteria.add(dateRange);
         }
+        Query filter = new Query(new Criteria().andOperator(criteria.toArray(Criteria[]::new)));
 
         long total = mongoTemplate.count(filter, Usuario.class);
         int totalPages = total == 0 ? 0 : (int) Math.ceil((double) total / size);

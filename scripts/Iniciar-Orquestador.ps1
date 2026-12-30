@@ -1,4 +1,4 @@
-param(
+﻿param(
     [switch]$RestablecerCredenciales,
     [switch]$MostrarCredenciales,
     [switch]$SoloOrquestador
@@ -156,6 +156,17 @@ if ($lectorUri -notmatch '^mongodb\+srv://[^/]+/digitrans_lector(?:\?|$)') {
     throw 'Falta una URI Atlas válida en LECTOR_MONGODB_URI.'
 }
 Save-EnvironmentValue 'LECTOR_MONGODB_URI' $lectorUri
+
+$comunicacionesUri = Get-AvailableEnvironmentValue 'COMUNICACIONES_MONGODB_URI'
+if ([string]::IsNullOrWhiteSpace($comunicacionesUri)) {
+    $accesoUri = Get-AvailableEnvironmentValue 'ACCESO_MONGODB_URI'
+    $comunicacionesUri = ([regex]'^(mongodb\+srv://[^/]+/)[^/?]+').Replace(
+        $accesoUri, '${1}digitrans_comunicaciones', 1)
+}
+if ($comunicacionesUri -notmatch '^mongodb\+srv://[^/]+/digitrans_comunicaciones(?:\?|$)') {
+    throw 'Falta una URI Atlas válida en COMUNICACIONES_MONGODB_URI.'
+}
+Save-EnvironmentValue 'COMUNICACIONES_MONGODB_URI' $comunicacionesUri
 
 $securityApiKey = Get-AvailableEnvironmentValue 'ACCOUNT_SECURITY_API_KEY'
 if ([string]::IsNullOrWhiteSpace($securityApiKey)) {

@@ -59,7 +59,8 @@ public class RemoteAccessAuthenticationFilter extends OncePerRequestFilter {
                     expireCookie(response);
                 } else {
                     AuthenticatedIdentity principal = new AuthenticatedIdentity(
-                            identity.id(), identity.email(), identity.name(), identity.role());
+                            identity.id(), identity.email(), identity.name(), identity.role(),
+                            identity.serviceAssignment());
                     request.setAttribute(TOKEN_ATTRIBUTE, token);
                     SecurityContextHolder.getContext().setAuthentication(
                             new UsernamePasswordAuthenticationToken(principal, null,

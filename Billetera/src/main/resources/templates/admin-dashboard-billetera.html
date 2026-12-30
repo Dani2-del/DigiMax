@@ -89,6 +89,12 @@
                     Abrir lector <b aria-hidden="true">↗</b>
                 </a>
             </article>
+            <article class="wallet-tool-card">
+                <span class="wallet-tool-icon is-history" aria-hidden="true">✉</span>
+                <h3>Mensajes a usuarios</h3>
+                <p>Envía avisos a un usuario, un grupo o a todos los usuarios activos de Billetera.</p>
+                <a class="wallet-tool-action" th:href="@{/admin/mensajes}">Enviar mensajes <b aria-hidden="true">→</b></a>
+            </article>
         </div>
     </section>
     <div th:replace="~{fragments/admin-wallet-footer :: servicesFooter}"></div>

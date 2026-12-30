@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Historial de mensajes | Billetera Digitrans</title>
+    <link rel="stylesheet" th:href="@{/css/billetera.css(v=20261230-1)}">
+</head>
+<body>
+<main class="wallet-page admin-page wallet-admin-nav-page">
+    <header class="page-header admin-header">
+        <div>
+            <p class="eyebrow">HISTORIAL COMPLETO · BILLETERA UNIVERSAL</p>
+            <h1>Mensajes enviados</h1>
+            <p class="welcome">Todos los mensajes enviados desde <strong>Billetera universal</strong>, mostrados de 10 en 10 y numerados.</p>
+        </div>
+        <div class="header-links">
+            <a class="back-link" th:href="@{/admin/mensajes}">← Redactar mensaje</a>
+            <a class="back-link wallet-btn-soft" th:href="@{/admin/dashboard}">Volver al panel</a>
+        </div>
+    </header>
+
+    <nav th:replace="~{fragments/admin-wallet-nav :: sectionNav}"></nav>
+
+    <section class="panel wallet-msg-panel" aria-labelledby="full-history-title">
+        <div class="section-heading">
+            <div>
+                <p class="eyebrow">REGISTRO PAGINADO</p>
+                <h2 id="full-history-title">Envíos registrados</h2>
+                <p class="muted" th:if="${!historyUnavailable and totalMessages > 0}"
+                   th:text="|Mostrando del ${startNumber} al ${startNumber + #lists.size(messages) - 1} de ${totalMessages} mensajes.|">
+                    Mostrando del 1 al 10 de 0 mensajes.
+                </p>
+            </div>
+            <span class="admin-status is-active" th:if="${!historyUnavailable}"
+                  th:text="|${totalMessages} enviados en total|">0 enviados en total</span>
+        </div>
+
+        <div class="notice error" th:if="${historyUnavailable}" role="alert">
+            No se pudo consultar el historial. Verifica que el módulo de Comunicaciones esté activo e inténtalo de nuevo.
+        </div>
+
+        <div class="empty-state" th:if="${!historyUnavailable and #lists.isEmpty(messages)}">
+            Aún no hay mensajes enviados desde Billetera universal.
+        </div>
+
+        <div class="table-wrap" th:if="${!#lists.isEmpty(messages)}">
+            <table class="movement-table msg-history-table">
+                <thead>
+                <tr>
+                    <th class="msg-row-num">#</th>
+                    <th>Destinatario</th>
+                    <th>Remitente</th>
+                    <th>Mensaje</th>
+                    <th>Adjunto</th>
+                    <th>Fecha de envío</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="msg, iter : ${messages}">
+                    <td class="msg-row-num" th:text="${startNumber + iter.index}">1</td>
+                    <td>
+                        <strong th:text="${msg.recipientName()}">Usuario</strong>
+                        <small class="msg-id-sub" th:text="${msg.recipientId()}">ID</small>
+                    </td>
+                    <td>
+                        <strong th:text="${msg.senderName()}">Moderador</strong>
+                        <small class="msg-id-sub" th:text="${msg.senderRoleLabel()}">Moderador</small>
+                    </td>
+                    <td class="msg-history-copy">
+                        <strong th:text="${msg.subject()}">Asunto</strong>
+                        <div class="msg-meta-row">
+                            <span class="admin-status"
+                                  th:classappend="${msg.category() == 'IMPORTANTE' ? ' is-frozen' : (msg.category() == 'ACCION_REQUERIDA' ? ' is-disabled' : ' is-active')}"
+                                  th:text="${msg.categoryLabel()}">General</span>
+                            <small class="muted" th:text="${msg.readAt() == null ? ' · Pendiente de lectura' : ' · Leído'}"> · Pendiente</small>
+                        </div>
+                        <details class="msg-details">
+                            <summary>Ver contenido</summary>
+                            <p th:text="${msg.body()}">Contenido</p>
+                        </details>
+                    </td>
+                    <td>
+                        <span th:if="${msg.hasImage()}" class="admin-status is-active">Con imagen</span>
+                        <span th:unless="${msg.hasImage()}" class="muted">Sin imagen</span>
+                    </td>
+                    <td th:text="${msg.createdAt() == null ? '—' : #temporals.format(msg.createdAt(), 'dd/MM/yyyy HH:mm')}">Fecha</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <nav class="wallet-movement-pagination" aria-label="Paginación de mensajes enviados"
+             th:if="${!historyUnavailable and totalPages > 1}">
+            <a th:if="${currentPage > 0}" class="movement-page-arrow"
+               th:href="@{/admin/mensajes/historial(page=${currentPage - 1})}">← Anterior</a>
+            <span class="pagination-numbers">
+                <a th:each="pageIndex : ${pageNumbers}"
+                   class="page-num"
+                   th:classappend="${pageIndex == currentPage ? ' is-active' : ''}"
+                   th:href="@{/admin/mensajes/historial(page=${pageIndex})}"
+                   th:attr="aria-current=${pageIndex == currentPage ? 'page' : null}"
+                   th:text="${pageIndex + 1}">1</a>
+            </span>
+            <a th:if="${currentPage + 1 < totalPages}" class="movement-page-arrow"
+               th:href="@{/admin/mensajes/historial(page=${currentPage + 1})}">Siguiente →</a>
+        </nav>
+    </section>
+
+    <footer class="page-footer wallet-admin-footer">
+        <a class="wallet-admin-exit" th:href="@{/admin/mensajes}">Salir a mensajes</a>
+        <span>DIGITRANS · BILLETERA UNIVERSAL · OPERACIONES CON TRAZABILIDAD</span>
+    </footer>
+</main>
+</body>
+</html>
