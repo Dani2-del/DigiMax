@@ -1,11 +1,16 @@
 body.profile-page {
   display: block;
   min-height: 100vh;
-  background: #f2f5f9;
+  background-color: #ffffff;
+  background-image: url("/images/security-bg.jpg");
+  background-repeat: no-repeat;
+  background-position: center bottom;
+  background-size: cover;
+  background-attachment: fixed;
 }
 
 body.profile-page::before {
-  opacity: .08;
+  display: none;
 }
 
 .profile-topbar {

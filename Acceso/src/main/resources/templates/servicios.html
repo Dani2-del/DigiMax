@@ -3,13 +3,20 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#f4f7fb">
+  <meta name="theme-color" content="#0b1626">
   <title>Servicios — Digitrans</title>
   <link rel="stylesheet" th:href="@{/css/usuario.css}">
-  <link rel="stylesheet" th:href="@{/css/servicios.css(v=20261230-3)}">
+  <link rel="stylesheet" th:href="@{/css/servicios.css(v=20261230-18)}">
   <th:block th:replace="~{fragments/loading-indicator :: styles}"></th:block>
 </head>
 <body class="login-page services-page">
+  <script>
+    try {
+      if (window.localStorage.getItem("digitrans-services-theme") === "light") {
+        document.body.classList.add("services-theme-light");
+      }
+    } catch (_) {}
+  </script>
   <div class="page services-page-shell">
     <main class="center-card services-center">
       <section class="card services-panel" aria-labelledby="services-title">
@@ -27,6 +34,16 @@
             <span>Mensajes</span>
             <span class="services-inbox-arrow" aria-hidden="true">↗</span>
           </a>
+          <button type="button" id="services-theme-toggle" class="services-theme-toggle"
+                  aria-label="Cambiar entre modo oscuro y claro" title="Cambiar a modo claro">
+            <svg class="theme-icon-sun" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <circle cx="12" cy="12" r="4.2" stroke="currentColor" stroke-width="1.8"/>
+              <path d="M12 2.5v2.2M12 19.3v2.2M4.93 4.93l1.56 1.56M17.51 17.51l1.56 1.56M2.5 12h2.2M19.3 12h2.2M4.93 19.07l1.56-1.56M17.51 6.49l1.56-1.56" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+            </svg>
+            <svg class="theme-icon-moon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M20.2 14.5A8.5 8.5 0 0 1 9.5 3.8a8.5 8.5 0 1 0 10.7 10.7Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+            </svg>
+          </button>
           <span class="services-account-badge"><span aria-hidden="true"></span><strong class="services-account-name" th:text="${nombreCuenta}">Nombre de la cuenta</strong></span>
         </div>
 
@@ -105,11 +122,24 @@
             <p class="services-eyebrow">TU CUENTA DIGITRANS</p>
             <h2>Servicios disponibles</h2>
           </div>
-          <span class="service-section-count"><span aria-hidden="true"></span> 4 disponibles</span>
+          <span class="service-section-count"><span aria-hidden="true"></span> 5 disponibles</span>
         </div>
 
         <div class="service-choices" aria-label="Servicios disponibles">
           <a class="service-choice service-choice-transport" th:href="${transporteUrl}">
+            <span class="service-card-illus service-illus-bus" aria-hidden="true">
+              <svg viewBox="0 0 88 56" fill="none">
+                <line x1="6" y1="48" x2="82" y2="48" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-dasharray="6 5" opacity=".55"/>
+                <g class="illus-bus-body">
+                  <rect x="14" y="10" width="60" height="30" rx="7" fill="currentColor" fill-opacity=".18" stroke="currentColor" stroke-width="2.2"/>
+                  <rect x="20" y="16" width="14" height="10" rx="2.5" fill="currentColor" fill-opacity=".35"/>
+                  <rect x="37" y="16" width="14" height="10" rx="2.5" fill="currentColor" fill-opacity=".35"/>
+                  <rect x="54" y="16" width="14" height="10" rx="2.5" fill="currentColor" fill-opacity=".35"/>
+                  <circle cx="26" cy="42" r="5" fill="#fff" stroke="currentColor" stroke-width="2.2"/>
+                  <circle cx="62" cy="42" r="5" fill="#fff" stroke="currentColor" stroke-width="2.2"/>
+                </g>
+              </svg>
+            </span>
             <span class="service-icon" aria-hidden="true">
               <svg viewBox="0 0 24 24" fill="none">
                 <path d="M5 16V6.5C5 4.57 6.57 3 8.5 3h7C17.43 3 19 4.57 19 6.5V16H5Z" stroke="currentColor" stroke-width="1.7"/>
@@ -127,6 +157,17 @@
           </a>
 
           <a class="service-choice service-choice-recharge" th:href="${recargasUrl}">
+            <span class="service-card-illus service-illus-sim" aria-hidden="true">
+              <svg viewBox="0 0 72 72" fill="none">
+                <g class="illus-sim-body">
+                  <path d="M22 12h20l12 12v34a6 6 0 0 1-6 6H22a6 6 0 0 1-6-6V18a6 6 0 0 1 6-6Z" fill="currentColor" fill-opacity=".18" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>
+                  <rect x="24" y="32" width="22" height="18" rx="3" fill="currentColor" fill-opacity=".3" stroke="currentColor" stroke-width="1.8"/>
+                  <path d="M31 32v18M39 32v18M24 41h22" stroke="currentColor" stroke-width="1.6"/>
+                </g>
+                <path class="illus-sim-wave" d="M56 14a10 10 0 0 1 4 8" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+                <path class="illus-sim-wave-2" d="M60 10a15 15 0 0 1 6 12" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity=".7"/>
+              </svg>
+            </span>
             <span class="service-icon" aria-hidden="true">
               <svg viewBox="0 0 24 24" fill="none">
                 <rect x="5" y="2.75" width="14" height="18.5" rx="3" stroke="currentColor" stroke-width="1.7"/>
@@ -143,6 +184,16 @@
           </a>
 
           <a class="service-choice service-choice-wallet" th:href="${billeteraUrl}">
+            <span class="service-card-illus service-illus-card" aria-hidden="true">
+              <svg viewBox="0 0 84 60" fill="none">
+                <g class="illus-card-body">
+                  <rect x="10" y="12" width="64" height="38" rx="7" fill="currentColor" fill-opacity=".18" stroke="currentColor" stroke-width="2.2"/>
+                  <rect x="10" y="20" width="64" height="7" fill="currentColor" fill-opacity=".35"/>
+                  <rect x="18" y="33" width="12" height="9" rx="2" fill="currentColor" fill-opacity=".55"/>
+                  <line x1="36" y1="38" x2="64" y2="38" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" opacity=".7"/>
+                </g>
+              </svg>
+            </span>
             <span class="service-icon" aria-hidden="true">
               <svg viewBox="0 0 24 24" fill="none">
                 <rect x="3" y="5" width="18" height="15" rx="3" stroke="currentColor" stroke-width="1.7"/>
@@ -160,6 +211,24 @@
           </a>
 
           <a class="service-choice service-choice-streaming" th:href="${streamingUrl}" aria-label="Abrir Servicios de Streaming">
+            <span class="service-card-illus service-illus-film" aria-hidden="true">
+              <svg viewBox="0 0 92 64" fill="none">
+                <g class="illus-film-body">
+                  <rect x="10" y="14" width="72" height="36" rx="6" fill="currentColor" fill-opacity=".18" stroke="currentColor" stroke-width="2.2"/>
+                  <rect x="16" y="19" width="6" height="5" rx="1" fill="currentColor" fill-opacity=".6"/>
+                  <rect x="28" y="19" width="6" height="5" rx="1" fill="currentColor" fill-opacity=".6"/>
+                  <rect x="40" y="19" width="6" height="5" rx="1" fill="currentColor" fill-opacity=".6"/>
+                  <rect x="52" y="19" width="6" height="5" rx="1" fill="currentColor" fill-opacity=".6"/>
+                  <rect x="64" y="19" width="6" height="5" rx="1" fill="currentColor" fill-opacity=".6"/>
+                  <rect x="16" y="40" width="6" height="5" rx="1" fill="currentColor" fill-opacity=".6"/>
+                  <rect x="28" y="40" width="6" height="5" rx="1" fill="currentColor" fill-opacity=".6"/>
+                  <rect x="40" y="40" width="6" height="5" rx="1" fill="currentColor" fill-opacity=".6"/>
+                  <rect x="52" y="40" width="6" height="5" rx="1" fill="currentColor" fill-opacity=".6"/>
+                  <rect x="64" y="40" width="6" height="5" rx="1" fill="currentColor" fill-opacity=".6"/>
+                  <path d="M41 26.5 52 32l-11 5.5v-11Z" fill="currentColor" fill-opacity=".85"/>
+                </g>
+              </svg>
+            </span>
             <span class="service-icon" aria-hidden="true">
               <svg viewBox="0 0 24 24" fill="none">
                 <rect x="3" y="5" width="18" height="14" rx="3" stroke="currentColor" stroke-width="1.7"/>
@@ -170,6 +239,31 @@
               <span class="service-card-kicker">ENTRETENIMIENTO</span>
               <strong>Servicios de Streaming</strong>
               <span>Netflix, Spotify, Disney+ y más con código de activación</span>
+            </span>
+            <span class="service-card-arrow" aria-hidden="true">↗</span>
+          </a>
+
+          <a class="service-choice service-choice-games" th:href="${juegosUrl}" aria-label="Abrir Tarjetas de Juegos">
+            <span class="service-card-illus service-illus-pad" aria-hidden="true">
+              <svg viewBox="0 0 88 64" fill="none">
+                <g class="illus-pad-body">
+                  <path d="M22 20h44a12 12 0 0 1 11.6 15l-2.2 8.8a6 6 0 0 1-9.8 3l-5.6-4.8H28l-5.6 4.8a6 6 0 0 1-9.8-3L10.4 35A12 12 0 0 1 22 20Z" fill="currentColor" fill-opacity=".18" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>
+                  <path d="M26 27v10M21 32h10" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
+                  <circle cx="58" cy="29" r="2.2" fill="currentColor"/>
+                  <circle cx="64" cy="34" r="2.2" fill="currentColor"/>
+                </g>
+              </svg>
+            </span>
+            <span class="service-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none">
+                <path d="M7.5 8h9a4.5 4.5 0 0 1 4.36 5.62l-.7 2.8a2 2 0 0 1-3.3 1l-2.1-1.84h-5.5l-2.1 1.84a2 2 0 0 1-3.3-1l-.7-2.8A4.5 4.5 0 0 1 7.5 8Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+                <path d="M8 11v4M6 13h4M16 12h.01M18 14h.01" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+              </svg>
+            </span>
+            <span class="service-card-copy">
+              <span class="service-card-kicker">JUEGA Y RECARGA</span>
+              <strong>Tarjetas de Juegos</strong>
+              <span>Tarjetas, pines y contenido para tus juegos</span>
             </span>
             <span class="service-card-arrow" aria-hidden="true">↗</span>
           </a>
@@ -197,21 +291,6 @@
               <span>Envía dinero a otras entidades</span>
             </span>
             <span class="service-coming-soon">Próximamente</span>
-          </a>
-
-          <a class="service-choice service-choice-games" th:href="${juegosUrl}" aria-label="Abrir Tarjetas de juegos">
-            <span class="service-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none">
-                <path d="M7.5 8h9a4.5 4.5 0 0 1 4.36 5.62l-.7 2.8a2 2 0 0 1-3.3 1l-2.1-1.84h-5.5l-2.1 1.84a2 2 0 0 1-3.3-1l-.7-2.8A4.5 4.5 0 0 1 7.5 8Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
-                <path d="M8 11v4M6 13h4M16 12h.01M18 14h.01" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
-              </svg>
-            </span>
-            <span class="service-card-copy">
-              <span class="service-card-kicker">JUEGA Y RECARGA</span>
-              <strong>Tarjetas de Juegos</strong>
-              <span>Tarjetas y contenido para tus juegos</span>
-            </span>
-              <span class="service-card-arrow" aria-hidden="true">↗</span>
           </a>
         </div>
         </section>
@@ -337,6 +416,25 @@
       dialog.addEventListener("close", () => document.body.classList.remove("services-message-dialog-open"));
       checkForMessages();
       window.setInterval(checkForMessages, 30000);
+    })();
+  </script>
+  <script>
+    (() => {
+      const toggle = document.getElementById("services-theme-toggle");
+      if (!toggle) return;
+      const syncLabel = () => {
+        const isLight = document.body.classList.contains("services-theme-light");
+        toggle.title = isLight ? "Cambiar a modo oscuro" : "Cambiar a modo claro";
+        toggle.setAttribute("aria-pressed", String(!isLight));
+      };
+      syncLabel();
+      toggle.addEventListener("click", () => {
+        const isLight = document.body.classList.toggle("services-theme-light");
+        try {
+          window.localStorage.setItem("digitrans-services-theme", isLight ? "light" : "dark");
+        } catch (_) {}
+        syncLabel();
+      });
     })();
   </script>
 </body>
