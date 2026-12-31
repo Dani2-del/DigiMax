@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Planes | Streaming Digitrans</title>
+    <link rel="stylesheet" th:href="@{/css/streaming.css}">
+</head>
+<body>
+<nav th:replace="~{fragments/nav-usuario :: navUsuario}"></nav>
+<main>
+    <header class="hero" id="inicio" th:style="'--brand:' + ${plataforma.color}">
+        <div>
+            <p class="eyebrow">Catálogo</p>
+            <h1 th:text="${plataforma.nombre}">Netflix</h1>
+            <p th:text="${'Elige el plan de ' + plataforma.nombre + ' que quieres adquirir. Precios en COP, IVA incluido.'}">Planes</p>
+        </div>
+        <div class="service-header-actions">
+            <a class="service-header-action" th:href="@{/catalogo}">Ver catálogo completo</a>
+            <a class="service-header-action" th:href="@{/#catalogo}">Cambiar de plataforma</a>
+        </div>
+    </header>
+
+    <div class="notice" th:if="${mensaje}" th:text="${mensaje}" role="status"></div>
+    <div class="notice error" th:if="${error}" th:text="${error}" role="alert"></div>
+
+    <section th:style="'--brand:' + ${plataforma.color}">
+        <div class="plan-grid">
+            <th:block th:each="plan : ${planes}">
+                <article th:replace="~{fragments/plan-card :: tarjeta(${plan}, ${operationIds.get(plan.id)}, ${plataforma})}"></article>
+            </th:block>
+        </div>
+    </section>
+</main>
+</body>
+</html>

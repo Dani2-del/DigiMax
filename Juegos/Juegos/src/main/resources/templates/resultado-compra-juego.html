@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"><head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Detalle de compra · DigiMAX Juegos</title>
+  <link rel="stylesheet" th:href="@{/css/juegos.css}">
+</head><body class="result-page">
+<header class="topbar"><a class="brand" href="/"><span class="brand-mark">D</span><span>DigiMAX <small>JUEGOS</small></span></a><a class="back-link" href="/#compras">Mis compras</a></header>
+<main class="result-main"><div class="result-card">
+  <span class="result-icon" th:classappend="${pagada ? ' result-ok' : (rechazada ? ' result-no' : '')}" th:text="${pagada ? '✓' : (rechazada ? '!' : '…')}">…</span>
+  <span class="eyebrow">ESTADO DE LA OPERACIÓN</span>
+  <h1 th:text="${pagada ? 'Compra aprobada' : (rechazada ? 'Pago rechazado' : 'Estamos confirmando tu pago')}">Confirmando pago</h1>
+  <p class="result-lead" th:text="${pagada ? 'Tu producto de demostración está listo.' : (rechazada ? 'No se completó el pago. No se generó ningún código.' : 'Pagos está procesando la operación. Puedes revisar el estado en unos segundos.')}">En proceso.</p>
+  <div class="purchase-summary"><div><span>Producto</span><strong th:text="${compra.tarjetaNombre}">Steam</strong></div><div><span>Tipo</span><strong th:text="${compra.tipoProducto == null ? 'Producto digital' : compra.tipoProducto.nombre}">Juego digital</strong></div><div><span>Región</span><strong th:text="${compra.region}">Global</strong></div><div><span>Total</span><strong th:text="|$${#numbers.formatDecimal(compra.monto,1,'POINT',0,'COMMA')} COP|">$43.000 COP</strong></div><div><span>Estado</span><strong th:text="${compra.estado}">PAGO_PENDIENTE</strong></div></div>
+  <div class="code-box" th:if="${pagada and compra.codigoDemo != null}"><span>CÓDIGO DE DEMOSTRACIÓN</span><code th:text="${compra.codigoDemo}">DEMO-STEAM-ABCD-EFGH-IJKL</code><small>Este código es ficticio. No se puede canjear en Steam, PlayStation, Xbox ni Nintendo.</small></div>
+  <div class="result-alert" th:if="${!pagada and !rechazada}">Las compras se concilian automáticamente. No vuelvas a pagar; usa “Revisar estado” para consultar esta misma operación.</div>
+  <div class="result-alert danger" th:if="${rechazada}">La compra quedó registrada como rechazada. Puedes volver al catálogo para iniciar otra operación.</div>
+  <div class="notice" th:if="${error}" th:text="${error}"></div>
+  <div class="result-actions"><form th:if="${pendiente}" method="post" th:action="@{/compras/{id}/actualizar(id=${compra.operacionId})}"><input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"><button class="button primary" type="submit">Revisar estado</button></form><a class="button secondary" href="/#catalogo">Volver al catálogo</a></div>
+  <small class="operation-id" th:text="|Operación ${compra.operacionId}|">Operación</small>
+</div></main></body></html>

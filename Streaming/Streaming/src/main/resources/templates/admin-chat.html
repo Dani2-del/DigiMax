@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Chat administrativo | Streaming Digitrans</title>
+    <link rel="stylesheet" th:href="@{/css/streaming.css}">
+</head>
+<body>
+<nav th:replace="~{fragments/admin-nav :: adminNav}"></nav>
+<main>
+    <header class="hero" id="inicio">
+        <div>
+            <p class="eyebrow">Coordinación interna · Streaming</p>
+            <h1>Chat administrativo</h1>
+            <p>Espacio compartido para administradores y moderadores de Streaming.</p>
+        </div>
+        <div class="service-header-actions">
+            <a class="service-header-action" th:href="@{/admin}">Volver al panel</a>
+        </div>
+    </header>
+
+    <section class="admin-chat-card" aria-label="Conversación administrativa">
+        <div class="admin-chat-heading">
+            <div>
+                <h2>Equipo de Streaming</h2>
+                <p class="chat-muted">Actualización automática · Se muestran los últimos 100 mensajes.</p>
+            </div>
+            <span class="admin-chat-current-user"
+                  th:text="${identity.name() != null and !identity.name().isBlank() ? identity.name() : identity.email()}">Usuario</span>
+        </div>
+        <div id="adminChatMessages" class="admin-chat-messages" aria-live="polite"
+             th:data-messages-url="@{/admin/chat/mensajes}"
+             th:data-author-id="${identity.id()}">
+            <p class="chat-muted">Cargando conversación...</p>
+        </div>
+        <p id="adminChatError" class="notice error chat-error" role="alert" hidden></p>
+        <form id="adminChatForm" class="admin-chat-compose" th:action="@{/admin/chat/mensajes}" method="post">
+            <label for="adminChatText">Escribe un mensaje</label>
+            <textarea id="adminChatText" name="texto" rows="3" maxlength="1000"
+                      placeholder="Escribe un mensaje para el equipo..." required></textarea>
+            <div class="admin-chat-compose-footer">
+                <span class="chat-muted">Máximo 1000 caracteres</span>
+                <button id="adminChatSubmit" class="btn" type="submit">Enviar mensaje</button>
+            </div>
+        </form>
+    </section>
+</main>
+<script th:src="@{/js/admin-chat.js}" defer></script>
+</body>
+</html>

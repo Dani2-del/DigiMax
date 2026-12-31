@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Reportes Excel | Streaming Digitrans</title>
+    <link rel="stylesheet" th:href="@{/css/streaming.css}">
+</head>
+<body>
+<nav th:replace="~{fragments/admin-nav :: adminNav}"></nav>
+<main>
+    <header class="hero" id="inicio">
+        <div>
+            <p class="eyebrow">Exportación de datos · Streaming</p>
+            <h1>Reportes Excel</h1>
+            <p>Elige las columnas y los filtros para generar tu archivo Excel.</p>
+        </div>
+        <div class="service-header-actions">
+            <a class="service-header-action" th:href="@{/admin}">Volver al panel</a>
+        </div>
+    </header>
+
+    <section class="report-card">
+        <div class="section-heading"><div><h2>Configurar reporte</h2>
+            <p>Marca los datos que quieres ver como columnas en el archivo.</p></div></div>
+        <form method="get" th:action="@{/admin/reporte/excel}" class="report-form">
+            <label>Nombre del archivo
+                <input type="text" name="nombreReporte" maxlength="100" placeholder="Reporte_Streaming">
+            </label>
+            <fieldset class="report-columns">
+                <legend>Columnas incluidas</legend>
+                    <label class="report-column"><input type="checkbox" name="columnas" value="operacion" checked> Operación</label>
+                    <label class="report-column"><input type="checkbox" name="columnas" value="cliente" checked> Cliente</label>
+                    <label class="report-column"><input type="checkbox" name="columnas" value="correo" checked> Correo</label>
+                    <label class="report-column"><input type="checkbox" name="columnas" value="plataforma" checked> Plataforma</label>
+                    <label class="report-column"><input type="checkbox" name="columnas" value="plan" checked> Plan</label>
+                    <label class="report-column"><input type="checkbox" name="columnas" value="cobro" checked> Cobro</label>
+                    <label class="report-column"><input type="checkbox" name="columnas" value="monto" checked> Monto</label>
+                    <label class="report-column"><input type="checkbox" name="columnas" value="estado" checked> Estado</label>
+                    <label class="report-column"><input type="checkbox" name="columnas" value="estadoCorreo" checked> Correo del código</label>
+                    <label class="report-column"><input type="checkbox" name="columnas" value="fecha" checked> Fecha de compra</label>
+                    <label class="report-column"><input type="checkbox" name="columnas" value="activada" checked> Fecha de activación</label>
+                    <label class="report-column"><input type="checkbox" name="columnas" value="vence" checked> Vence</label>
+            </fieldset>
+            <label>Plataforma
+                <select name="plataforma">
+                    <option value="">Todas</option>
+                    <option th:each="p : ${plataformas}" th:value="${p.name()}" th:text="${p.nombre}"></option>
+                </select>
+            </label>
+            <label>Plan
+                <select name="planId">
+                    <option value="">Todos</option>
+                    <option th:each="plan : ${planes}" th:value="${plan.id}"
+                            th:text="${plan.plataforma.nombre + ' · ' + plan.nombre}"></option>
+                </select>
+            </label>
+            <label>Estado
+                <select name="estado">
+                    <option value="">Todos</option>
+                    <option th:each="e : ${etiquetasCompra}" th:value="${e.key}" th:text="${e.value}"></option>
+                </select>
+            </label>
+            <label>Tipo de cobro
+                <select name="cobro">
+                    <option value="">Todos</option>
+                    <option value="mensual">Mensual</option>
+                    <option value="anual">Anual</option>
+                </select>
+            </label>
+            <label>Desde
+                <input type="date" name="desde">
+            </label>
+            <label>Hasta
+                <input type="date" name="hasta">
+            </label>
+            <div class="report-actions">
+                <button class="btn" type="submit">Descargar Excel (.xlsx)</button>
+            </div>
+        </form>
+    </section>
+</main>
+</body>
+</html>

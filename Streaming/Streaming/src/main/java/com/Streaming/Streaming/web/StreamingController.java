@@ -1,5 +1,6 @@
 package com.Streaming.Streaming.web;
 
+import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
@@ -82,12 +83,7 @@ public class StreamingController {
         model.addAttribute("identity", identity);
         model.addAttribute("puedeAdministrar", RolesStreaming.puedeAdministrar(authentication));
         model.addAttribute("rolEtiqueta", RolesStreaming.etiqueta(authentication));
-        model.addAttribute("planesPorPlataforma", planes);
-        model.addAttribute("plataformas", PlataformaStreaming.values());
-        // Un identificador por plan: si el formulario se envía dos veces, la compra no se duplica.
-        model.addAttribute("operationIds", planes.values().stream()
-                .flatMap(List::stream)
-                .collect(Collectors.toMap(PlanStreaming::getId, ignored -> UUID.randomUUID().toString())));
+        model.addAttribute("resumenes", resumenes(planes));
         model.addAttribute("compras", historial);
         model.addAttribute("suscripciones", historial.stream()
                 .filter(compra -> CompraStreaming.STATUS_ACTIVATED.equals(compra.getEstado()))
@@ -101,12 +97,62 @@ public class StreamingController {
         return "servicio-streaming";
     }
 
+    /** Catálogo completo: todas las plataformas con todos los planes que se ofrecen. */
+    @GetMapping("/catalogo")
+    public String catalogo(
+            @AuthenticationPrincipal AuthenticatedIdentity identity,
+            @RequestAttribute("_csrf") CsrfToken csrfToken,
+            Model model) {
+        csrfToken.getToken();
+        Map<PlataformaStreaming, List<PlanStreaming>> planes = catalogo.planesActivosPorPlataforma();
+        model.addAttribute("_csrf", csrfToken);
+        model.addAttribute("identity", identity);
+        model.addAttribute("plataformas", PlataformaStreaming.values());
+        model.addAttribute("planesPorPlataforma", planes);
+        // Un identificador por plan: si el formulario se envía dos veces, la compra no se duplica.
+        model.addAttribute("operationIds", planes.values().stream()
+                .flatMap(List::stream)
+                .collect(Collectors.toMap(PlanStreaming::getId, ignored -> UUID.randomUUID().toString())));
+        model.addAttribute("portalUrl", portalUrl);
+        model.addAttribute("accesoUrl", accesoUrl);
+        return "catalogo";
+    }
+
+    /** Los planes de una plataforma, con el botón de compra. */
+    @GetMapping("/catalogo/{plataforma}")
+    public String catalogoPlataforma(
+            @PathVariable String plataforma,
+            @AuthenticationPrincipal AuthenticatedIdentity identity,
+            @RequestAttribute("_csrf") CsrfToken csrfToken,
+            RedirectAttributes redirectAttributes,
+            Model model) {
+        PlataformaStreaming elegida = buscarPlataforma(plataforma);
+        List<PlanStreaming> planes = elegida == null
+                ? List.of() : catalogo.planesActivosPorPlataforma().getOrDefault(elegida, List.of());
+        if (planes.isEmpty()) {
+            redirectAttributes.addFlashAttribute("error", "Esa plataforma no tiene planes disponibles por ahora.");
+            return "redirect:/catalogo";
+        }
+        csrfToken.getToken();
+        model.addAttribute("_csrf", csrfToken);
+        model.addAttribute("identity", identity);
+        model.addAttribute("plataforma", elegida);
+        model.addAttribute("planes", planes);
+        // Un identificador por plan: si el formulario se envía dos veces, la compra no se duplica.
+        model.addAttribute("operationIds", planes.stream()
+                .collect(Collectors.toMap(PlanStreaming::getId, ignored -> UUID.randomUUID().toString())));
+        model.addAttribute("portalUrl", portalUrl);
+        model.addAttribute("accesoUrl", accesoUrl);
+        return "catalogo-plataforma";
+    }
+
     @PostMapping("/comprar")
     public String comprar(
             @AuthenticationPrincipal AuthenticatedIdentity identity,
             @RequestParam String planId,
             @RequestParam String operationId,
             @RequestParam(defaultValue = "false") boolean confirmaVerificacion,
+            @RequestParam(defaultValue = "") String plataforma,
             RedirectAttributes redirectAttributes) {
         try {
             CompraStreaming compra = compras.solicitarCompra(
@@ -125,7 +171,8 @@ public class StreamingController {
         } catch (IllegalStateException exception) {
             redirectAttributes.addFlashAttribute("error", exception.getMessage());
         }
-        return "redirect:/#compras";
+        PlataformaStreaming origen = buscarPlataforma(plataforma);
+        return origen != null ? "redirect:/catalogo/" + origen.name() : "redirect:/#compras";
     }
 
     @GetMapping("/compras/{operacionId}")
@@ -226,5 +273,32 @@ public class StreamingController {
         model.addAttribute("etiquetasCompra", EstadosVista.ETIQUETAS_COMPRA);
         model.addAttribute("clasesCompra", EstadosVista.CLASES_COMPRA);
         model.addAttribute("etiquetasCorreo", EstadosVista.ETIQUETAS_CORREO);
+    }
+
+    /** Tarjeta de plataforma del catálogo: cuántos planes tiene y desde qué precio mensual. */
+    public record ResumenCatalogo(PlataformaStreaming plataforma, int planes, BigDecimal desde) {
+    }
+
+    private static List<ResumenCatalogo> resumenes(Map<PlataformaStreaming, List<PlanStreaming>> planes) {
+        return planes.entrySet().stream()
+                .map(entrada -> new ResumenCatalogo(entrada.getKey(), entrada.getValue().size(),
+                        entrada.getValue().stream()
+                                .filter(plan -> !plan.isAnual())
+                                .map(PlanStreaming::getPrecio)
+                                .min(Comparator.naturalOrder())
+                                .orElse(null)))
+                .toList();
+    }
+
+    private static PlataformaStreaming buscarPlataforma(String texto) {
+        if (texto == null || texto.isBlank()) {
+            return null;
+        }
+        for (PlataformaStreaming candidata : PlataformaStreaming.values()) {
+            if (candidata.name().equalsIgnoreCase(texto.trim())) {
+                return candidata;
+            }
+        }
+        return null;
     }
 }

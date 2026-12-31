@@ -1,0 +1,14 @@
+<div xmlns:th="http://www.thymeleaf.org"
+     th:fragment="selector(resumenes)"
+     class="platform-chips">
+    <a class="platform-chip" th:each="r : ${resumenes}"
+       th:href="@{/catalogo/{p}(p=${r.plataforma().name()})}"
+       th:style="'--brand:' + ${r.plataforma().color}">
+        <span class="platform-logo" th:text="${r.plataforma().nombre.substring(0,1)}">N</span>
+        <span class="chip-text">
+            <strong th:text="${r.plataforma().nombre}">Netflix</strong>
+            <small th:if="${r.desde() != null}"
+                   th:text="'Desde $' + ${#numbers.formatDecimal(r.desde(),0,'POINT',0,'COMMA')}">Desde $0</small>
+        </span>
+    </a>
+</div>

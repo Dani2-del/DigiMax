@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Moderación de Juegos · DigiMAX</title><link rel="stylesheet" th:href="@{/css/juegos.css}"></head>
+<body>
+<header class="topbar"><a class="brand" href="/"><span class="brand-mark">D</span><span>DigiMAX <small>JUEGOS</small></span></a><nav><a href="/#catalogo">Tienda</a><a class="back-link" th:href="${portalUrl}">Servicios</a></nav></header>
+<main class="moderator-main">
+  <div class="section-heading"><div><span class="eyebrow">HERRAMIENTAS DEL CATÁLOGO</span><h1>Panel de moderación</h1><p class="muted">Hola, <span th:text="${identity.name()}">Moderador</span>. Agrega juegos y prepara reportes de compras.</p></div></div>
+  <div class="notice" th:if="${error}" th:text="${error}"></div><div class="notice success" th:if="${mensaje}" th:text="${mensaje}"></div>
+  <div class="moderator-grid">
+    <section class="moderator-card" id="agregar-juego">
+      <h2>Agregar juego al catálogo</h2><p>Sube una portada JPG, PNG o WEBP. La imagen queda guardada junto al producto en la base de datos.</p>
+      <form class="moderator-form" method="post" action="/moderador/juegos" enctype="multipart/form-data">
+        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+        <label>Nombre del juego<input name="nombre" maxlength="120" required placeholder="Ej. Nombre del juego"></label>
+        <label>Descripción<textarea name="descripcion" maxlength="280" required placeholder="Una descripción breve"></textarea></label>
+        <label>Plataforma principal<select name="plataforma" required><option value="" disabled selected>Selecciona una plataforma</option><option th:each="plataforma : ${plataformas}" th:value="${plataforma.name()}" th:text="${plataforma.nombre}">Steam</option></select></label>
+        <label>Categoría<select name="categoria" required><option value="" disabled selected>Selecciona una categoría</option><option th:each="categoria : ${categorias}" th:value="${categoria.name()}" th:text="${categoria.nombre}">Acción</option></select></label>
+        <label>Precio de demostración (COP)<input type="number" name="precioCop" min="1" max="2000000" step="100" required placeholder="89000"></label>
+        <label>Portada del juego<input type="file" name="portada" accept="image/jpeg,image/png,image/webp" required></label>
+        <span class="moderator-hint">Tamaño máximo: 5 MB. Los códigos y el pago siguen siendo simulados.</span>
+        <button class="button primary" type="submit">Agregar juego</button>
+      </form>
+    </section>
+    <section class="moderator-card" id="reportes">
+      <h2>Reporte Excel de compras</h2><p>Descarga un archivo con operaciones, usuario, juego, plataforma, categoría, valor y estado. Puedes combinar filtros.</p>
+      <form class="moderator-form" method="get" action="/moderador/reportes/compras.xlsx">
+        <div class="report-filters">
+          <label>Plataforma<select name="plataforma"><option value="">Todas</option><option th:each="plataforma : ${plataformas}" th:value="${plataforma.name()}" th:text="${plataforma.nombre}">Steam</option></select></label>
+          <label>Juego<select name="juego"><option value="">Todos</option><option th:each="juego : ${juegos}" th:value="${juego.nombre}" th:text="${juego.nombre}">Juego</option></select></label>
+          <label>Categoría<select name="categoria"><option value="">Todas</option><option th:each="categoria : ${categorias}" th:value="${categoria.name()}" th:text="${categoria.nombre}">Acción</option></select></label>
+        </div>
+        <button class="button primary report-download" type="submit"><span aria-hidden="true">↓</span> Descargar Excel</button>
+      </form>
+      <span class="moderator-hint">Sin filtros, el archivo incluye todas las compras. Las compras previas se categorizan con los datos actuales del catálogo.</span>
+    </section>
+  </div>
+  <section class="moderator-card"><h2>Juegos disponibles</h2><p th:text="|${juegos.size()} juegos digitales registrados|">0 juegos digitales registrados</p><div class="table-wrap"><table><thead><tr><th>Juego</th><th>Plataforma</th><th>Categoría</th><th>Precio demo</th></tr></thead><tbody><tr th:each="juego : ${juegos}"><td th:text="${juego.nombre}">Nombre</td><td th:text="${juego.plataforma.nombre}">Steam</td><td th:text="${juego.categoria == null ? 'Otros' : juego.categoria.nombre}">Acción</td><td th:text="|$${#numbers.formatDecimal(juego.precioCop,1,'POINT',0,'COMMA')} COP|">$0 COP</td></tr></tbody></table></div></section>
+</main>
+<footer><a href="/">DigiMAX Juegos</a><span>Panel de moderación</span><a href="#">Volver arriba ↑</a></footer>
+</body></html>
