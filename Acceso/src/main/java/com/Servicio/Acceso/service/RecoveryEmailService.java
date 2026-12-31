@@ -69,7 +69,8 @@ public class RecoveryEmailService {
     public RequestResult request(String requesterUserId, String suppliedEmail) {
         String email = normalize(suppliedEmail);
         if (!validEmail(email)) return new RequestResult(null, "INVALID_EMAIL");
-        if (claims.findByUsuarioId(requesterUserId).isPresent()) {
+        RecoveryEmailClaim ownCurrentClaim = claims.findByUsuarioId(requesterUserId).orElse(null);
+        if (ownCurrentClaim != null && email.equals(ownCurrentClaim.getEmail())) {
             return new RequestResult(null, "ALREADY_CONFIGURED");
         }
 
@@ -124,11 +125,6 @@ public class RecoveryEmailService {
             return new RequestResult(null, "RATE_LIMITED");
         }
 
-        Usuario recipient = users.findByCorreoIgnoreCase(email).orElse(null);
-        if (recipient != null && requesterUserId.equals(recipient.getId())) {
-            return new RequestResult(null, "INVALID_EMAIL");
-        }
-
         RecoveryEmailRequest created = new RecoveryEmailRequest();
         created.setId(UUID.randomUUID().toString());
         created.setRequesterUserId(requesterUserId);
@@ -137,9 +133,9 @@ public class RecoveryEmailService {
         created.setRecoveryEmail(email);
         created.setCreatedAt(now);
         created.setRequestExpiresAt(now.plus(Duration.ofHours(REQUEST_HOURS)));
-        created.setConsentRequired(recipient != null);
-        created.setConsentApproved(recipient == null);
-        created.setRecipientUserId(recipient == null ? null : recipient.getId());
+        created.setConsentRequired(false);
+        created.setConsentApproved(true);
+        created.setRecipientUserId(null);
         requests.save(created);
         issueVerification(created, requester, now);
         requests.save(created);
@@ -155,8 +151,10 @@ public class RecoveryEmailService {
                 || !request.getRequestExpiresAt().isAfter(Instant.now())) {
             return new RequestResult(requestId, "EXPIRED");
         }
-        if (request.isConsentRequired() && !request.isConsentApproved()) {
-            return new RequestResult(requestId, "PENDING_CONSENT");
+        synchronizeEmailOwner(request);
+        if (request.isConsentRejected()) {
+            requests.save(request);
+            return new RequestResult(requestId, "EMAIL_UNAVAILABLE");
         }
         if (request.isEmailVerified()) return completeOrWait(request);
         Instant now = Instant.now();
@@ -354,6 +352,12 @@ public class RecoveryEmailService {
         activity.recordLoginForUserId(request.getRequesterUserId(), "RECOVERY_EMAIL_ADDED",
                 "Se agregó un correo de recuperación a la cuenta.");
         notifyUser(request.getRequesterUserId(), "Se agregó un correo de recuperación a tu cuenta.");
+        try {
+            emailService.enviarAvisoCorreoRecuperacionVinculado(
+                    request.getRecoveryEmail(), request.getRequesterName());
+        } catch (MailDeliveryException ignored) {
+            // El correo ya quedó verificado; no revertir el vínculo si falla el aviso posterior.
+        }
         return new RequestResult(request.getId(), "VERIFIED");
     }
 
@@ -367,34 +371,17 @@ public class RecoveryEmailService {
             request.setVerificationExpiresAt(null);
             return;
         }
-        if (owner == null) {
-            boolean consentWasRequired = request.isConsentRequired();
-            request.setConsentRequired(false);
-            request.setRecipientUserId(null);
-            request.setConsentApproved(true);
-            if (consentWasRequired && !request.isEmailVerified()) {
-                request.setVerificationCodeHash(null);
-                request.setVerificationExpiresAt(null);
-                Instant now = Instant.now();
-                if (resendAllowed(request, now)) {
-                    users.findById(request.getRequesterUserId())
-                            .ifPresent(requester -> issueVerification(request, requester, now));
-                }
-            }
-            return;
-        }
-        if (!request.isConsentRequired() || !owner.getId().equals(request.getRecipientUserId())) {
-            request.setConsentRequired(true);
-            request.setRecipientUserId(owner.getId());
-            request.setConsentApproved(false);
-            request.setEmailVerified(false);
+        boolean consentWasRequired = request.isConsentRequired();
+        request.setConsentRequired(false);
+        request.setRecipientUserId(null);
+        request.setConsentApproved(true);
+        if (consentWasRequired && !request.isEmailVerified()) {
             request.setVerificationCodeHash(null);
             request.setVerificationExpiresAt(null);
-            request.setVerificationAttempts(0);
-            Usuario requester = users.findById(request.getRequesterUserId()).orElse(null);
             Instant now = Instant.now();
-            if (requester != null && resendAllowed(request, now)) {
-                sendConsentRequest(request, requester, now);
+            if (resendAllowed(request, now)) {
+                users.findById(request.getRequesterUserId())
+                        .ifPresent(requester -> issueVerification(request, requester, now));
             }
         }
     }
@@ -402,13 +389,11 @@ public class RecoveryEmailService {
     private boolean createClaim(RecoveryEmailRequest request) {
         RecoveryEmailClaim byEmail = claims.findById(request.getRecoveryEmail()).orElse(null);
         if (byEmail != null) return request.getRequesterUserId().equals(byEmail.getUsuarioId());
-        if (claims.findByUsuarioId(request.getRequesterUserId()).isPresent()) return false;
         Usuario currentOwner = users.findByCorreoIgnoreCase(request.getRecoveryEmail()).orElse(null);
-        if (currentOwner != null && (request.getRequesterUserId().equals(currentOwner.getId())
-                || !request.isConsentRequired() || !request.isConsentApproved()
-                || !currentOwner.getId().equals(request.getRecipientUserId()))) {
+        if (currentOwner != null && request.getRequesterUserId().equals(currentOwner.getId())) {
             return false;
         }
+        claims.findByUsuarioId(request.getRequesterUserId()).ifPresent(claims::delete);
         RecoveryEmailClaim claim = new RecoveryEmailClaim();
         claim.setEmail(request.getRecoveryEmail());
         claim.setUsuarioId(request.getRequesterUserId());
@@ -477,9 +462,7 @@ public class RecoveryEmailService {
         String status;
         if (request.isConsentRejected()) status = "REJECTED";
         else if (!request.getRequestExpiresAt().isAfter(Instant.now())) status = "EXPIRED";
-        else if (request.isConsentRequired() && !request.isConsentApproved()) {
-            status = "PENDING_CONSENT";
-        } else if (request.isEmailVerified()) status = "VERIFIED";
+        else if (request.isEmailVerified()) status = "VERIFIED";
         else if (request.getVerificationExpiresAt() == null
                 || !request.getVerificationExpiresAt().isAfter(Instant.now())) status = "CODE_EXPIRED";
         else status = "PENDING_VERIFICATION";

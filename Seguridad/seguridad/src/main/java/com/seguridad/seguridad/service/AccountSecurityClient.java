@@ -165,10 +165,10 @@ public class AccountSecurityClient {
     }
 
     public TransactionReport createTransactionReport(
-            String token, String service, String operationId, String reason, String details) {
+            String token, String service, String operationId, String reason, String details, String imagenData) {
         return client.post().uri("/api/internal/account-security/transaction-reports")
                 .headers(headers -> addHeaders(headers, token))
-                .body(new TransactionReportRequest(service, operationId, reason, details))
+                .body(new TransactionReportRequest(service, operationId, reason, details, imagenData))
                 .retrieve().body(TransactionReport.class);
     }
 
@@ -221,8 +221,8 @@ public class AccountSecurityClient {
     public record MfaSetup(String secret, String otpauthUri) { }
     public record MfaConfirm(boolean enabled, java.util.List<String> recoveryCodes) { }
     public record TransactionReport(String id, String usuarioId, String correo, String nombreUsuario,
-            String servicio, String operacionId, String motivo, String detalle, String estado,
-            String notaRevision, java.time.Instant createdAt, java.time.Instant updatedAt) { }
+            String servicio, String operacionId, String motivo, String detalle, String imagenData,
+            String estado, String notaRevision, java.time.Instant createdAt, java.time.Instant updatedAt) { }
     private record PasswordValidationRequest(String currentPassword, String newPassword) { }
     private record PasswordChangeRequest(String passwordHash) { }
     private record EmailChangeRequest(String email) { }
@@ -233,6 +233,7 @@ public class AccountSecurityClient {
     private record RecoveryEmailVerifyRequest(String requestId, String code) { }
     private record RecoveryEmailConsentRequest(String requestId, boolean approved, String code) { }
     private record CodeRequest(String code) { }
-    private record TransactionReportRequest(String servicio, String operacionId, String motivo, String detalle) { }
+    private record TransactionReportRequest(
+            String servicio, String operacionId, String motivo, String detalle, String imagenData) { }
     private record UpdateTransactionReportRequest(String id, String estado, String nota) { }
 }

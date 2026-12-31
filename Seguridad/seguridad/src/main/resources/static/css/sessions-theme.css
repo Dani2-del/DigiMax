@@ -331,6 +331,8 @@ body {
 .intro h1 {
   grid-area: title;
   margin-bottom: 10px;
+  padding-bottom: 0.08em;
+  line-height: 1.22;
   color: var(--ink);
   background: linear-gradient(135deg, #0f172a, #7c3f00);
   -webkit-background-clip: text;

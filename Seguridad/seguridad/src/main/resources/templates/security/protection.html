@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0f172a">
+  <link rel="icon" type="image/svg+xml" th:href="@{/images/digitrans-mark.svg}">
+  <title>Acceso y protección | Digitrans</title>
+  <link rel="stylesheet" th:href="@{/css/security.css(v=20261230-3)}">
+  <link rel="stylesheet" th:href="@{/css/sessions-theme.css(v=20261230-3)}">
+  <link rel="stylesheet" th:href="@{/css/sessions-dashboard.css(v=20261230-6)}">
+</head>
+<body>
+  <nav th:replace="~{fragments/security-nav :: securityNav}"></nav>
+
+  <main class="page-shell">
+    <div class="subpage-topbar">
+      <a class="subpage-back-btn" th:href="@{/}">&#8592; Volver al centro de seguridad</a>
+    </div>
+
+    <section class="panel" aria-labelledby="account-access-title">
+      <div class="panel-heading">
+        <div>
+          <p class="eyebrow">Acceso y protección</p>
+          <h1 id="account-access-title">Cuenta y protección</h1>
+          <p class="muted">Revisa el estado de tu cuenta y elige qué configuración deseas cambiar.</p>
+        </div>
+      </div>
+
+      <div class="subpage-body">
+        <p class="dialog-section-title">Estado actual de tu cuenta</p>
+        <div class="status-summary-grid" th:if="${identity != null}">
+          <article class="status-summary-item">
+            <span class="status-summary-label">Correo principal</span>
+            <strong class="status-summary-value" th:text="${identity.verified() ? 'Verificado' : 'Pendiente de verificación'}">Verificado</strong>
+            <span class="status-pill" th:classappend="${identity.verified() ? ' is-ok' : ' is-warn'}"
+                  th:text="${identity.verified() ? 'Listo' : 'Pendiente'}">Listo</span>
+          </article>
+          <article class="status-summary-item">
+            <span class="status-summary-label">Verificación en dos pasos (2FA)</span>
+            <strong class="status-summary-value" th:if="${mfaUnavailable}">No disponible</strong>
+            <strong class="status-summary-value" th:if="${!mfaUnavailable and mfa.enabled()}">Activada</strong>
+            <strong class="status-summary-value" th:if="${!mfaUnavailable and !mfa.enabled()}">Desactivada</strong>
+            <span class="status-pill" th:if="${!mfaUnavailable}"
+                  th:classappend="${mfa.enabled() ? ' is-ok' : ' is-warn'}"
+                  th:text="${mfa.enabled() ? 'Protegida' : 'Recomendado'}">Recomendado</span>
+          </article>
+          <article class="status-summary-item">
+            <span class="status-summary-label">Inicio de sesión</span>
+            <strong class="status-summary-value"
+                    th:text="${(identity.hasPassword() ? 'Contraseña' : '') + (identity.hasPassword() and identity.googleLinked() ? ' · ' : '') + (identity.googleLinked() ? 'Google' : '')}">Google</strong>
+            <span class="status-pill is-neutral">Vinculado</span>
+          </article>
+          <article class="status-summary-item">
+            <span class="status-summary-label">Transferencias mayores a $100.000 COP</span>
+            <strong class="status-summary-value">Código al correo</strong>
+            <span class="status-pill is-ok">Siempre activo</span>
+          </article>
+        </div>
+
+        <p class="dialog-section-title">Opciones que puedes configurar</p>
+        <div class="action-options-grid">
+          <a class="action-option-card" th:if="${identity != null and identity.hasPassword()}" th:href="@{/account/password}">
+            <span class="setting-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="15.5" r="4.5"/><path d="m11 12 9-9"/><path d="m17 6 3 3"/></svg>
+            </span>
+            <span class="action-option-copy">
+              <strong>Cambiar contraseña</strong>
+              <span>Actualiza la clave con la que inicias sesión.</span>
+            </span>
+            <span class="action-option-cta">Cambiar &#8594;</span>
+          </a>
+          <a class="action-option-card" th:href="@{/account/email}">
+            <span class="setting-icon setting-icon-email" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/></svg>
+            </span>
+            <span class="action-option-copy">
+              <strong>Actualizar correo</strong>
+              <span>Cambia o verifica el correo principal de tu cuenta.</span>
+            </span>
+            <span class="action-option-cta">Actualizar &#8594;</span>
+          </a>
+          <a class="action-option-card" th:href="@{/account/recovery-email}">
+            <span class="setting-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6.5v5.3c0 5 3.4 9.2 8 10.7 4.6-1.5 8-5.7 8-10.7V6.5L12 3Z"/><path d="m9.2 12.2 2 2 3.8-4"/></svg>
+            </span>
+            <span class="action-option-copy">
+              <strong>Correo de recuperación</strong>
+              <span>Respaldo para recuperar acceso si pierdes tu correo.</span>
+            </span>
+            <span class="action-option-cta">Configurar &#8594;</span>
+          </a>
+          <a class="action-option-card" th:href="@{/mfa}">
+            <span class="setting-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+            </span>
+            <span class="action-option-copy">
+              <strong th:text="${mfa != null and mfa.enabled() ? 'Administrar segundo factor' : 'Activar segundo factor'}">Activar segundo factor</strong>
+              <span>Protege tu cuenta con una app autenticadora.</span>
+            </span>
+            <span class="action-option-cta" th:text="${mfa != null and mfa.enabled() ? 'Administrar →' : 'Activar →'}">Activar &#8594;</span>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <p class="privacy-note">Por tu seguridad, esta página solo muestra la información de protección vinculada a tu propia cuenta.</p>
+  </main>
+</body>
+</html>

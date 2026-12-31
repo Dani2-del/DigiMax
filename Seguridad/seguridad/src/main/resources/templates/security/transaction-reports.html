@@ -4,13 +4,18 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0f172a">
+  <link rel="icon" type="image/svg+xml" th:href="@{/images/digitrans-mark.svg}">
   <title>Reportes de operaciones | Digitrans</title>
-  <link rel="stylesheet" th:href="@{/css/security.css(v=20261227-2)}">
+  <link rel="stylesheet" th:href="@{/css/security.css(v=20261230-6)}">
+  <link rel="stylesheet" th:href="@{/css/sessions-theme.css(v=20261230-6)}">
+  <link rel="stylesheet" th:href="@{/css/sessions-dashboard.css(v=20261230-8)}">
 </head>
 <body>
   <nav th:replace="~{fragments/security-nav :: securityNav}"></nav>
   <main class="page-shell activity-history-page">
-    <a class="button button-secondary activity-back-link" th:href="@{/}">&#8592; Volver al centro de seguridad</a>
+    <div class="subpage-topbar">
+      <a class="subpage-back-btn" th:href="@{/}">&#8592; Volver al centro de seguridad</a>
+    </div>
     <section class="panel activity-panel" aria-labelledby="reports-title">
       <div class="panel-heading activity-heading">
         <div><p class="eyebrow">Administración</p><h1 id="reports-title">Reportes de operaciones</h1><p class="muted">Revisa los movimientos señalados por los usuarios y registra una respuesta.</p></div>
@@ -28,6 +33,10 @@
           </div>
           <dl class="admin-report-meta"><div><dt>Usuario</dt><dd th:text="${report.nombreUsuario()}">Nombre</dd></div><div><dt>Correo</dt><dd th:text="${report.correo()}">correo</dd></div><div><dt>Recibido</dt><dd th:text="${#temporals.format(report.createdAt(), 'dd/MM/yyyy HH:mm')}">fecha</dd></div></dl>
           <p class="admin-report-details" th:if="${report.detalle() != null and !#strings.isEmpty(report.detalle())}" th:text="${report.detalle()}">Detalles del usuario</p>
+          <figure class="report-proof-figure admin-report-proof" th:if="${report.imagenData() != null and !#strings.isEmpty(report.imagenData())}">
+            <figcaption class="muted">Prueba adjunta por el usuario</figcaption>
+            <img class="report-proof-img" th:src="${report.imagenData()}" alt="Prueba adjunta del reporte">
+          </figure>
           <p class="admin-report-note" th:if="${report.notaRevision() != null and !#strings.isEmpty(report.notaRevision())}"><strong>Respuesta actual:</strong> <span th:text="${report.notaRevision()}">Nota</span></p>
           <form class="admin-report-form" th:action="@{/transaction-reports/actualizar}" method="post">
             <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">

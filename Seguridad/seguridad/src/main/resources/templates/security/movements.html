@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0f172a">
+  <link rel="icon" type="image/svg+xml" th:href="@{/images/digitrans-mark.svg}">
+  <title>Movimientos y reportes | Digitrans</title>
+  <link rel="stylesheet" th:href="@{/css/security.css(v=20261230-3)}">
+  <link rel="stylesheet" th:href="@{/css/sessions-theme.css(v=20261230-3)}">
+  <link rel="stylesheet" th:href="@{/css/sessions-dashboard.css(v=20261230-8)}">
+</head>
+<body>
+  <nav th:replace="~{fragments/security-nav :: securityNav}"></nav>
+
+  <main class="page-shell">
+    <div class="subpage-topbar">
+      <a class="subpage-back-btn" th:href="@{/}">&#8592; Volver al centro de seguridad</a>
+    </div>
+
+    <div class="notice success" th:if="${message}" role="status" th:text="${message}"></div>
+    <div class="notice error" th:if="${error}" role="alert" th:text="${error}"></div>
+
+    <section class="panel" aria-labelledby="financial-activity-title">
+      <div class="panel-heading">
+        <div>
+          <p class="eyebrow">Billetera y recargas</p>
+          <h1 id="financial-activity-title">Movimientos recientes</h1>
+          <p class="muted">Consulta tus operaciones y reporta cualquier movimiento que no reconozcas.</p>
+        </div>
+        <div class="panel-heading-actions">
+          <span class="count-pill" th:if="${!financialActivityUnavailable}"
+                th:text="|${totalTransactions} operaciones|">0 operaciones</span>
+          <a class="button button-secondary my-reports-btn" th:href="@{/my-reports}">
+            Ver mis reportes
+            <span class="reports-badge-count" th:if="${!transactionReportsUnavailable}"
+                  th:text="${#lists.size(transactionReports)}">0</span>
+          </a>
+        </div>
+      </div>
+
+      <form class="security-filters" method="get" th:action="@{/movements}">
+        <label class="filter-search">
+          <span>Buscar</span>
+          <input type="search" name="q" maxlength="80" th:value="${searchQuery}" placeholder="Ruta, paquete, ID o estado">
+        </label>
+        <label>
+          <span>Servicio</span>
+          <select name="servicio">
+            <option value="ALL" th:selected="${selectedService == 'ALL'}">Todos</option>
+            <option value="BILLETERA" th:selected="${selectedService == 'BILLETERA'}">Billetera</option>
+            <option value="RECARGAS" th:selected="${selectedService == 'RECARGAS'}">Recargas</option>
+          </select>
+        </label>
+        <label>
+          <span>Tipo</span>
+          <select name="tipo">
+            <option value="ALL" th:selected="${selectedType == 'ALL'}">Todos</option>
+            <option value="CONSUMO" th:selected="${selectedType == 'CONSUMO'}">Consumo</option>
+            <option value="ABONO" th:selected="${selectedType == 'ABONO'}">Abono</option>
+            <option value="RECARGA" th:selected="${selectedType == 'RECARGA'}">Recarga</option>
+          </select>
+        </label>
+        <div class="filter-actions">
+          <button class="button button-primary" type="submit">Filtrar</button>
+          <a class="button button-secondary" th:href="@{/movements}">Limpiar</a>
+        </div>
+      </form>
+
+      <div class="subpage-body">
+        <div class="notice error" th:if="${financialActivityUnavailable}" role="alert">
+          No fue posible consultar los movimientos de Billetera ni Recargas. Inténtalo nuevamente más tarde.
+        </div>
+        <div class="notice" th:if="${!financialActivityUnavailable and walletTransactionsUnavailable}" role="status">
+          Billetera no está disponible por ahora. Las operaciones de Recargas sí pueden mostrarse.
+        </div>
+        <div class="notice" th:if="${!financialActivityUnavailable and rechargeTransactionsUnavailable}" role="status">
+          Recargas no está disponible por ahora. Las operaciones de Billetera sí pueden mostrarse.
+        </div>
+        <div class="empty-state" th:if="${!financialActivityUnavailable and #lists.isEmpty(financialTransactions)}">
+          <h3 th:text="${allTransactionsCount == 0 ? 'No hay operaciones recientes' : 'Sin resultados con esos filtros'}">No hay operaciones recientes</h3>
+          <p th:text="${allTransactionsCount == 0 ? 'Cuando realices movimientos desde Billetera o Recargas, aparecerán aquí.' : 'Prueba cambiando el texto de búsqueda o limpiando los filtros.'}">Cuando realices movimientos aparecerán aquí.</p>
+        </div>
+
+        <div class="financial-activity-list" th:if="${!#lists.isEmpty(financialTransactions)}">
+          <article class="financial-activity-item" th:each="operation : ${financialTransactions}">
+            <span class="financial-service-mark" th:text="${operation.service() == 'BILLETERA' ? 'B' : 'R'}">B</span>
+            <div class="financial-operation-copy">
+              <div class="financial-operation-title">
+                <strong th:text="${operation.label()}">Operación</strong>
+                <span class="service-pill" th:text="${operation.service() == 'BILLETERA' ? 'Billetera' : 'Recargas'}">Servicio</span>
+              </div>
+              <p th:text="${operation.description()}">Detalle</p>
+              <small><time th:datetime="${operation.date()}" th:text="${#temporals.format(operation.date(), 'dd/MM/yyyy HH:mm')}">fecha</time><span> · </span><span th:text="${operation.status()}">Estado</span></small>
+            </div>
+            <strong class="financial-operation-amount" th:if="${operation.amount() != null}" th:text="|$${operation.amount()} COP|">$0 COP</strong>
+            <button class="button button-secondary report-operation-button" type="button"
+                    data-open-report-dialog
+                    th:attr="data-report-service=${operation.service()},data-report-operation-id=${operation.operationId()},data-report-label=${operation.label()}">Reportar</button>
+          </article>
+        </div>
+
+        <nav class="activity-pagination" th:if="${totalPages > 1}" aria-label="Paginación de movimientos">
+          <a class="button button-secondary" th:if="${hasPrevious}"
+             th:href="@{/movements(page=${currentPage - 1},q=${searchQuery},servicio=${selectedService},tipo=${selectedType})}">&#8592; Anteriores</a>
+          <span th:text="|Página ${currentPage + 1} de ${totalPages}|">Página 1 de 1</span>
+          <a class="button button-secondary" th:if="${hasNext}"
+             th:href="@{/movements(page=${currentPage + 1},q=${searchQuery},servicio=${selectedService},tipo=${selectedType})}">Siguientes &#8594;</a>
+        </nav>
+      </div>
+    </section>
+
+    <dialog class="security-dialog panel report-dialog" id="report-transaction" aria-labelledby="report-transaction-title">
+      <div class="panel-heading">
+        <div>
+          <p class="eyebrow">Ayúdanos a revisar</p>
+          <h2 id="report-transaction-title">Reportar una operación</h2>
+          <p class="muted">Indica qué ocurrió. El equipo de seguridad revisará el movimiento y podrás ver el estado aquí.</p>
+        </div>
+        <div class="dialog-header-actions">
+          <button class="dialog-close-x" type="button" data-close-report-dialog aria-label="Cerrar ventana">&times;</button>
+        </div>
+      </div>
+      <div class="dialog-scroll">
+        <form class="transaction-report-form" th:action="@{/transaction-reports}" method="post" enctype="multipart/form-data">
+          <input type="hidden" th:name="${csrf.parameterName}" th:value="${csrf.token}">
+          <input type="hidden" name="servicio" id="report-service">
+          <input type="hidden" name="operacionId" id="report-operation-id">
+          <p class="reporting-operation" id="reporting-operation-label"></p>
+          <label for="report-reason">Motivo</label>
+          <select id="report-reason" name="motivo" required>
+            <option value="">Selecciona el motivo</option>
+            <option value="No reconozco esta operación">No reconozco esta operación</option>
+            <option value="El importe parece incorrecto">El importe parece incorrecto</option>
+            <option value="La operación aparece duplicada">La operación aparece duplicada</option>
+            <option value="Otro problema">Otro problema</option>
+          </select>
+          <label for="report-details">Detalles (opcional)</label>
+          <textarea id="report-details" name="detalle" maxlength="1000" rows="4" placeholder="Cuéntanos qué observaste"></textarea>
+          <label for="report-image">Foto de prueba (opcional, PNG o JPG, máx. 2 MB)</label>
+          <input id="report-image" class="report-file-input" type="file" name="imagen" accept="image/png,image/jpeg">
+          <div class="report-form-actions">
+            <button class="button button-secondary" type="button" data-close-report-dialog>Cancelar</button>
+            <button class="button button-primary" type="submit">Enviar reporte</button>
+          </div>
+        </form>
+      </div>
+    </dialog>
+
+    <p class="privacy-note">Por tu seguridad, esta página solo muestra las operaciones vinculadas a tu propia cuenta.</p>
+  </main>
+
+  <script>
+    (() => {
+      const dialog = document.getElementById("report-transaction");
+      if (!dialog) return;
+      document.querySelectorAll("[data-open-report-dialog]").forEach((trigger) => {
+        trigger.addEventListener("click", () => {
+          document.getElementById("report-service").value = trigger.dataset.reportService || "";
+          document.getElementById("report-operation-id").value = trigger.dataset.reportOperationId || "";
+          document.getElementById("reporting-operation-label").textContent = trigger.dataset.reportLabel || "Operación seleccionada";
+          document.getElementById("report-reason").value = "";
+          document.getElementById("report-details").value = "";
+          const imageInput = document.getElementById("report-image");
+          if (imageInput) imageInput.value = "";
+          dialog.showModal();
+        });
+      });
+      document.querySelectorAll("[data-close-report-dialog]").forEach((button) => {
+        button.addEventListener("click", () => dialog.close());
+      });
+      dialog.addEventListener("click", (event) => {
+        if (event.target === dialog) dialog.close();
+      });
+    })();
+  </script>
+</body>
+</html>

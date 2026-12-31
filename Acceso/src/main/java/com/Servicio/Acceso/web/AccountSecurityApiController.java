@@ -240,23 +240,33 @@ public class AccountSecurityApiController {
     }
 
     @PostMapping("/mfa/setup")
-    public TotpService.Setup mfaSetup(@AuthenticationPrincipal UserDetails principal,
+    public TotpService.Setup mfaSetup(@AuthenticationPrincipal AuthenticatedUserPrincipal principal,
             @RequestHeader(name = SERVICE_KEY_HEADER, required = false) String suppliedKey) {
         requireServiceKey(suppliedKey);
+        requireVerifiedRecoveryEmail(principal);
         return totp.startSetup(principal.getUsername());
     }
 
     @PostMapping("/mfa/confirm")
-    public MfaConfirmResponse mfaConfirm(@AuthenticationPrincipal UserDetails principal,
+    public MfaConfirmResponse mfaConfirm(@AuthenticationPrincipal AuthenticatedUserPrincipal principal,
             @RequestHeader(name = SERVICE_KEY_HEADER, required = false) String suppliedKey,
             @Valid @RequestBody MfaCodeRequest request) {
         requireServiceKey(suppliedKey);
+        requireVerifiedRecoveryEmail(principal);
         java.util.List<String> codes = totp.confirmSetup(principal.getUsername(), request.code()).orElse(null);
         if (codes != null) {
             activity.record(principal.getUsername(), "MFA_ENABLED", "Autenticación en dos pasos activada.");
             alerts.notify(principal.getUsername(), "Se activó la verificación en dos pasos.");
         }
         return new MfaConfirmResponse(codes != null, codes == null ? java.util.List.of() : codes);
+    }
+
+    private void requireVerifiedRecoveryEmail(AuthenticatedUserPrincipal principal) {
+        String recoveryEmail = principal == null ? null : recoveryEmails.overview(principal.id()).recoveryEmail();
+        if (!StringUtils.hasText(recoveryEmail)) {
+            throw new ResponseStatusException(HttpStatus.PRECONDITION_REQUIRED,
+                    "Debes configurar y verificar un correo de recuperación antes de activar la verificación en dos pasos.");
+        }
     }
 
     @PostMapping("/mfa/disable")

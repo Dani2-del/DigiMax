@@ -27,6 +27,7 @@ public class SecurityTransactionReport {
     private String operacionId;
     private String motivo;
     private String detalle;
+    private String imagenData;
     private String estado = OPEN;
     private String notaRevision;
     private Instant createdAt = Instant.now();
@@ -48,6 +49,8 @@ public class SecurityTransactionReport {
     public void setMotivo(String motivo) { this.motivo = motivo; }
     public String getDetalle() { return detalle; }
     public void setDetalle(String detalle) { this.detalle = detalle; }
+    public String getImagenData() { return imagenData; }
+    public void setImagenData(String imagenData) { this.imagenData = imagenData; }
     public String getEstado() { return estado; }
     public void setEstado(String estado) { this.estado = estado; }
     public String getNotaRevision() { return notaRevision; }

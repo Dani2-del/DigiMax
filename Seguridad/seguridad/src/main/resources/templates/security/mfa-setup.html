@@ -1,10 +1,21 @@
 <!doctype html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Configurar segundo factor | Digitrans</title><link rel="stylesheet" th:href="@{/css/security.css(v=20261217-1)}"></head>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0f172a">
+  <link rel="icon" type="image/svg+xml" th:href="@{/images/digitrans-mark.svg}">
+  <title>Configurar segundo factor | Digitrans</title>
+  <link rel="stylesheet" th:href="@{/css/security.css(v=20261230-6)}">
+  <link rel="stylesheet" th:href="@{/css/sessions-theme.css(v=20261230-10)}">
+  <link rel="stylesheet" th:href="@{/css/sessions-dashboard.css(v=20261230-10)}">
+</head>
 <body>
   <nav th:replace="~{fragments/security-nav :: securityNav}"></nav>
   <main class="page-shell account-form-shell">
+    <div class="subpage-topbar">
+      <a class="subpage-back-btn" th:href="@{/mfa}">&#8592; Volver a verificación en dos pasos</a>
+    </div>
     <section class="account-form-panel">
       <p class="eyebrow">Configuración</p><h1>Vincula tu aplicación</h1>
       <p class="muted">Puedes usar Google Authenticator o Microsoft Authenticator. Abre la app, toca <strong>+</strong> o <strong>Agregar cuenta</strong> y escanea este código:</p>
@@ -15,21 +26,68 @@
         </div>
         <div class="mfa-app-download-grid">
           <article class="mfa-app-download-card">
-            <strong>Google Authenticator</strong>
-            <div>
-              <a href="https://play.google.com/store/apps/details?id=com.google.android.apps.authenticator2"
-                 target="_blank" rel="noopener noreferrer">Google Play</a>
-              <a href="https://apps.apple.com/app/google-authenticator/id388497605"
-                 target="_blank" rel="noopener noreferrer">App Store</a>
+            <div class="mfa-app-header">
+              <span class="mfa-app-icon mfa-app-icon-google" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none">
+                  <circle cx="12" cy="12" r="9.5" fill="#f1f5f9" stroke="#cbd5e1"/>
+                  <path d="M12 4.5v4.2M12 15.3v4.2M5.5 8.2l3.6 2.1M14.9 13.7l3.6 2.1M18.5 8.2l-3.6 2.1M9.1 13.7l-3.6 2.1" stroke-width="2.2" stroke-linecap="round" stroke="#4285F4"/>
+                  <path d="M12 4.5v4.2" stroke="#EA4335" stroke-width="2.2" stroke-linecap="round"/>
+                  <path d="M18.5 8.2l-3.6 2.1" stroke="#FBBC05" stroke-width="2.2" stroke-linecap="round"/>
+                  <path d="M14.9 13.7l3.6 2.1" stroke="#34A853" stroke-width="2.2" stroke-linecap="round"/>
+                  <circle cx="12" cy="12" r="2.2" fill="#0f172a"/>
+                </svg>
+              </span>
+              <strong>Google Authenticator</strong>
+            </div>
+            <div class="mfa-store-links">
+              <a class="mfa-store-btn" href="https://play.google.com/store/apps/details?id=com.google.android.apps.authenticator2"
+                 target="_blank" rel="noopener noreferrer">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M3.6 2.4c-.3.3-.5.8-.5 1.4v16.4c0 .6.2 1.1.5 1.4l.1.1 9.2-9.2v-.2L3.7 2.3l-.1.1z" fill="#4285F4"/>
+                  <path d="M16 15.6l-3.1-3.1v-.2L16 9.2l.1.1 3.6 2.1c1 .6 1 1.5 0 2.1l-3.6 2.1-.1 0z" fill="#FBBC04"/>
+                  <path d="M16.1 15.5L12.9 12.3 3.6 21.6c.3.4.9.4 1.6 0l10.9-6.1z" fill="#EA4335"/>
+                  <path d="M16.1 8.5L5.2 2.4c-.7-.4-1.3-.4-1.6 0l9.3 9.3 3.2-3.2z" fill="#34A853"/>
+                </svg>
+                <span>Google Play</span>
+              </a>
+              <a class="mfa-store-btn" href="https://apps.apple.com/app/google-authenticator/id388497605"
+                 target="_blank" rel="noopener noreferrer">
+                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <path d="M16.36 12.84c-.02-2.08 1.7-3.08 1.78-3.13-.97-1.42-2.48-1.61-3.01-1.63-1.27-.13-2.5.76-3.15.76-.66 0-1.66-.75-2.73-.73-1.39.02-2.68.82-3.4 2.07-1.47 2.54-.37 6.29 1.04 8.34.7 1 1.52 2.12 2.6 2.08 1.05-.04 1.45-.67 2.72-.67 1.26 0 1.63.67 2.73.65 1.13-.02 1.84-1.02 2.52-2.03.81-1.17 1.13-2.31 1.15-2.37-.03-.01-2.23-.85-2.25-3.34zM14.3 6.7c.57-.7.96-1.66.85-2.63-.83.03-1.85.56-2.44 1.24-.53.6-.99 1.59-.87 2.53.93.07 1.88-.46 2.46-1.14z"/>
+                </svg>
+                <span>App Store</span>
+              </a>
             </div>
           </article>
           <article class="mfa-app-download-card">
-            <strong>Microsoft Authenticator</strong>
-            <div>
-              <a href="https://play.google.com/store/apps/details?id=com.azure.authenticator"
-                 target="_blank" rel="noopener noreferrer">Google Play</a>
-              <a href="https://apps.apple.com/app/microsoft-authenticator/id983156458"
-                 target="_blank" rel="noopener noreferrer">App Store</a>
+            <div class="mfa-app-header">
+              <span class="mfa-app-icon mfa-app-icon-microsoft" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none">
+                  <path d="M12 2.5 4.5 5.8v5.5c0 4.9 3.2 9.1 7.5 10.4 4.3-1.3 7.5-5.5 7.5-10.4V5.8L12 2.5Z" fill="#0078D4"/>
+                  <rect x="9.5" y="10.5" width="5" height="4.5" rx="1" fill="#fff"/>
+                  <path d="M10.5 10.5V9.2a1.5 1.5 0 0 1 3 0v1.3" stroke="#fff" stroke-width="1.3" stroke-linecap="round"/>
+                </svg>
+              </span>
+              <strong>Microsoft Authenticator</strong>
+            </div>
+            <div class="mfa-store-links">
+              <a class="mfa-store-btn" href="https://play.google.com/store/apps/details?id=com.azure.authenticator"
+                 target="_blank" rel="noopener noreferrer">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M3.6 2.4c-.3.3-.5.8-.5 1.4v16.4c0 .6.2 1.1.5 1.4l.1.1 9.2-9.2v-.2L3.7 2.3l-.1.1z" fill="#4285F4"/>
+                  <path d="M16 15.6l-3.1-3.1v-.2L16 9.2l.1.1 3.6 2.1c1 .6 1 1.5 0 2.1l-3.6 2.1-.1 0z" fill="#FBBC04"/>
+                  <path d="M16.1 15.5L12.9 12.3 3.6 21.6c.3.4.9.4 1.6 0l10.9-6.1z" fill="#EA4335"/>
+                  <path d="M16.1 8.5L5.2 2.4c-.7-.4-1.3-.4-1.6 0l9.3 9.3 3.2-3.2z" fill="#34A853"/>
+                </svg>
+                <span>Google Play</span>
+              </a>
+              <a class="mfa-store-btn" href="https://apps.apple.com/app/microsoft-authenticator/id983156458"
+                 target="_blank" rel="noopener noreferrer">
+                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <path d="M16.36 12.84c-.02-2.08 1.7-3.08 1.78-3.13-.97-1.42-2.48-1.61-3.01-1.63-1.27-.13-2.5.76-3.15.76-.66 0-1.66-.75-2.73-.73-1.39.02-2.68.82-3.4 2.07-1.47 2.54-.37 6.29 1.04 8.34.7 1 1.52 2.12 2.6 2.08 1.05-.04 1.45-.67 2.72-.67 1.26 0 1.63.67 2.73.65 1.13-.02 1.84-1.02 2.52-2.03.81-1.17 1.13-2.31 1.15-2.37-.03-.01-2.23-.85-2.25-3.34zM14.3 6.7c.57-.7.96-1.66.85-2.63-.83.03-1.85.56-2.44 1.24-.53.6-.99 1.59-.87 2.53.93.07 1.88-.46 2.46-1.14z"/>
+                </svg>
+                <span>App Store</span>
+              </a>
             </div>
           </article>
         </div>
@@ -50,7 +108,6 @@
         <input id="code" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required>
         <button class="button button-primary account-submit" type="submit">Activar protección</button>
       </form>
-      <a class="form-back-link" th:href="@{/mfa}">Cancelar</a>
     </section>
   </main>
 </body>

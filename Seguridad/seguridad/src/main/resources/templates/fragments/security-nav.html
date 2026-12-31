@@ -8,7 +8,7 @@
     <a th:if="${identity != null and identity.hasPassword()}" th:href="@{/account/password}">Contraseña</a>
     <a th:href="@{/account/email}">Correo</a>
     <a th:href="@{/account/recovery-email}">Correo de recuperación</a>
-    <a href="#sessions" data-open-security-dialog="sessions">Sesiones</a>
+    <a th:href="@{/sessions}">Sesiones</a>
     <a th:if="${identity != null and identity.role() == 'ROLE_ADMIN'}" th:href="@{/transaction-reports}">Reportes</a>
     <a th:href="${accesoUrl + '/servicios'}">Servicios</a>
   </div>

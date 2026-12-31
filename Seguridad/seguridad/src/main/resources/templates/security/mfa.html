@@ -1,10 +1,21 @@
 <!doctype html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Verificación en dos pasos | Digitrans</title><link rel="stylesheet" th:href="@{/css/security.css}"></head>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0f172a">
+  <link rel="icon" type="image/svg+xml" th:href="@{/images/digitrans-mark.svg}">
+  <title>Verificación en dos pasos | Digitrans</title>
+  <link rel="stylesheet" th:href="@{/css/security.css(v=20261230-6)}">
+  <link rel="stylesheet" th:href="@{/css/sessions-theme.css(v=20261230-10)}">
+  <link rel="stylesheet" th:href="@{/css/sessions-dashboard.css(v=20261230-10)}">
+</head>
 <body>
   <nav th:replace="~{fragments/security-nav :: securityNav}"></nav>
   <main class="page-shell account-form-shell">
+    <div class="subpage-topbar">
+      <a class="subpage-back-btn" th:href="@{/}">&#8592; Volver al centro de seguridad</a>
+    </div>
     <div class="notice success" th:if="${message}" role="status" th:text="${message}"></div>
     <div class="notice error" th:if="${error}" role="alert" th:text="${error}"></div>
     <section class="account-form-panel">
@@ -22,14 +33,20 @@
       </div>
       <div th:unless="${mfa.enabled()}">
         <p class="muted">Actualmente está desactivada.</p>
-        <a class="button button-primary" th:href="@{/mfa/setup}">Configurar segundo factor</a>
+        <div th:if="${hasRecoveryEmail}">
+          <a class="button button-primary" th:href="@{/mfa/setup}">Configurar segundo factor</a>
+        </div>
+        <div class="mfa-requirement-box" th:unless="${hasRecoveryEmail}">
+          <strong>Requisito obligatorio</strong>
+          <p class="muted">Antes de activar la verificación en dos pasos, debes configurar y verificar un correo de recuperación para proteger el acceso a tu cuenta.</p>
+          <a class="button button-primary" th:href="@{/account/recovery-email}">Configurar correo de recuperación &#8594;</a>
+        </div>
       </div>
       <div th:if="${recoveryCodes}">
         <h2>Guarda tus códigos de recuperación</h2>
         <p class="muted">Cada código sirve una sola vez. Guárdalos ahora; no volverán a mostrarse.</p>
         <ul><li th:each="recoveryCode : ${recoveryCodes}" th:text="${recoveryCode}">CODE</li></ul>
       </div>
-      <a class="form-back-link" th:href="@{/}">Volver al centro de seguridad</a>
     </section>
   </main>
 </body>

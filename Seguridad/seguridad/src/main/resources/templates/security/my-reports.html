@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0f172a">
+  <link rel="icon" type="image/svg+xml" th:href="@{/images/digitrans-mark.svg}">
+  <title>Mis reportes | Digitrans</title>
+  <link rel="stylesheet" th:href="@{/css/security.css(v=20261230-6)}">
+  <link rel="stylesheet" th:href="@{/css/sessions-theme.css(v=20261230-6)}">
+  <link rel="stylesheet" th:href="@{/css/sessions-dashboard.css(v=20261230-8)}">
+</head>
+<body>
+  <nav th:replace="~{fragments/security-nav :: securityNav}"></nav>
+
+  <main class="page-shell">
+    <div class="subpage-topbar">
+      <a class="subpage-back-btn" th:href="@{/movements}">&#8592; Volver a movimientos</a>
+    </div>
+
+    <section class="panel" aria-labelledby="my-reports-title">
+      <div class="panel-heading">
+        <div>
+          <p class="eyebrow">Billetera y recargas</p>
+          <h1 id="my-reports-title">Mis reportes</h1>
+          <p class="muted">Revisa el estado y las respuestas del equipo de seguridad sobre tus operaciones reportadas.</p>
+        </div>
+        <span class="count-pill" th:if="${!transactionReportsUnavailable}"
+              th:text="|${#lists.size(transactionReports)} reportes|">0 reportes</span>
+      </div>
+
+      <div class="subpage-body">
+        <div class="notice error" th:if="${transactionReportsUnavailable}" role="alert">
+          No se pudo cargar el estado de tus reportes en este momento. Inténtalo de nuevo más tarde.
+        </div>
+
+        <div class="empty-state" th:if="${!transactionReportsUnavailable and #lists.isEmpty(transactionReports)}">
+          <span class="empty-icon" aria-hidden="true">&#10003;</span>
+          <h2>Todavía no has reportado una operación</h2>
+          <p>Si ves un movimiento que no reconoces en Billetera o Recargas, puedes reportarlo desde Movimientos.</p>
+        </div>
+
+        <div class="report-status-list" th:if="${!transactionReportsUnavailable and !#lists.isEmpty(transactionReports)}">
+          <button type="button"
+                  class="report-status-item report-status-trigger"
+                  th:each="report : ${transactionReports}"
+                  th:attr="data-report-motivo=${report.motivo()},
+                           data-report-servicio=${report.servicio() == 'BILLETERA' ? 'Billetera' : 'Recargas'},
+                           data-report-operacion=${report.operacionId()},
+                           data-report-estado=${report.estado() == 'ABIERTO' ? 'Abierto' : (report.estado() == 'EN_REVISION' ? 'En revisión' : (report.estado() == 'RESUELTO' ? 'Resuelto' : 'Descartado'))},
+                           data-report-estado-class=${'report-state-' + #strings.toLowerCase(report.estado())},
+                           data-report-detalle=${report.detalle() != null ? report.detalle() : ''},
+                           data-report-respuesta=${report.notaRevision() != null ? report.notaRevision() : ''},
+                           data-report-fecha=${report.createdAt() != null ? #temporals.format(report.createdAt(), 'dd/MM/yyyy HH:mm') : ''},
+                           data-report-imagen=${report.imagenData() != null ? report.imagenData() : ''}">
+            <div class="report-status-summary">
+              <strong th:text="${report.motivo()}">Motivo</strong>
+              <p>
+                <span th:text="${report.servicio() == 'BILLETERA' ? 'Billetera' : 'Recargas'}">Servicio</span>
+                · operación <span th:text="${report.operacionId()}">ID</span>
+                <span class="report-proof-chip" th:if="${report.imagenData() != null and !#strings.isEmpty(report.imagenData())}">Con foto</span>
+              </p>
+              <small th:if="${report.notaRevision() != null and !#strings.isEmpty(report.notaRevision())}" th:text="|Respuesta: ${report.notaRevision()}|">Respuesta</small>
+            </div>
+            <div class="report-status-actions">
+              <span class="report-state"
+                    th:classappend="${' report-state-' + #strings.toLowerCase(report.estado())}"
+                    th:text="${report.estado() == 'ABIERTO' ? 'Abierto' : (report.estado() == 'EN_REVISION' ? 'En revisión' : (report.estado() == 'RESUELTO' ? 'Resuelto' : 'Descartado'))}">Abierto</span>
+              <span class="report-open-hint">Ver detalles &#8594;</span>
+            </div>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <dialog id="my-report-detail" class="security-dialog panel" aria-labelledby="detail-report-title">
+      <div class="panel-heading">
+        <div>
+          <p class="eyebrow">Detalle del reporte</p>
+          <h2 id="detail-report-title">Motivo del reporte</h2>
+        </div>
+        <button class="dialog-close" type="button" data-close-detail-dialog aria-label="Cerrar">&#215;</button>
+      </div>
+      <div class="dialog-scroll">
+        <div class="report-detail-body">
+          <div class="report-detail-status-row">
+            <span class="report-state" id="detail-report-state">Abierto</span>
+            <span class="muted" id="detail-report-date"></span>
+          </div>
+          <dl class="admin-report-meta report-detail-meta">
+            <div><dt>Servicio</dt><dd id="detail-report-service"></dd></div>
+            <div><dt>Operación</dt><dd id="detail-report-operation"></dd></div>
+          </dl>
+          <div class="report-detail-block">
+            <h3>Tu descripción</h3>
+            <p id="detail-report-details" class="muted"></p>
+          </div>
+          <div class="report-detail-block" id="detail-report-response-block" hidden>
+            <h3>Respuesta de seguridad</h3>
+            <p id="detail-report-response"></p>
+          </div>
+          <div class="report-detail-block" id="detail-report-image-block" hidden>
+            <h3>Foto adjunta</h3>
+            <figure class="report-proof-figure">
+              <img id="detail-report-image" class="report-proof-img" alt="Prueba adjunta del reporte">
+            </figure>
+          </div>
+        </div>
+      </div>
+      <div class="dialog-footer-bar">
+        <button class="button button-secondary" type="button" data-close-detail-dialog>Cerrar</button>
+      </div>
+    </dialog>
+
+    <p class="privacy-note">Por tu seguridad, esta página solo muestra los reportes vinculados a tu propia cuenta.</p>
+  </main>
+
+  <script>
+    (() => {
+      const dialog = document.getElementById("my-report-detail");
+      if (!dialog) return;
+      const titleEl = document.getElementById("detail-report-title");
+      const stateEl = document.getElementById("detail-report-state");
+      const dateEl = document.getElementById("detail-report-date");
+      const serviceEl = document.getElementById("detail-report-service");
+      const operationEl = document.getElementById("detail-report-operation");
+      const detailsEl = document.getElementById("detail-report-details");
+      const responseBlock = document.getElementById("detail-report-response-block");
+      const responseEl = document.getElementById("detail-report-response");
+      const imageBlock = document.getElementById("detail-report-image-block");
+      const imageEl = document.getElementById("detail-report-image");
+
+      document.querySelectorAll(".report-status-trigger").forEach((trigger) => {
+        trigger.addEventListener("click", () => {
+          titleEl.textContent = trigger.dataset.reportMotivo || "Reporte";
+          stateEl.textContent = trigger.dataset.reportEstado || "";
+          stateEl.className = "report-state " + (trigger.dataset.reportEstadoClass || "");
+          dateEl.textContent = trigger.dataset.reportFecha ? "Enviado el " + trigger.dataset.reportFecha : "";
+          serviceEl.textContent = trigger.dataset.reportServicio || "";
+          operationEl.textContent = trigger.dataset.reportOperacion || "";
+          const details = (trigger.dataset.reportDetalle || "").trim();
+          detailsEl.textContent = details || "No agregaste detalles adicionales.";
+          const response = (trigger.dataset.reportRespuesta || "").trim();
+          if (response) {
+            responseEl.textContent = response;
+            responseBlock.hidden = false;
+          } else {
+            responseEl.textContent = "";
+            responseBlock.hidden = true;
+          }
+          const imagen = (trigger.dataset.reportImagen || "").trim();
+          if (imagen) {
+            imageEl.src = imagen;
+            imageBlock.hidden = false;
+          } else {
+            imageEl.removeAttribute("src");
+            imageBlock.hidden = true;
+          }
+          dialog.showModal();
+        });
+      });
+
+      document.querySelectorAll("[data-close-detail-dialog]").forEach((btn) => {
+        btn.addEventListener("click", () => dialog.close());
+      });
+      dialog.addEventListener("click", (event) => {
+        if (event.target === dialog) dialog.close();
+      });
+    })();
+  </script>
+</body>
+</html>

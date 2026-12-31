@@ -6,9 +6,9 @@
   <meta name="theme-color" content="#0f172a">
   <link rel="icon" type="image/svg+xml" th:href="@{/images/digitrans-mark.svg}">
   <title>Seguridad de la cuenta | Digitrans</title>
-  <link rel="stylesheet" th:href="@{/css/security.css(v=20261227-1)}">
-  <link rel="stylesheet" th:href="@{/css/sessions-theme.css(v=20261227-2)}">
-  <link rel="stylesheet" th:href="@{/css/sessions-dashboard.css(v=20261227-5)}">
+  <link rel="stylesheet" th:href="@{/css/security.css(v=20261230-3)}">
+  <link rel="stylesheet" th:href="@{/css/sessions-theme.css(v=20261230-10)}">
+  <link rel="stylesheet" th:href="@{/css/sessions-dashboard.css(v=20261230-8)}">
 </head>
 <body>
   <nav th:replace="~{fragments/security-nav :: securityNav}"></nav>
@@ -24,7 +24,7 @@
         <span class="security-hero-status" th:if="${mfaUnavailable}" role="status"><span aria-hidden="true"></span>Estado de protección no disponible</span>
         <span class="security-hero-status is-secure" th:if="${!mfaUnavailable and mfa != null and mfa.enabled()}" role="status"><span aria-hidden="true"></span>Verificación en dos pasos activa</span>
         <span class="security-hero-status is-attention" th:if="${!mfaUnavailable and mfa != null and !mfa.enabled()}" role="status"><span aria-hidden="true"></span>Verificación en dos pasos pendiente</span>
-        <button class="security-hero-link" type="button" data-open-security-dialog="sessions">Revisar sesiones <span aria-hidden="true">&#8594;</span></button>
+        <a class="security-hero-link" th:href="@{/sessions}">Revisar sesiones <span aria-hidden="true">&#8594;</span></a>
       </div>
     </section>
 
@@ -35,7 +35,9 @@
     </div>
 
     <section class="security-recommendation" th:if="${!mfaUnavailable and mfa != null and !mfa.enabled()}" aria-label="Recomendación de seguridad">
-      <span class="security-recommendation-icon" aria-hidden="true">!</span>
+      <span class="security-recommendation-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6.5v5.3c0 5 3.4 9.2 8 10.7 4.6-1.5 8-5.7 8-10.7V6.5L12 3Z"/><path d="M12 8.5v4.5"/><circle cx="12" cy="16" r=".8" fill="currentColor" stroke="none"/></svg>
+      </span>
       <div><p class="eyebrow">Recomendación</p><h2>Activa la verificación en dos pasos</h2><p>Agrega un código de tu aplicación autenticadora al iniciar sesión para proteger mejor tu cuenta.</p></div>
       <a class="button button-primary" th:href="@{/mfa/setup}">Configurar ahora <span aria-hidden="true">&#8594;</span></a>
     </section>
@@ -45,22 +47,30 @@
         <div><p class="eyebrow">Tu cuenta</p><h2 id="security-summary-title">Resumen de protección</h2></div>
       </div>
       <div class="security-summary" aria-label="Indicadores de protección de la cuenta">
-      <article class="security-metric">
-        <span class="security-metric-icon" aria-hidden="true">&#128187;</span>
-        <div><p>Sesiones activas</p><strong th:if="${!accessUnavailable}" th:text="${#lists.size(sessions)}">0</strong><strong th:if="${accessUnavailable}">—</strong><small th:text="${accessUnavailable ? 'No disponible ahora' : 'Dispositivos conectados'}">Dispositivos conectados</small></div>
-      </article>
-      <article class="security-metric">
-        <span class="security-metric-icon" aria-hidden="true">&#9993;</span>
-        <div><p>Correo</p><strong th:if="${identity != null}" th:text="${identity.verified() ? 'Verificado' : 'Pendiente'}">Verificado</strong><strong th:unless="${identity != null}">—</strong><small>Estado de tu cuenta</small></div>
-      </article>
-      <article class="security-metric">
-        <span class="security-metric-icon" aria-hidden="true">&#128272;</span>
-        <div><p>Verificación en dos pasos</p><strong th:if="${mfaUnavailable}">No disponible</strong><strong th:if="${!mfaUnavailable and mfa.enabled()}">Activada</strong><strong th:if="${!mfaUnavailable and !mfa.enabled()}">Desactivada</strong><small>Protección de inicio de sesión</small></div>
-      </article>
-      <article class="security-metric">
-        <span class="security-metric-icon" aria-hidden="true">&#128221;</span>
-        <div><p>Actividad reciente</p><strong th:if="${!activityUnavailable}" th:text="${activityCount}">0</strong><strong th:if="${activityUnavailable}">—</strong><small th:text="${activityUnavailable ? 'No disponible ahora' : 'Eventos de seguridad'}">Eventos de seguridad</small></div>
-      </article>
+        <article class="security-metric">
+          <span class="security-metric-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M2 20h20"/></svg>
+          </span>
+          <div><p>Sesiones activas</p><strong th:if="${!accessUnavailable}" th:text="${#lists.size(sessions)}">0</strong><strong th:if="${accessUnavailable}">—</strong><small th:text="${accessUnavailable ? 'No disponible ahora' : 'Dispositivos conectados'}">Dispositivos conectados</small></div>
+        </article>
+        <article class="security-metric">
+          <span class="security-metric-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/></svg>
+          </span>
+          <div><p>Correo</p><strong th:if="${identity != null}" th:text="${identity.verified() ? 'Verificado' : 'Pendiente'}">Verificado</strong><strong th:unless="${identity != null}">—</strong><small>Estado de tu cuenta</small></div>
+        </article>
+        <article class="security-metric">
+          <span class="security-metric-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+          </span>
+          <div><p>Verificación en dos pasos</p><strong th:if="${mfaUnavailable}">No disponible</strong><strong th:if="${!mfaUnavailable and mfa.enabled()}">Activada</strong><strong th:if="${!mfaUnavailable and !mfa.enabled()}">Desactivada</strong><small>Protección de inicio de sesión</small></div>
+        </article>
+        <article class="security-metric">
+          <span class="security-metric-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8v4l3 2"/><circle cx="12" cy="12" r="9"/></svg>
+          </span>
+          <div><p>Actividad reciente</p><strong th:if="${!activityUnavailable}" th:text="${activityCount}">0</strong><strong th:if="${activityUnavailable}">—</strong><small th:text="${activityUnavailable ? 'No disponible ahora' : 'Eventos de seguridad'}">Eventos de seguridad</small></div>
+        </article>
       </div>
     </section>
 
@@ -69,315 +79,61 @@
         <div><p class="eyebrow">Centro de seguridad</p><h2 id="dash-title">¿Qué quieres revisar?</h2></div>
       </div>
       <div class="dash-grid">
-        <button class="dash-card" type="button" data-open-security-dialog="financial-activity"
-                style="--tone:#0f9f8f;--tone-2:#0b7f72;--tone-soft:#e6f7f4">
-          <span class="dash-card-icon" aria-hidden="true">&#8644;</span>
+        <a class="dash-card" th:href="@{/movements}"
+           style="--tone:#fb8500;--tone-2:#e56b00;--tone-soft:#fff0e2">
+          <span class="dash-card-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5"/><path d="M4 20 21 3"/><path d="M21 16v5h-5"/><path d="M15 15l6 6"/><path d="M4 4l5 5"/></svg>
+          </span>
           <span class="dash-card-copy">
             <strong>Movimientos y reportes</strong>
             <span>Revisa operaciones de Billetera y Recargas, y reporta lo que no reconozcas.</span>
           </span>
           <span class="dash-card-count" th:text="${financialActivityUnavailable ? 'No disponible ahora' : #lists.size(financialTransactions) + ' operaciones recientes'}">0 operaciones</span>
           <span class="dash-card-arrow" aria-hidden="true">&#8594;</span>
-        </button>
+        </a>
 
-        <button class="dash-card" type="button" data-open-security-dialog="activity"
-                style="--tone:#fb8500;--tone-2:#e56b00;--tone-soft:#fff0e2">
-          <span class="dash-card-icon" aria-hidden="true">&#128221;</span>
+        <a class="dash-card" th:href="@{/activity}"
+           style="--tone:#fb8500;--tone-2:#e56b00;--tone-soft:#fff0e2">
+          <span class="dash-card-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12h6"/><path d="M9 16h4"/></svg>
+          </span>
           <span class="dash-card-copy">
             <strong>Historial de seguridad</strong>
             <span>Inicios de sesión, cambios de contraseña y otros eventos de tu cuenta.</span>
           </span>
           <span class="dash-card-count" th:text="${activityUnavailable ? 'No disponible ahora' : activityCount + ' eventos recientes'}">0 eventos</span>
           <span class="dash-card-arrow" aria-hidden="true">&#8594;</span>
-        </button>
+        </a>
 
-        <button class="dash-card" type="button" data-open-security-dialog="sessions"
-                style="--tone:#334155;--tone-2:#0f172a;--tone-soft:#e8edf3">
-          <span class="dash-card-icon" aria-hidden="true">&#128187;</span>
+        <a class="dash-card" th:href="@{/sessions}"
+           style="--tone:#fb8500;--tone-2:#e56b00;--tone-soft:#fff0e2">
+          <span class="dash-card-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8"/><path d="M12 16v4"/></svg>
+          </span>
           <span class="dash-card-copy">
             <strong>Sesiones activas</strong>
             <span>Dispositivos donde tienes la cuenta abierta. Puedes cerrar los que no reconozcas.</span>
           </span>
           <span class="dash-card-count" th:text="${accessUnavailable ? 'No disponible ahora' : #lists.size(sessions) + ' dispositivo(s)'}">0 dispositivos</span>
           <span class="dash-card-arrow" aria-hidden="true">&#8594;</span>
-        </button>
+        </a>
 
-        <button class="dash-card" type="button" data-open-security-dialog="account-access"
-                style="--tone:#6554a0;--tone-2:#4f3f88;--tone-soft:#f0edfa">
-          <span class="dash-card-icon" aria-hidden="true">&#128272;</span>
+        <a class="dash-card" th:href="@{/protection}"
+           style="--tone:#fb8500;--tone-2:#e56b00;--tone-soft:#fff0e2">
+          <span class="dash-card-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6.5v5.3c0 5 3.4 9.2 8 10.7 4.6-1.5 8-5.7 8-10.7V6.5L12 3Z"/><path d="m9.2 12.2 2 2 3.8-4"/></svg>
+          </span>
           <span class="dash-card-copy">
             <strong>Acceso y protección</strong>
             <span>Contraseña, correo, recuperación y verificación en dos pasos.</span>
           </span>
           <span class="dash-card-count" th:text="${mfaUnavailable ? 'Estado no disponible' : (mfa != null and mfa.enabled() ? 'Segundo factor activo' : 'Revisa tu protección')}">Revisa tu protección</span>
           <span class="dash-card-arrow" aria-hidden="true">&#8594;</span>
-        </button>
+        </a>
       </div>
     </section>
 
-    <dialog class="security-dialog panel wide financial-dialog" id="financial-activity" aria-labelledby="financial-activity-title">
-      <div class="panel-heading">
-        <div>
-          <p class="eyebrow">Billetera y recargas</p>
-          <h2 id="financial-activity-title">Movimientos recientes</h2>
-          <p class="muted">Consulta tus operaciones y reporta cualquier movimiento que no reconozcas.</p>
-        </div>
-        <span class="count-pill" th:if="${!financialActivityUnavailable}" th:text="|${#lists.size(financialTransactions)} operaciones|">0 operaciones</span>
-      </div>
-      <div class="dialog-body">
-        <section class="security-financial-activity" id="financial-activity-content">
-          <div class="notice error" th:if="${financialActivityUnavailable}" role="alert">No fue posible consultar los movimientos de Billetera ni Recargas. Inténtalo nuevamente más tarde.</div>
-          <div class="notice" th:if="${!financialActivityUnavailable and walletTransactionsUnavailable}" role="status">Billetera no está disponible por ahora. Las operaciones de Recargas sí pueden mostrarse.</div>
-          <div class="notice" th:if="${!financialActivityUnavailable and rechargeTransactionsUnavailable}" role="status">Recargas no está disponible por ahora. Las operaciones de Billetera sí pueden mostrarse.</div>
-          <div class="empty-state" th:if="${!financialActivityUnavailable and #lists.isEmpty(financialTransactions)}"><h3>No hay operaciones recientes</h3><p>Cuando realices movimientos desde Billetera o Recargas, aparecerán aquí.</p></div>
-          <div class="financial-activity-list" th:if="${!#lists.isEmpty(financialTransactions)}">
-            <article class="financial-activity-item" th:each="operation : ${financialTransactions}">
-              <span class="financial-service-mark" th:text="${operation.service() == 'BILLETERA' ? 'B' : 'R'}">B</span>
-              <div class="financial-operation-copy">
-                <div class="financial-operation-title"><strong th:text="${operation.label()}">Operación</strong><span class="service-pill" th:text="${operation.service() == 'BILLETERA' ? 'Billetera' : 'Recargas'}">Servicio</span></div>
-                <p th:text="${operation.description()}">Detalle</p>
-                <small><time th:datetime="${operation.date()}" th:text="${#temporals.format(operation.date(), 'dd/MM/yyyy HH:mm')}">fecha</time><span> · </span><span th:text="${operation.status()}">Estado</span></small>
-              </div>
-              <strong class="financial-operation-amount" th:if="${operation.amount() != null}" th:text="|$${operation.amount()} COP|">$0 COP</strong>
-              <button class="button button-secondary report-operation-button" type="button" data-open-security-dialog="report-transaction" th:attr="data-report-service=${operation.service()},data-report-operation-id=${operation.operationId()},data-report-label=${operation.label()}">Reportar</button>
-            </article>
-          </div>
-          <div class="transaction-reports" th:if="${!transactionReportsUnavailable}">
-            <h3>Mis reportes</h3>
-            <p class="muted" th:if="${#lists.isEmpty(transactionReports)}">Todavía no has reportado una operación.</p>
-            <div class="report-status-list" th:if="${!#lists.isEmpty(transactionReports)}">
-              <article class="report-status-item" th:each="report : ${transactionReports}">
-                <div><strong th:text="${report.motivo()}">Motivo</strong><p><span th:text="${report.servicio() == 'BILLETERA' ? 'Billetera' : 'Recargas'}">Servicio</span> · operación <span th:text="${report.operacionId()}">ID</span></p><small th:if="${report.notaRevision() != null and !#strings.isEmpty(report.notaRevision())}" th:text="|Respuesta: ${report.notaRevision()}|">Respuesta</small></div>
-                <span class="report-state" th:classappend="${' report-state-' + #strings.toLowerCase(report.estado())}" th:text="${report.estado() == 'ABIERTO' ? 'Abierto' : (report.estado() == 'EN_REVISION' ? 'En revisión' : (report.estado() == 'RESUELTO' ? 'Resuelto' : 'Descartado'))}">Abierto</span>
-              </article>
-            </div>
-          </div>
-          <p class="muted" th:if="${transactionReportsUnavailable}">No se pudo cargar el estado de tus reportes.</p>
-        </section>
-      </div>
-      <div class="security-dialog-footer"><button class="button button-secondary" type="button" data-close-security-dialog>Cerrar</button></div>
-    </dialog>
-
-    <dialog class="security-dialog panel" id="sessions" aria-labelledby="sessions-title">
-      <div class="panel-heading">
-        <div>
-          <p class="eyebrow" th:if="${identity != null}">Tu cuenta · <span th:text="${identity.email()}">correo</span></p>
-          <p class="eyebrow" th:unless="${identity != null}">Tu cuenta</p>
-          <h2 id="sessions-title">Sesiones activas</h2>
-          <p class="muted">Cada sesión corresponde a un acceso de Digitrans en un navegador o dispositivo.</p>
-        </div>
-        <span class="count-pill" th:text="${#lists.size(sessions)} + ' activas'">0 activas</span>
-      </div>
-
-      <div class="empty-state" th:if="${#lists.isEmpty(sessions) and !accessUnavailable}">
-        <span class="empty-icon" aria-hidden="true">✓</span>
-        <h3>No hay sesiones registradas</h3>
-        <p>Vuelve a iniciar sesión para que podamos mostrar este dispositivo.</p>
-      </div>
-
-      <div class="session-list" th:if="${!#lists.isEmpty(sessions)}">
-        <article class="session-item" th:each="sessionItem : ${sessions}">
-          <div class="device-icon" aria-hidden="true">▣</div>
-          <div class="session-info">
-            <div class="session-title-row">
-              <h3 th:text="${sessionItem.deviceLabel()}">Navegador y dispositivo</h3>
-              <span class="current-badge" th:if="${sessionItem.current()}">Este dispositivo</span>
-            </div>
-            <p>Inicio: <time th:datetime="${sessionItem.createdAt()}" th:text="${#temporals.format(sessionItem.createdAt(), 'dd/MM/yyyy HH:mm')}">fecha</time></p>
-            <p>Última actividad: <time th:datetime="${sessionItem.lastActivityAt()}" th:text="${#temporals.format(sessionItem.lastActivityAt(), 'dd/MM/yyyy HH:mm')}">fecha</time></p>
-          </div>
-          <form th:if="${sessionItem.current()}" th:action="@{/sessions/close-current}" method="post" onsubmit="return confirm('Se cerrará la sesión de este dispositivo. ¿Deseas continuar?');">
-            <input type="hidden" th:name="${csrf.parameterName}" th:value="${csrf.token}">
-            <button class="button button-danger" type="submit">Cerrar esta sesión</button>
-          </form>
-          <form th:if="${!sessionItem.current()}" th:action="@{/sessions/{id}/close(id=${sessionItem.id()})}" method="post">
-            <input type="hidden" th:name="${csrf.parameterName}" th:value="${csrf.token}">
-            <button class="button button-secondary" type="submit">Cerrar sesión</button>
-          </form>
-        </article>
-      </div>
-
-      <div class="panel-actions" th:if="${!#lists.isEmpty(sessions)}">
-        <form th:if="${#lists.size(sessions) > 1}" th:action="@{/sessions/close-others}" method="post" onsubmit="return confirm('¿Quieres cerrar las sesiones de los otros dispositivos?');">
-          <input type="hidden" th:name="${csrf.parameterName}" th:value="${csrf.token}">
-          <button class="button button-secondary" type="submit">Cerrar las otras sesiones</button>
-        </form>
-        <form th:action="@{/sessions/close-all}" method="post" onsubmit="return confirm('Se cerrarán todas las sesiones y tendrás que iniciar sesión nuevamente. ¿Deseas continuar?');">
-          <input type="hidden" th:name="${csrf.parameterName}" th:value="${csrf.token}">
-          <button class="button button-danger" type="submit">Cerrar todas las sesiones</button>
-        </form>
-      </div>
-      <div class="security-dialog-footer"><button class="button button-secondary" type="button" data-close-security-dialog>Cerrar</button></div>
-    </dialog>
-
-    <dialog class="security-dialog panel wide account-dialog" id="account-access" aria-labelledby="account-access-title">
-      <div class="panel-heading">
-        <div>
-          <p class="eyebrow">Acceso y protección</p>
-          <h2 id="account-access-title">Cuenta y protección</h2>
-          <p class="muted">Revisa el estado de tu cuenta y administra cómo inicias sesión.</p>
-        </div>
-      </div>
-      <div class="dialog-body">
-        <p class="dialog-section-title">Estado de protección</p>
-        <div class="settings-grid status-grid">
-          <article class="setting-card" th:if="${identity != null}">
-            <span class="setting-icon" aria-hidden="true">&#10003;</span>
-            <span class="setting-copy"><strong>Correo</strong><span th:text="${identity.verified() ? 'Correo verificado' : 'Correo pendiente de verificación'}">Estado</span></span>
-          </article>
-          <article class="setting-card" th:if="${identity != null}">
-            <span class="setting-icon" aria-hidden="true">&#128274;</span>
-            <span class="setting-copy"><strong>Segundo factor</strong>
-              <span th:if="${mfaUnavailable}">No disponible</span>
-              <span th:if="${!mfaUnavailable and mfa.enabled()}">Activado</span>
-              <span th:if="${!mfaUnavailable and !mfa.enabled()}">No activado</span>
-            </span>
-          </article>
-          <article class="setting-card" th:if="${identity != null}">
-            <span class="setting-icon setting-icon-email" aria-hidden="true">&#128273;</span>
-            <span class="setting-copy"><strong>Métodos para iniciar sesión</strong>
-              <span th:text="${(identity.hasPassword() ? 'Contraseña' : '') + (identity.hasPassword() and identity.googleLinked() ? ' · ' : '') + (identity.googleLinked() ? 'Google' : '')}">Métodos vinculados</span>
-            </span>
-          </article>
-          <article class="setting-card" th:if="${identity != null}">
-            <span class="setting-icon setting-icon-email" aria-hidden="true">&#9993;</span>
-            <span class="setting-copy"><strong>Confirmación de transferencias</strong>
-              <span>Las transferencias Digitrans mayores de $100.000 COP requieren un código de un solo uso enviado a tu correo.</span>
-            </span>
-          </article>
-        </div>
-
-        <p class="dialog-section-title">Administrar</p>
-        <div class="settings-grid">
-          <a class="setting-card" th:if="${identity != null and identity.hasPassword()}" th:href="@{/account/password}">
-            <span class="setting-icon" aria-hidden="true">&#128274;</span>
-            <span class="setting-copy"><strong>Cambiar contraseña</strong><span>Actualiza la clave de acceso de tu cuenta.</span></span>
-            <span class="setting-arrow" aria-hidden="true">&#8594;</span>
-          </a>
-          <a class="setting-card" th:href="@{/account/email}">
-            <span class="setting-icon setting-icon-email" aria-hidden="true">&#9993;</span>
-            <span class="setting-copy"><strong>Actualizar correo</strong><span>Verifica el correo principal asociado.</span></span>
-            <span class="setting-arrow" aria-hidden="true">&#8594;</span>
-          </a>
-          <a class="setting-card" th:href="@{/account/recovery-email}">
-            <span class="setting-icon" aria-hidden="true">&#128274;</span>
-            <span class="setting-copy"><strong>Correo de recuperación</strong><span>Recupera el acceso si olvidas tu correo o contraseña.</span></span>
-            <span class="setting-arrow" aria-hidden="true">&#8594;</span>
-          </a>
-          <a class="setting-card" th:href="@{/mfa}">
-            <span class="setting-icon" aria-hidden="true">&#128272;</span>
-            <span class="setting-copy"><strong th:text="${mfa != null and mfa.enabled() ? 'Administrar segundo factor' : 'Activar segundo factor'}">Activar segundo factor</strong><span>Usa una app autenticadora para proteger el inicio.</span></span>
-            <span class="setting-arrow" aria-hidden="true">&#8594;</span>
-          </a>
-        </div>
-      </div>
-      <div class="security-dialog-footer"><button class="button button-secondary" type="button" data-close-security-dialog>Cerrar</button></div>
-    </dialog>
-
-    <dialog class="security-dialog panel activity-panel" id="activity" aria-labelledby="activity-title">
-      <div class="panel-heading activity-heading">
-        <div>
-          <p class="eyebrow">Actividad de la cuenta</p>
-          <h2 id="activity-title">Historial de seguridad</h2>
-          <p class="muted">Tus cinco eventos más recientes.</p>
-        </div>
-        <span class="activity-count" th:if="${!activityUnavailable}"
-              th:text="|${#lists.size(activityEvents)} recientes|">5 recientes</span>
-      </div>
-      <div class="notice error" th:if="${activityUnavailable}" role="alert">No pudimos consultar el historial en este momento.</div>
-      <div class="empty-state" th:if="${#lists.isEmpty(activityEvents) and !activityUnavailable}">
-        <h3>Aún no hay actividad registrada</h3>
-      </div>
-      <div class="activity-list" th:if="${!#lists.isEmpty(activityEvents)}">
-        <article class="activity-item" th:each="event : ${activityEvents}">
-          <div class="activity-icon" th:classappend="${event.type() == 'LOGIN_MFA' ? ' activity-icon-login' : (event.type() == 'MFA_ENABLED' ? ' activity-icon-enabled' : (event.type() == 'MFA_DISABLED' ? ' activity-icon-disabled' : ''))}" aria-hidden="true">
-            <span th:if="${event.type() == 'LOGIN_MFA' or event.type() == 'LOGIN'}">&#8594;</span>
-            <span th:if="${event.type() == 'MFA_ENABLED'}">&#10003;</span>
-            <span th:if="${event.type() == 'MFA_DISABLED'}">&#8226;</span>
-            <span th:if="${event.type() != 'LOGIN_MFA' and event.type() != 'LOGIN' and event.type() != 'MFA_ENABLED' and event.type() != 'MFA_DISABLED'}">&#8226;</span>
-          </div>
-          <div class="activity-info">
-            <h3 th:text="${event.description()}">Actividad de la cuenta</h3>
-            <p><time th:datetime="${event.occurredAt()}" th:text="${#temporals.format(event.occurredAt(), 'dd/MM/yyyy HH:mm')}">fecha</time></p>
-          </div>
-        </article>
-      </div>
-      <div class="activity-footer">
-        <a class="button button-secondary activity-history-link" th:href="@{/activity}">Ver historial completo <span aria-hidden="true">&#8594;</span></a>
-        <button class="button button-secondary" type="button" data-close-security-dialog>Cerrar</button>
-      </div>
-    </dialog>
-
-    <dialog class="security-dialog panel report-dialog" id="report-transaction" aria-labelledby="report-transaction-title">
-      <div class="panel-heading"><div><p class="eyebrow">Ayúdanos a revisar</p><h2 id="report-transaction-title">Reportar una operación</h2><p class="muted">Indica qué ocurrió. El equipo de seguridad revisará el movimiento y podrás ver el estado aquí.</p></div><button class="button button-secondary" type="button" data-close-security-dialog>Cerrar</button></div>
-      <form class="transaction-report-form" th:action="@{/transaction-reports}" method="post">
-        <input type="hidden" th:name="${csrf.parameterName}" th:value="${csrf.token}">
-        <input type="hidden" name="servicio" id="report-service">
-        <input type="hidden" name="operacionId" id="report-operation-id">
-        <p class="reporting-operation" id="reporting-operation-label"></p>
-        <label for="report-reason">Motivo</label>
-        <select id="report-reason" name="motivo" required><option value="">Selecciona el motivo</option><option value="No reconozco esta operación">No reconozco esta operación</option><option value="El importe parece incorrecto">El importe parece incorrecto</option><option value="La operación aparece duplicada">La operación aparece duplicada</option><option value="Otro problema">Otro problema</option></select>
-        <label for="report-details">Detalles (opcional)</label><textarea id="report-details" name="detalle" maxlength="1000" rows="4" placeholder="Cuéntanos qué observaste"></textarea>
-        <div class="report-form-actions"><button class="button button-secondary" type="button" data-close-security-dialog>Cancelar</button><button class="button button-primary" type="submit">Enviar reporte</button></div>
-      </form>
-    </dialog>
-
     <p class="privacy-note">Por tu seguridad, esta página solo muestra la información y las operaciones vinculadas a tu propia cuenta.</p>
   </main>
-  <script>
-    (() => {
-      const dialogs = [...document.querySelectorAll(".security-dialog")];
-      let lockedScrollY = 0;
-
-      const lockPageScroll = () => {
-        if (document.body.classList.contains("security-dialog-open")) return;
-        lockedScrollY = window.scrollY;
-        const scrollbarWidth = window.innerWidth - document.documentElement.clientWidth;
-        document.documentElement.classList.add("security-dialog-open");
-        document.body.classList.add("security-dialog-open");
-        document.body.style.top = `-${lockedScrollY}px`;
-        document.body.style.paddingRight = `${scrollbarWidth}px`;
-      };
-
-      const unlockPageScroll = () => {
-        if (dialogs.some((dialog) => dialog.open)) return;
-        if (!document.body.classList.contains("security-dialog-open")) return;
-        document.documentElement.classList.remove("security-dialog-open");
-        document.body.classList.remove("security-dialog-open");
-        document.body.style.removeProperty("top");
-        document.body.style.removeProperty("padding-right");
-        window.scrollTo(0, lockedScrollY);
-      };
-
-      document.querySelectorAll("[data-open-security-dialog]").forEach((trigger) => {
-        trigger.addEventListener("click", (event) => {
-          const dialog = document.getElementById(trigger.dataset.openSecurityDialog);
-          if (!dialog) return;
-          event.preventDefault();
-          if (dialog.open) return;
-          if (dialog.id === "report-transaction") {
-            document.getElementById("report-service").value = trigger.dataset.reportService || "";
-            document.getElementById("report-operation-id").value = trigger.dataset.reportOperationId || "";
-            document.getElementById("reporting-operation-label").textContent = trigger.dataset.reportLabel || "Operación seleccionada";
-            document.getElementById("report-reason").value = "";
-            document.getElementById("report-details").value = "";
-          }
-          dialog.showModal();
-          lockPageScroll();
-          dialog.classList.add("is-opening");
-          window.setTimeout(() => dialog.classList.remove("is-opening"), 260);
-        });
-      });
-      document.querySelectorAll("[data-close-security-dialog]").forEach((button) => {
-        button.addEventListener("click", () => button.closest("dialog")?.close());
-      });
-      dialogs.forEach((dialog) => {
-        dialog.addEventListener("close", unlockPageScroll);
-        dialog.addEventListener("click", (event) => {
-          if (event.target === dialog) event.preventDefault();
-        });
-      });
-    })();
-  </script>
 </body>
 </html>

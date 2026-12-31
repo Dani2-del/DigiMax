@@ -73,51 +73,29 @@ class RecoveryEmailServiceTest {
     }
 
     @Test
-    void requiresConsentIfAnUnclaimedEmailBecomesAnotherUsersPrimaryAddress() {
-        RecoveryEmailRequest request = pendingRequest();
-        Usuario owner = user("owner", "recovery@example.com");
-        when(requests.findById("request-1")).thenReturn(Optional.of(request));
-        when(passwordEncoder.matches("123456", "hashed-code")).thenReturn(true);
-        when(users.findByCorreoIgnoreCase("recovery@example.com")).thenReturn(Optional.of(owner));
-        when(users.findById("requester")).thenReturn(Optional.of(user("requester", "person@example.com")));
-        when(users.findById("owner")).thenReturn(Optional.of(owner));
-
-        RecoveryEmailService.RequestResult result = service.verify("requester", "request-1", "123456");
-
-        assertThat(result.status()).isEqualTo("PENDING_CONSENT");
-        assertThat(request.getRecipientUserId()).isEqualTo("owner");
-        assertThat(request.isConsentRequired()).isTrue();
-        assertThat(request.isEmailVerified()).isFalse();
-        verify(claims, never()).insert(any(RecoveryEmailClaim.class));
-    }
-
-    @Test
-    void onlyTheCurrentEmailOwnerCanApproveAndClaimTheRecoveryAddress() {
+    void verifiesRecoveryEmailWithDirectCodeWithoutRequiringConsent() {
         Usuario requester = user("requester", "person@example.com");
-        Usuario owner = user("owner", "recovery@example.com");
+        Usuario existingUser = user("other-user", "recovery@example.com");
         when(users.findById("requester")).thenReturn(Optional.of(requester));
-        when(users.findById("owner")).thenReturn(Optional.of(owner));
-        when(users.findByCorreoIgnoreCase("recovery@example.com")).thenReturn(Optional.of(owner));
+        when(users.findByCorreoIgnoreCase("recovery@example.com")).thenReturn(Optional.of(existingUser));
         when(passwordEncoder.encode(any(CharSequence.class))).thenAnswer(invocation ->
                 "hashed:" + invocation.<CharSequence>getArgument(0));
 
         RecoveryEmailService.RequestResult requested = service.request("requester", "recovery@example.com");
 
+        assertThat(requested.status()).isEqualTo("PENDING_VERIFICATION");
         ArgumentCaptor<String> code = ArgumentCaptor.forClass(String.class);
-        verify(emailService).enviarSolicitudCorreoRecuperacion(
-                eq("recovery@example.com"), eq("Test User"), eq("Test User"), code.capture());
+        verify(emailService).enviarCodigoCorreoRecuperacion(
+                eq("recovery@example.com"), eq("Test User"), code.capture());
         ArgumentCaptor<RecoveryEmailRequest> savedRequest = ArgumentCaptor.forClass(RecoveryEmailRequest.class);
         verify(requests, atLeastOnce()).save(savedRequest.capture());
         when(requests.findById(requested.requestId())).thenReturn(Optional.of(savedRequest.getValue()));
         when(passwordEncoder.matches(code.getValue(), "hashed:" + code.getValue())).thenReturn(true);
 
-        RecoveryEmailService.RequestResult unauthorized =
-                service.decide("another-user", requested.requestId(), true, code.getValue());
-        RecoveryEmailService.RequestResult approved =
-                service.decide("owner", requested.requestId(), true, code.getValue());
+        RecoveryEmailService.RequestResult verified =
+                service.verify("requester", requested.requestId(), code.getValue());
 
-        assertThat(unauthorized.status()).isEqualTo("EXPIRED");
-        assertThat(approved.status()).isEqualTo("VERIFIED");
+        assertThat(verified.status()).isEqualTo("VERIFIED");
         ArgumentCaptor<RecoveryEmailClaim> claim = ArgumentCaptor.forClass(RecoveryEmailClaim.class);
         verify(claims).insert(claim.capture());
         assertThat(claim.getValue().getUsuarioId()).isEqualTo("requester");

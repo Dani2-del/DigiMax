@@ -38,6 +38,12 @@ public class RecentFinancialActivityClient {
     }
 
     public Result recent(String token) {
+        Result full = all(token);
+        return new Result(full.transactions().stream().limit(10).toList(),
+                full.walletUnavailable(), full.rechargesUnavailable());
+    }
+
+    public Result all(String token) {
         List<Transaction> rows = new ArrayList<>();
         boolean walletUnavailable = false;
         boolean rechargesUnavailable = false;
@@ -47,7 +53,7 @@ public class RecentFinancialActivityClient {
                     .retrieve().body(new ParameterizedTypeReference<>() { });
             if (movements != null) {
                 movements.stream().filter(item -> item.date() != null)
-                        .sorted(Comparator.comparing(WalletMovement::date).reversed()).limit(10).map(item -> new Transaction(
+                        .sorted(Comparator.comparing(WalletMovement::date).reversed()).map(item -> new Transaction(
                         "BILLETERA", item.operationId(), item.type(), item.description(), item.amount(),
                         item.paymentStatus(), item.date(), walletPublicUrl + "/transacciones/" + item.operationId()))
                         .forEach(rows::add);
@@ -62,7 +68,7 @@ public class RecentFinancialActivityClient {
                     .headers(headers -> headers.setBearerAuth(token))
                     .retrieve().body(new ParameterizedTypeReference<>() { });
             if (operations != null) {
-                operations.stream().filter(item -> item.date() != null).limit(10).map(item -> new Transaction(
+                operations.stream().filter(item -> item.date() != null).map(item -> new Transaction(
                         "RECARGAS", item.operationId(), item.transactionNumber() == null
                                 ? "Recarga móvil" : "Transacción " + item.transactionNumber(),
                         safe(item.packageName(), "Recarga móvil") + " · " + safe(item.operator(), "Operador")
@@ -75,7 +81,7 @@ public class RecentFinancialActivityClient {
             rechargesUnavailable = true;
         }
         rows.sort(Comparator.comparing(Transaction::date).reversed());
-        return new Result(rows.stream().limit(10).toList(), walletUnavailable, rechargesUnavailable);
+        return new Result(rows, walletUnavailable, rechargesUnavailable);
     }
 
     private static String safe(String value, String fallback) {

@@ -58,11 +58,17 @@ public class RecoveryEmailController {
             @AuthenticationPrincipal AuthenticatedIdentity identity,
             @RequestAttribute(RemoteAccessAuthenticationFilter.TOKEN_ATTRIBUTE) String token,
             @RequestAttribute("_csrf") CsrfToken csrf,
+            HttpSession session,
             Model model) {
         model.addAttribute("identity", identity);
         model.addAttribute("csrf", csrf);
         try {
             RecoveryEmailOverview overview = access.recoveryEmailOverview(token);
+            if (overview != null && overview.ownRequest() != null
+                    && "PENDING_VERIFICATION".equals(overview.ownRequest().status())) {
+                session.setAttribute(PENDING_ID, overview.ownRequest().id());
+                session.setAttribute(PENDING_EMAIL, overview.ownRequest().recoveryEmail());
+            }
             model.addAttribute("overview", overview);
             model.addAttribute("overviewUnavailable", false);
         } catch (RestClientException | IllegalStateException exception) {
@@ -109,11 +115,6 @@ public class RecoveryEmailController {
 
             session.setAttribute(PENDING_ID, result.requestId());
             session.setAttribute(PENDING_EMAIL, email);
-            if ("PENDING_CONSENT".equals(result.status())) {
-                redirect.addFlashAttribute("message",
-                        "Enviamos una solicitud al correo indicado. Su titular debe iniciar sesión, revisar la solicitud e ingresar el código recibido para aprobarla.");
-                return "redirect:/account/recovery-email";
-            }
             if ("VERIFIED".equals(result.status())) {
                 clearPending(session);
                 redirect.addFlashAttribute("message", "El correo de recuperación quedó verificado.");
@@ -145,27 +146,26 @@ public class RecoveryEmailController {
     @PostMapping("/account/recovery-email/verify")
     public String verify(
             @RequestAttribute(RemoteAccessAuthenticationFilter.TOKEN_ATTRIBUTE) String token,
+            @RequestParam(name = "requestId", required = false) String formRequestId,
             @RequestParam(name = "code", defaultValue = "") String code,
             HttpSession session,
             RedirectAttributes redirect) {
-        if (!(session.getAttribute(PENDING_ID) instanceof String requestId)) {
+        String requestId = session.getAttribute(PENDING_ID) instanceof String sessionId
+                ? sessionId
+                : (formRequestId != null && !formRequestId.isBlank() ? formRequestId.trim() : null);
+        if (requestId == null) {
             return "redirect:/account/recovery-email";
         }
-        if (!code.matches("\\d{6}")) {
+        String trimmedCode = code.trim();
+        if (!trimmedCode.matches("\\d{6}")) {
             redirect.addFlashAttribute("error", "Ingresa el código de seis dígitos.");
             return "redirect:/account/recovery-email/verify";
         }
         try {
-            RecoveryEmailAction result = access.verifyRecoveryEmail(token, requestId, code);
+            RecoveryEmailAction result = access.verifyRecoveryEmail(token, requestId, trimmedCode);
             if (result != null && "VERIFIED".equals(result.status())) {
                 clearPending(session);
                 redirect.addFlashAttribute("message", "El correo de recuperación quedó verificado.");
-                return "redirect:/account/recovery-email";
-            }
-            if (result != null && "PENDING_CONSENT".equals(result.status())) {
-                clearPending(session);
-                redirect.addFlashAttribute("message",
-                        "El titular del correo debe iniciar sesión y aprobar la solicitud antes de vincularlo.");
                 return "redirect:/account/recovery-email";
             }
             if (result != null && "EMAIL_UNAVAILABLE".equals(result.status())) {

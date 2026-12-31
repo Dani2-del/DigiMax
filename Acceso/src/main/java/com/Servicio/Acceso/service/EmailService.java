@@ -72,8 +72,15 @@ public class EmailService {
 
     public void enviarCodigoCorreoRecuperacion(String correo, String nombre, String codigo) {
         enviar(correo, "Confirma tu correo de recuperación Digitrans",
-                "Hola " + nombre + ",\n\nTu código para confirmar el correo de recuperación es: " + codigo
-                        + "\n\nEste código vence en 10 minutos. Si no solicitaste este cambio, ignora este mensaje.");
+                "Hola,\n\nEl usuario " + nombre + " solicitó usar este correo como correo de recuperación en Digitrans.\n\n"
+                        + "Tu código de verificación es: " + codigo
+                        + "\n\nEste código vence en 10 minutos. Si no reconoces esta solicitud, ignora este mensaje.");
+    }
+
+    public void enviarAvisoCorreoRecuperacionVinculado(String correoRecuperacion, String nombreUsuario) {
+        enviar(correoRecuperacion, "Tu correo fue usado como recuperación en Digitrans",
+                "Hola,\n\nEl usuario " + nombreUsuario
+                        + " ha usado tu correo como correo de recuperación de su cuenta Digitrans.");
     }
 
     public void enviarSolicitudCorreoRecuperacion(

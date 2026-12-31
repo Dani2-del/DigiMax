@@ -74,6 +74,7 @@ public class SecurityTransactionReportApiController {
         report.setOperacionId(operationId);
         report.setMotivo(request.motivo().trim());
         report.setDetalle(request.detalle() == null ? "" : request.detalle().trim());
+        report.setImagenData(normalizeImageData(request.imagenData()));
         report.setEstado(SecurityTransactionReport.OPEN);
         report.setCreatedAt(Instant.now());
         report.setUpdatedAt(report.getCreatedAt());
@@ -153,10 +154,24 @@ public class SecurityTransactionReportApiController {
         return service;
     }
 
+    private static String normalizeImageData(String value) {
+        if (!StringUtils.hasText(value)) {
+            return null;
+        }
+        String trimmed = value.trim();
+        if (!(trimmed.startsWith("data:image/png;base64,") || trimmed.startsWith("data:image/jpeg;base64,"))) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Formato de imagen de prueba no válido.");
+        }
+        if (trimmed.length() > 3_000_000) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "La imagen de prueba supera el límite permitido.");
+        }
+        return trimmed;
+    }
+
     private static ReportResponse toResponse(SecurityTransactionReport report) {
         return new ReportResponse(report.getId(), report.getUsuarioId(), report.getCorreo(),
                 report.getNombreUsuario(), report.getServicio(), report.getOperacionId(), report.getMotivo(),
-                report.getDetalle(), report.getEstado(), report.getNotaRevision(),
+                report.getDetalle(), report.getImagenData(), report.getEstado(), report.getNotaRevision(),
                 report.getCreatedAt(), report.getUpdatedAt());
     }
 
@@ -164,7 +179,8 @@ public class SecurityTransactionReportApiController {
             @NotBlank @Size(max = 20) String servicio,
             @NotBlank @Size(max = 120) String operacionId,
             @NotBlank @Size(max = 80) String motivo,
-            @Size(max = 1000) String detalle) { }
+            @Size(max = 1000) String detalle,
+            @Size(max = 3_000_000) String imagenData) { }
 
     public record UpdateReportRequest(
             @NotBlank String id,
@@ -174,5 +190,5 @@ public class SecurityTransactionReportApiController {
     public record ReportResponse(
             String id, String usuarioId, String correo, String nombreUsuario,
             String servicio, String operacionId, String motivo, String detalle,
-            String estado, String notaRevision, Instant createdAt, Instant updatedAt) { }
+            String imagenData, String estado, String notaRevision, Instant createdAt, Instant updatedAt) { }
 }
