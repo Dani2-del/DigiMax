@@ -20,6 +20,9 @@
         Pasaje pagado: <strong th:text="${'$ ' + pagoMonto}">$ 3.900</strong>
       </p>
       <p class="payment-success-detail" th:if="${pagoDetalle}" th:text="${pagoDetalle}"></p>
+      <p class="payment-success-detail" th:if="${pagoProveedorId != null and !#strings.isEmpty(pagoProveedorId)}">
+        Pasarela de pagos: <strong th:text="${pagoProveedorId}">id-pasarela</strong>
+      </p>
       <a class="payment-success-return" th:href="@{/menu}">Volver al menú</a>
       <p class="payment-success-countdown">Volverás al menú en 3 segundos.</p>
     </main>

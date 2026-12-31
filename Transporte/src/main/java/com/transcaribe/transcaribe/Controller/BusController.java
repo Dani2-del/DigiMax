@@ -13,8 +13,13 @@ import com.transcaribe.transcaribe.service.CatalogoRutasTransmetroService;
 import com.transcaribe.transcaribe.service.PlataformaService;
 import com.transcaribe.transcaribe.service.EmailService;
 import com.transcaribe.transcaribe.service.LectorClient;
+import com.transcaribe.transcaribe.service.PagosClient;
 import com.transcaribe.transcaribe.service.TransaccionService;
 import com.transcaribe.transcaribe.Util.TarifaTranscaribe;
+
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.util.Map;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
@@ -60,7 +65,12 @@ public class BusController {
     private LectorClient lectorClient;
 
     @Autowired
+    private PagosClient pagosClient;
+
+    @Autowired
     private TransaccionService transaccionService;
+
+    private static final String PASAJE_SESSION_PREFIX = "pasajePasarela:";
 
     @PostMapping("/pagar/{usuarioId}/{busId}")
     @ResponseBody
@@ -182,12 +192,12 @@ public class BusController {
                         .orElseThrow(() -> new RuntimeException("Usuario de Transporte no encontrado."));
                 transaccionService.registrarViajeRfid(usuario, ride.charged().doubleValue(), ride.cardNumber(),
                         safeOperationId, sistema);
-                redirectAttributes.addFlashAttribute("pagoSistema", sistema.name());
-                redirectAttributes.addFlashAttribute("pagoMonto",
-                        String.format(java.util.Locale.forLanguageTag("es-CO"), "%,.0f", fare));
-                redirectAttributes.addFlashAttribute("pagoDetalle",
-                        "Saldo disponible en Billetera: $" + ride.balance());
-                return "redirect:/pago-exitoso";
+                String montoTexto = String.format(Locale.forLanguageTag("es-CO"), "%,.0f", fare);
+                String detalle = "Saldo disponible en Billetera: $" + ride.balance();
+                return iniciarPasarelaPasaje(
+                        usuario, sistema, BigDecimal.valueOf(fare), montoTexto, detalle,
+                        "Tarjeta Digitrans (RFID)", "TARJETA_CREDITO_DEBITO", safeOperationId,
+                        session, redirectAttributes);
             }
             if (numeroTarjeta == null || numeroTarjeta.isBlank()) {
                 redirectAttributes.addFlashAttribute("error", "Selecciona una tarjeta para pagar el viaje.");
@@ -228,19 +238,17 @@ public class BusController {
                 return "redirect:/saldo-insuficiente";
             }
             if (resultado.contains("Cobro exitoso")) {
-                redirectAttributes.addFlashAttribute("pagoSistema", sistema.name());
-                redirectAttributes.addFlashAttribute("pagoMonto",
-                        String.format(java.util.Locale.forLanguageTag("es-CO"), "%,d",
-                                TarifaTranscaribe.paraSistema(sistema)));
-                redirectAttributes.addFlashAttribute("pagoDetalle", resultado);
+                long tarifa = TarifaTranscaribe.paraSistema(sistema);
+                String montoTexto = String.format(Locale.forLanguageTag("es-CO"), "%,d", tarifa);
+                Usuario u = null;
                 try {
-                    Usuario u = service.buscarPorId(usuarioId);
+                    u = service.buscarPorId(usuarioId);
                     if (u != null) {
                         String saldoRestante = resultado.split("\\$")[1];
                         emailService.enviarNotificacionGasto(
-                            u.getCorreo(), 
-                            u.getNombre(), 
-                            (double) TarifaTranscaribe.paraSistema(sistema),
+                            u.getCorreo(),
+                            u.getNombre(),
+                            (double) tarifa,
                             saldoRestante
                         );
 
@@ -256,7 +264,10 @@ public class BusController {
                 } catch (Exception ex) {
                     System.err.println("Error correo simulación: " + ex.getMessage());
                 }
-                return "redirect:/pago-exitoso";
+                return iniciarPasarelaPasaje(
+                        u, sistema, BigDecimal.valueOf(tarifa), montoTexto, resultado,
+                        "Tarjeta " + sistema.getNombre(), "TARJETA_CREDITO_DEBITO", safeOperationId,
+                        session, redirectAttributes);
             } else if (resultado.startsWith("Pago ya procesado")) {
                 redirectAttributes.addFlashAttribute("pagoSistema", sistema.name());
                 redirectAttributes.addFlashAttribute("pagoDetalle", resultado);
@@ -290,6 +301,127 @@ public class BusController {
         }
 
         return "redirect:/menu";
+    }
+
+    @GetMapping("/pasaje/procesando")
+    public String procesandoPasaje(@RequestParam String operationId,
+                                   org.springframework.ui.Model model,
+                                   HttpSession session) {
+        Object raw = session.getAttribute(PASAJE_SESSION_PREFIX + operationId);
+        if (!(raw instanceof PasajePasarelaState state)) {
+            return "redirect:/menu";
+        }
+        SistemaTransporte sistema = SistemaTransporte.valueOf(state.sistema());
+        model.addAttribute("pasaje", state);
+        model.addAttribute("operationId", operationId);
+        model.addAttribute("sistemaActual", sistema);
+        return "usuarios/cuenta/pasaje-procesando";
+    }
+
+    @GetMapping("/pasaje/estado")
+    @ResponseBody
+    public ResponseEntity<Map<String, String>> estadoPasaje(@RequestParam String operationId,
+                                                            HttpSession session) {
+        Object raw = session.getAttribute(PASAJE_SESSION_PREFIX + operationId);
+        if (!(raw instanceof PasajePasarelaState state)) {
+            return ResponseEntity.notFound().build();
+        }
+        String estadoActual = state.estado();
+        if (!"APROBADO".equals(estadoActual)
+                && !"RECHAZADO".equals(estadoActual)
+                && !"CANCELADO".equals(estadoActual)
+                && state.idProveedor() != null && !state.idProveedor().isBlank()) {
+            try {
+                PagosClient.Resultado consulta = pagosClient.consultar(state.idProveedor());
+                estadoActual = consulta.estado().toUpperCase(Locale.ROOT);
+                session.setAttribute(PASAJE_SESSION_PREFIX + operationId, state.withEstado(estadoActual));
+            } catch (Exception ex) {
+                LOGGER.warn("No se pudo consultar estado de pasaje en Pagos operationId={}", operationId, ex);
+            }
+        }
+        return ResponseEntity.ok(Map.of(
+                "estado", estadoActual,
+                "idProveedor", state.idProveedor() == null ? "" : state.idProveedor()
+        ));
+    }
+
+    @GetMapping("/pasaje/completar")
+    public String completarPasaje(@RequestParam String operationId,
+                                  RedirectAttributes redirectAttributes,
+                                  HttpSession session) {
+        Object raw = session.getAttribute(PASAJE_SESSION_PREFIX + operationId);
+        if (!(raw instanceof PasajePasarelaState state)) {
+            return "redirect:/menu";
+        }
+        session.removeAttribute(PASAJE_SESSION_PREFIX + operationId);
+        redirectAttributes.addFlashAttribute("pagoSistema", state.sistema());
+        redirectAttributes.addFlashAttribute("pagoMonto", state.montoTexto());
+        redirectAttributes.addFlashAttribute("pagoDetalle", state.detalle());
+        redirectAttributes.addFlashAttribute("pagoProveedorId", state.idProveedor());
+        return "redirect:/pago-exitoso";
+    }
+
+    private String iniciarPasarelaPasaje(Usuario usuario,
+                                         SistemaTransporte sistema,
+                                         BigDecimal monto,
+                                         String montoTexto,
+                                         String detalle,
+                                         String metodoVisible,
+                                         String metodoPagos,
+                                         String operationId,
+                                         HttpSession session,
+                                         RedirectAttributes redirectAttributes) {
+        String pagador = usuario != null && usuario.getCorreo() != null && !usuario.getCorreo().isBlank()
+                ? usuario.getCorreo()
+                : SecurityContextHolder.getContext().getAuthentication().getName();
+        String referencia = "TRANSPORTE-PASAJE-" + operationId;
+        String idProveedor = "";
+        String estado = "APROBADO";
+        try {
+            PagosClient.Resultado resultado = pagosClient.iniciar(
+                    referencia,
+                    monto,
+                    "Pago de pasaje " + sistema.getNombre(),
+                    pagador,
+                    metodoPagos);
+            idProveedor = resultado.idProveedor();
+            estado = resultado.estado().toUpperCase(Locale.ROOT);
+        } catch (Exception ex) {
+            LOGGER.warn("No se pudo registrar el pasaje en Pagos (operationId={}): {}", operationId, ex.getMessage());
+            redirectAttributes.addFlashAttribute("error",
+                    "No se pudo autenticar el pago con la pasarela de pagos: " + ex.getMessage());
+            return "redirect:/menu";
+        }
+        PasajePasarelaState state = new PasajePasarelaState(
+                operationId,
+                sistema.name(),
+                sistema.getNombre(),
+                metodoVisible,
+                monto,
+                montoTexto,
+                detalle,
+                idProveedor,
+                estado,
+                LocalDateTime.now());
+        session.setAttribute(PASAJE_SESSION_PREFIX + operationId, state);
+        return "redirect:/api/buses/pasaje/procesando?operationId=" + operationId;
+    }
+
+    public record PasajePasarelaState(
+            String operationId,
+            String sistema,
+            String sistemaNombre,
+            String metodoVisible,
+            BigDecimal monto,
+            String montoTexto,
+            String detalle,
+            String idProveedor,
+            String estado,
+            LocalDateTime fecha) {
+        public PasajePasarelaState withEstado(String nuevoEstado) {
+            return new PasajePasarelaState(operationId, sistema, sistemaNombre, metodoVisible,
+                    monto, montoTexto, detalle, idProveedor, nuevoEstado, fecha);
+        }
     }
 
     private boolean esSaldoInsuficiente(String texto) {

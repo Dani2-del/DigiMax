@@ -5,10 +5,23 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title th:text="${cargando ? 'Procesando transacción · Billetera' : (exitosa ? 'Transacción exitosa · Billetera' : 'Estado de transacción · Billetera')}">Transacción · Billetera</title>
   <style>
-    :root { color-scheme: light; font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; color: #172b3a; background: #f3f6f8; }
+    :root { color-scheme: light; font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; color: #172b3a; background: #0b1626; }
+    html { min-height: 100%; margin: 0; padding: 0; background: #0b1626; }
     * { box-sizing: border-box; }
-    body { min-height: 100vh; margin: 0; display: grid; place-items: center; padding: 24px; }
-    main { width: min(100%, 680px); background: #fff; border: 1px solid #dce5e9; border-radius: 22px; padding: clamp(24px, 5vw, 48px); box-shadow: 0 20px 55px #172b3a12; animation: card-enter .65s cubic-bezier(.2, .75, .25, 1) both; }
+    body {
+      min-height: 100vh;
+      margin: 0;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      background-color: #ffffff;
+      background-image: url("/images/security-bg.jpg");
+      background-repeat: no-repeat;
+      background-position: center bottom;
+      background-size: cover;
+      background-attachment: fixed;
+    }
+    main { width: min(100%, 680px); background: rgba(255, 255, 255, .96); backdrop-filter: blur(12px); border: 1px solid rgba(255, 255, 255, .92); border-radius: 22px; padding: clamp(24px, 5vw, 48px); box-shadow: 0 24px 56px rgba(2, 6, 23, .22); animation: card-enter .65s cubic-bezier(.2, .75, .25, 1) both; }
     .mark { width: 58px; height: 58px; display: grid; place-items: center; border-radius: 50%; background: #e5f7ed; color: #14804a; font-size: 30px; font-weight: 800; }
     .success .mark { animation: success-mark .7s cubic-bezier(.2, .8, .25, 1.25) .12s both; }
     .failure .mark { animation: failure-mark .48s ease-out .12s both; background: #fff0ed; color: #bb3427; }
