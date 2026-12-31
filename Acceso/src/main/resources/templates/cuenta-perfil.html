@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#101a2e">
   <title>Mi perfil | Digitrans</title>
   <link rel="stylesheet" th:href="@{/css/usuario.css}">
-  <link rel="stylesheet" th:href="@{/css/perfil.css(v=20261230-1)}">
+  <link rel="stylesheet" th:href="@{/css/perfil.css(v=20261230-5)}">
   <th:block th:replace="~{fragments/loading-indicator :: styles}"></th:block>
 </head>
 <body class="identity-page profile-page">
@@ -43,23 +43,30 @@
     </section>
 
     <div class="profile-layout">
+      <div class="profile-primary-column">
       <section class="profile-card profile-data-card" aria-labelledby="personal-data-title">
         <header class="profile-card-heading">
-          <span class="profile-section-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none">
-              <circle cx="12" cy="8" r="3.5" stroke="currentColor" stroke-width="1.6"/>
-              <path d="M5 20a7 7 0 0 1 14 0" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
-            </svg>
-          </span>
+          <button type="button" class="profile-section-icon profile-avatar-card-trigger" id="open-avatar-dialog"
+                  aria-label="Cambiar foto de perfil" title="Haz clic para cambiar tu foto de perfil">
+            <img th:if="${avatarData != null}" th:src="${avatarData}" alt="Foto de perfil" class="profile-avatar-img">
+            <span th:unless="${avatarData != null}" class="profile-avatar-initials" th:text="${iniciales}">D</span>
+            <span class="profile-avatar-overlay" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none">
+                <path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h2l1.4-2h4.2l1.4 2h2A2.5 2.5 0 0 1 20 8.5v9a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 17.5v-9Z" stroke="currentColor" stroke-width="1.8"/>
+                <circle cx="12" cy="13" r="3.2" stroke="currentColor" stroke-width="1.8"/>
+              </svg>
+              <span>Cambiar</span>
+            </span>
+          </button>
           <div>
             <p class="profile-card-kicker">INFORMACIÓN PERSONAL</p>
             <h2 id="personal-data-title">Datos de mi cuenta</h2>
-            <p>El correo identifica tu cuenta y se administra desde Seguridad.</p>
+            <p>El correo identifica tu cuenta y se administra desde Seguridad. Toca tu foto para cambiarla.</p>
           </div>
         </header>
 
         <div class="profile-alert profile-alert-error" th:if="${error}" th:text="${error}" role="alert"></div>
-        <div class="profile-alert profile-alert-success" th:if="${mensaje}" th:text="${mensaje}" role="status"></div>
+        <div class="profile-alert profile-alert-success" th:if="${mensaje != null or message != null}" th:text="${mensaje ?: message}" role="status"></div>
 
         <form th:action="@{/cuenta/perfil}" method="post" class="profile-form">
           <label for="nombre">Nombre completo</label>
@@ -88,6 +95,41 @@
           </button>
         </form>
       </section>
+
+      <section class="profile-card profile-prefs-card" aria-labelledby="prefs-card-title">
+        <header class="profile-card-heading">
+          <span class="profile-section-icon profile-section-icon-amber" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none">
+              <path d="M6 8a6 6 0 0 1 12 0c0 5 2 6.5 2 6.5H4S6 13 6 8Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+              <path d="M10 18a2 2 0 0 0 4 0" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+            </svg>
+          </span>
+          <div>
+            <p class="profile-card-kicker">CONTACTO Y AVISOS</p>
+            <h2 id="prefs-card-title">Teléfono y notificaciones</h2>
+            <p>Guarda un número de contacto y controla tus avisos por correo.</p>
+          </div>
+        </header>
+
+        <form th:action="@{/cuenta/perfil/preferencias}" method="post" class="profile-form">
+          <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+          <label for="telefono">Teléfono celular (opcional)</label>
+          <input type="tel" id="telefono" name="telefono" th:value="${telefono}" maxlength="20"
+                 placeholder="Ej. +57 300 123 4567" autocomplete="tel">
+          <p class="profile-field-hint">Registro informativo de contacto; actualmente las verificaciones se envían por correo electrónico.</p>
+
+          <label class="profile-toggle-row" for="notificacionesCorreo">
+            <input type="checkbox" id="notificacionesCorreo" name="notificacionesCorreo" value="true" th:checked="${notificacionesCorreo}">
+            <span>
+              <strong>Notificaciones por correo</strong>
+              <small>Recibir alertas de seguridad, mensajes administrativos y novedades de cuenta.</small>
+            </span>
+          </label>
+
+          <button class="profile-save" type="submit">Guardar preferencias</button>
+        </form>
+      </section>
+      </div>
 
       <aside class="profile-side-column" aria-label="Accesos de cuenta">
         <a class="profile-action-card" th:href="${seguridadUrl + '/account/email'}">
@@ -119,6 +161,63 @@
           </span>
           <span class="profile-action-arrow" aria-hidden="true">↗</span>
         </a>
+
+        <a class="profile-action-card" th:href="${seguridadUrl + '/account/recovery-email'}">
+          <span class="profile-action-icon profile-action-green" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none">
+              <path d="M4 7a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V7Z" stroke="currentColor" stroke-width="1.7"/>
+              <path d="m7 9 5 3.5L17 9" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+            </svg>
+          </span>
+          <span class="profile-action-copy">
+            <small>RESPALDO DE CUENTA</small>
+            <strong>Correo de recuperación</strong>
+            <span th:text="${correoRecuperacion != null ? 'Configurado: ' + correoRecuperacion : 'Aún sin configurar. Agrega un correo adicional.'}">Estado</span>
+          </span>
+          <span class="profile-status-badge" th:classappend="${correoRecuperacion != null ? ' is-ok' : ' is-warn'}"
+                th:text="${correoRecuperacion != null ? 'Listo' : 'Pendiente'}">Pendiente</span>
+        </a>
+
+        <a class="profile-action-card" th:href="${seguridadUrl + '/mfa'}">
+          <span class="profile-action-icon profile-action-purple" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none">
+              <rect x="6" y="10" width="12" height="10" rx="2.5" stroke="currentColor" stroke-width="1.7"/>
+              <path d="M8.5 10V7.5a3.5 3.5 0 0 1 7 0V10" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+            </svg>
+          </span>
+          <span class="profile-action-copy">
+            <small>DOBLE PROTECCIÓN</small>
+            <strong>Verificación en dos pasos</strong>
+            <span th:text="${mfaEnabled ? 'Protegida con aplicación autenticadora.' : 'Activa un código adicional al iniciar sesión.'}">Estado</span>
+          </span>
+          <span class="profile-status-badge" th:classappend="${mfaEnabled ? ' is-ok' : ' is-warn'}"
+                th:text="${mfaEnabled ? 'Activa' : 'Desactivada'}">Desactivada</span>
+        </a>
+
+        <a class="profile-action-card" th:href="${comunicacionesUrl}">
+          <span class="profile-action-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none">
+              <path d="M4 6a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3h-5l-4 3v-3H7a3 3 0 0 1-3-3V6Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+            </svg>
+          </span>
+          <span class="profile-action-copy">
+            <small>COMUNICACIONES</small>
+            <strong>Mensajes</strong>
+            <span>Consulta avisos de administradores y moderadores.</span>
+          </span>
+          <span class="profile-action-arrow" aria-hidden="true">↗</span>
+        </a>
+
+        <section class="profile-card profile-summary-card" aria-labelledby="account-summary-title">
+          <p class="profile-card-kicker">RESUMEN DE TU CUENTA</p>
+          <h2 id="account-summary-title">Estado general</h2>
+          <dl class="profile-summary-list">
+            <div><dt>Tipo de cuenta</dt><dd th:text="${rolVisible}">Usuario</dd></div>
+            <div><dt>Verificación</dt><dd th:text="${usuarioVerificado ? 'Verificada' : 'Pendiente'}">Verificada</dd></div>
+            <div><dt>Inicio de sesión</dt><dd th:text="${googleLinked ? 'Google y correo' : 'Correo y contraseña'}">Correo</dd></div>
+            <div><dt>Miembro desde</dt><dd th:text="${fechaRegistroTexto}">Fecha</dd></div>
+          </dl>
+        </section>
       </aside>
     </div>
 
@@ -169,7 +268,230 @@
     </section>
   </main>
 
+  <dialog id="avatar-crop-dialog" class="avatar-dialog" aria-labelledby="avatar-dialog-title">
+    <div class="avatar-dialog-head">
+      <div>
+        <p class="profile-card-kicker">FOTO DE PERFIL</p>
+        <h2 id="avatar-dialog-title">Ajustar y recortar foto</h2>
+      </div>
+      <button type="button" class="avatar-dialog-close" id="close-avatar-dialog" aria-label="Cerrar">&#215;</button>
+    </div>
+    <div class="avatar-dialog-body">
+      <label class="avatar-upload-btn" for="avatar-file-picker">
+        <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+          <path d="M10 13V4m0 0-3.5 3.5M10 4l3.5 3.5M4 14.5v1.5a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1v-1.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span>Elegir imagen (PNG o JPG)</span>
+      </label>
+      <input type="file" id="avatar-file-picker" accept="image/png,image/jpeg" hidden>
+
+      <div class="avatar-crop-stage" id="avatar-crop-stage" hidden>
+        <div class="avatar-crop-frame" id="avatar-crop-frame">
+          <canvas id="avatar-crop-canvas" width="280" height="280"></canvas>
+          <span class="avatar-crop-guide" aria-hidden="true"></span>
+        </div>
+        <p class="avatar-crop-hint">Arrastra la imagen para elegir el encuadre cuadrado.</p>
+        <label class="avatar-zoom-row" for="avatar-zoom-range">
+          <span>Zoom</span>
+          <input type="range" id="avatar-zoom-range" min="1" max="3" step="0.02" value="1">
+        </label>
+      </div>
+
+      <p class="avatar-empty-hint" id="avatar-empty-hint">
+        Selecciona una foto. Si es rectangular, podrás moverla y ajustarla en formato cuadrado (1:1).
+      </p>
+      <p class="profile-alert profile-alert-error" id="avatar-crop-error" hidden></p>
+    </div>
+
+    <div class="avatar-dialog-actions">
+      <form th:if="${avatarData != null}" th:action="@{/cuenta/perfil/avatar}" method="post" class="avatar-dialog-remove">
+        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+        <input type="hidden" name="accion" value="eliminar">
+        <button class="profile-remove-btn" type="submit">Quitar foto actual</button>
+      </form>
+      <div class="avatar-dialog-buttons">
+        <button type="button" class="avatar-cancel-btn" id="cancel-avatar-dialog">Cancelar</button>
+        <button type="button" class="profile-save profile-save-compact" id="save-cropped-avatar" disabled>Guardar foto</button>
+      </div>
+    </div>
+
+    <form id="avatar-upload-hidden-form" th:action="@{/cuenta/perfil/avatar}" method="post" enctype="multipart/form-data" hidden>
+      <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+      <input type="file" id="avatar-cropped-input" name="avatar">
+    </form>
+  </dialog>
+
   <div class="profile-footer"><th:block th:replace="~{fragments/footer :: footer}"></th:block></div>
   <th:block th:replace="~{fragments/loading-indicator :: overlay}"></th:block>
+  <script>
+    (() => {
+      const dialog = document.getElementById("avatar-crop-dialog");
+      const openBtn = document.getElementById("open-avatar-dialog");
+      const closeBtn = document.getElementById("close-avatar-dialog");
+      const cancelBtn = document.getElementById("cancel-avatar-dialog");
+      const picker = document.getElementById("avatar-file-picker");
+      const stage = document.getElementById("avatar-crop-stage");
+      const emptyHint = document.getElementById("avatar-empty-hint");
+      const errorEl = document.getElementById("avatar-crop-error");
+      const canvas = document.getElementById("avatar-crop-canvas");
+      const ctx = canvas ? canvas.getContext("2d") : null;
+      const zoomRange = document.getElementById("avatar-zoom-range");
+      const saveBtn = document.getElementById("save-cropped-avatar");
+      const hiddenForm = document.getElementById("avatar-upload-hidden-form");
+      const hiddenInput = document.getElementById("avatar-cropped-input");
+      if (!dialog || !openBtn || !canvas || !ctx) return;
+
+      let loadedImage = null;
+      let baseScale = 1;
+      let zoom = 1;
+      let offsetX = 0;
+      let offsetY = 0;
+      let dragging = false;
+      let startX = 0;
+      let startY = 0;
+
+      const clampOffsets = () => {
+        if (!loadedImage) return;
+        const scale = baseScale * zoom;
+        const drawW = loadedImage.width * scale;
+        const drawH = loadedImage.height * scale;
+        const maxX = Math.max(0, (drawW - canvas.width) / 2);
+        const maxY = Math.max(0, (drawH - canvas.height) / 2);
+        offsetX = Math.max(-maxX, Math.min(maxX, offsetX));
+        offsetY = Math.max(-maxY, Math.min(maxY, offsetY));
+      };
+
+      const render = () => {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        if (!loadedImage) return;
+        clampOffsets();
+        const scale = baseScale * zoom;
+        const drawW = loadedImage.width * scale;
+        const drawH = loadedImage.height * scale;
+        const x = (canvas.width - drawW) / 2 + offsetX;
+        const y = (canvas.height - drawH) / 2 + offsetY;
+        ctx.drawImage(loadedImage, x, y, drawW, drawH);
+      };
+
+      const resetState = () => {
+        loadedImage = null;
+        picker.value = "";
+        zoom = 1;
+        zoomRange.value = "1";
+        offsetX = 0;
+        offsetY = 0;
+        stage.hidden = true;
+        emptyHint.hidden = false;
+        saveBtn.disabled = true;
+        errorEl.hidden = true;
+        errorEl.textContent = "";
+      };
+
+      openBtn.addEventListener("click", () => {
+        resetState();
+        document.body.classList.add("avatar-dialog-open");
+        dialog.showModal();
+      });
+      closeBtn.addEventListener("click", () => dialog.close());
+      cancelBtn.addEventListener("click", () => dialog.close());
+      dialog.addEventListener("close", () => {
+        document.body.classList.remove("avatar-dialog-open");
+      });
+      dialog.addEventListener("click", (e) => {
+        if (e.target === dialog) {
+          dialog.classList.remove("is-nudged");
+          void dialog.offsetWidth;
+          dialog.classList.add("is-nudged");
+        }
+      });
+
+      picker.addEventListener("change", () => {
+        const file = picker.files && picker.files[0];
+        if (!file) return;
+        if (!["image/png", "image/jpeg"].includes(file.type)) {
+          errorEl.textContent = "Solo se permiten imágenes PNG o JPG.";
+          errorEl.hidden = false;
+          return;
+        }
+        errorEl.hidden = true;
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            loadedImage = img;
+            baseScale = Math.max(canvas.width / img.width, canvas.height / img.height);
+            zoom = 1;
+            zoomRange.value = "1";
+            offsetX = 0;
+            offsetY = 0;
+            stage.hidden = false;
+            emptyHint.hidden = true;
+            saveBtn.disabled = false;
+            render();
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      });
+
+      zoomRange.addEventListener("input", () => {
+        zoom = parseFloat(zoomRange.value) || 1;
+        render();
+      });
+
+      const pointerDown = (x, y) => {
+        if (!loadedImage) return;
+        dragging = true;
+        startX = x - offsetX;
+        startY = y - offsetY;
+      };
+      const pointerMove = (x, y) => {
+        if (!dragging) return;
+        offsetX = x - startX;
+        offsetY = y - startY;
+        render();
+      };
+      const pointerUp = () => { dragging = false; };
+
+      canvas.addEventListener("mousedown", (e) => pointerDown(e.clientX, e.clientY));
+      window.addEventListener("mousemove", (e) => pointerMove(e.clientX, e.clientY));
+      window.addEventListener("mouseup", pointerUp);
+      canvas.addEventListener("touchstart", (e) => {
+        if (e.touches[0]) pointerDown(e.touches[0].clientX, e.touches[0].clientY);
+      }, { passive: true });
+      canvas.addEventListener("touchmove", (e) => {
+        if (dragging && e.touches[0]) {
+          e.preventDefault();
+          pointerMove(e.touches[0].clientX, e.touches[0].clientY);
+        }
+      }, { passive: false });
+      canvas.addEventListener("touchend", pointerUp);
+
+      saveBtn.addEventListener("click", () => {
+        if (!loadedImage) return;
+        const outCanvas = document.createElement("canvas");
+        outCanvas.width = 512;
+        outCanvas.height = 512;
+        const outCtx = outCanvas.getContext("2d");
+        const factor = outCanvas.width / canvas.width;
+        const scale = baseScale * zoom * factor;
+        const drawW = loadedImage.width * scale;
+        const drawH = loadedImage.height * scale;
+        const x = (outCanvas.width - drawW) / 2 + offsetX * factor;
+        const y = (outCanvas.height - drawH) / 2 + offsetY * factor;
+        outCtx.drawImage(loadedImage, x, y, drawW, drawH);
+
+        outCanvas.toBlob((blob) => {
+          if (!blob) return;
+          const croppedFile = new File([blob], "avatar.jpg", { type: "image/jpeg" });
+          const dt = new DataTransfer();
+          dt.items.add(croppedFile);
+          hiddenInput.files = dt.files;
+          dialog.close();
+          hiddenForm.requestSubmit();
+        }, "image/jpeg", 0.9);
+      });
+    })();
+  </script>
 </body>
 </html>

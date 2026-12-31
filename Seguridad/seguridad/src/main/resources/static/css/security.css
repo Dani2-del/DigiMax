@@ -1,3 +1,5 @@
+@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap');
+
 :root {
   color-scheme: light;
   --ink: #0f172a;
@@ -40,7 +42,7 @@ body {
 
 .security-nav-brand { position: sticky; left: 0; z-index: 1; display: inline-flex; flex: 0 0 auto; align-items: center; gap: 12px; margin-right: 8px; padding: 4px 18px 4px 4px; border-right: 1px solid rgba(255,255,255,.42); color: #fff; background: var(--nav); text-decoration: none; }
 .security-nav-brand-copy { display: grid; gap: 2px; line-height: 1.2; }
-.security-nav-brand-copy strong { color: #fff; font-size: 1.05rem; font-weight: 800; letter-spacing: -.03em; }
+.security-nav-brand-copy strong { font-family: "Space Grotesk", ui-sans-serif, system-ui, sans-serif; color: #fff; font-size: 1.05rem; font-weight: 700; letter-spacing: -.02em; }
 .security-nav-brand-copy small { color: #9aabc1; font-size: .72rem; }
 .security-nav-mark { display: block; width: 42px; height: 42px; flex: 0 0 auto; border-radius: 13px; box-shadow: 0 4px 13px rgba(0,0,0,.18); }
 .security-nav-links { display: flex; min-width: max-content; flex: 1 0 auto; align-items: center; justify-content: flex-end; gap: 4px; }

@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#0b1626">
   <title>Servicios — Digitrans</title>
   <link rel="stylesheet" th:href="@{/css/usuario.css}">
-  <link rel="stylesheet" th:href="@{/css/servicios.css(v=20261230-18)}">
+  <link rel="stylesheet" th:href="@{/css/servicios.css(v=20261230-19)}">
   <th:block th:replace="~{fragments/loading-indicator :: styles}"></th:block>
 </head>
 <body class="login-page services-page">
@@ -44,7 +44,11 @@
               <path d="M20.2 14.5A8.5 8.5 0 0 1 9.5 3.8a8.5 8.5 0 1 0 10.7 10.7Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
             </svg>
           </button>
-          <span class="services-account-badge"><span aria-hidden="true"></span><strong class="services-account-name" th:text="${nombreCuenta}">Nombre de la cuenta</strong></span>
+          <span class="services-account-badge">
+            <img th:if="${avatarData != null}" th:src="${avatarData}" alt="" class="services-account-avatar">
+            <span th:unless="${avatarData != null}" aria-hidden="true"></span>
+            <strong class="services-account-name" th:text="${nombreCuenta}">Nombre de la cuenta</strong>
+          </span>
         </div>
 
         <nav class="services-account-toolbar" aria-label="Accesos de cuenta">

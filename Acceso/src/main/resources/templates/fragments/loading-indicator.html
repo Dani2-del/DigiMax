@@ -1,13 +1,19 @@
 <th:block th:fragment="styles">
-    <link rel="stylesheet" th:href="@{/css/loading-indicator.css(v=20261212-1)}">
+    <link rel="stylesheet" th:href="@{/css/loading-indicator.css(v=20261230-1)}">
 </th:block>
 <th:block th:fragment="overlay">
     <div id="global-loading-overlay" class="global-loading-overlay" role="status" aria-live="polite" aria-hidden="true" aria-busy="false">
         <div class="global-loading-card" tabindex="-1">
-            <span class="global-loading-spinner" aria-hidden="true"></span>
-            <strong>Cargando...</strong>
-            <span>Estamos procesando tu solicitud</span>
+            <div class="digitrans-loader" aria-label="Cargando">
+                <div class="logo-mark" aria-hidden="true">
+                    <span class="logo-letter">D</span>
+                </div>
+                <div class="loader-text">
+                    Cargando<span class="dots"><span>.</span><span>.</span><span>.</span></span>
+                </div>
+            </div>
+            <span class="global-loading-subtitle">Estamos procesando tu solicitud</span>
         </div>
     </div>
-    <script th:src="@{/js/loading-indicator.js(v=20261214-1)}"></script>
+    <script th:src="@{/js/loading-indicator.js(v=20261230-1)}"></script>
 </th:block>

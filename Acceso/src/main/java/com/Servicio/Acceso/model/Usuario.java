@@ -57,6 +57,12 @@ public class Usuario {
     @Field("telefono")
     private String telefono;
 
+    @Field("avatar_data")
+    private String avatarData;
+
+    @Field("notificaciones_correo")
+    private boolean notificacionesCorreo = true;
+
     @Field("fecha_registro")
     private LocalDateTime fechaRegistro;
 
@@ -136,6 +142,12 @@ public class Usuario {
 
     public String getTelefono() { return telefono; }
     public void setTelefono(String telefono) { this.telefono = telefono; }
+
+    public String getAvatarData() { return avatarData; }
+    public void setAvatarData(String avatarData) { this.avatarData = avatarData; }
+
+    public boolean isNotificacionesCorreo() { return notificacionesCorreo; }
+    public void setNotificacionesCorreo(boolean notificacionesCorreo) { this.notificacionesCorreo = notificacionesCorreo; }
 
     public LocalDateTime getFechaRegistro() { return fechaRegistro; }
     public void setFechaRegistro(LocalDateTime fechaRegistro) { this.fechaRegistro = fechaRegistro; }

@@ -174,18 +174,31 @@ img { max-width: 100%; display: block; }
   inset: 0;
   width: 100%;
   height: 100%;
-  background-image: url("/images/digitrans_bg_naranja.jpg");
+  overflow: hidden;
+  background-image: url("/images/services-bg.jpg");
   background-size: cover;
-  background-position: center 52%;
+  background-position: center center;
   opacity: 1;
+}
+
+.hero-bg-video {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center center;
+  pointer-events: none;
 }
 
 .hero-illustration::after {
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(90deg, rgba(15, 23, 42, 0.93) 0%, rgba(15, 23, 42, 0.84) 35%, rgba(15, 23, 42, 0.55) 68%, rgba(15, 23, 42, 0.42) 100%),
-              linear-gradient(0deg, rgba(15, 23, 42, 0.5) 0%, transparent 48%);
+  z-index: 1;
+  background: linear-gradient(90deg, rgba(15, 23, 42, 0.88) 0%, rgba(15, 23, 42, 0.72) 38%, rgba(15, 23, 42, 0.42) 68%, rgba(15, 23, 42, 0.30) 100%),
+              linear-gradient(0deg, rgba(15, 23, 42, 0.48) 0%, transparent 48%);
 }
 
 .landing-footer {
@@ -751,6 +764,7 @@ img { max-width: 100%; display: block; }
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
+  .hero-bg-video { display: none; }
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
@@ -784,7 +798,7 @@ img { max-width: 100%; display: block; }
 .preview-service small{color:var(--piedra-soft);font-size:.73rem}
 .preview-service>span:last-child{color:#8A94A5}
 .preview-service-icon{display:grid;width:38px;height:38px;place-items:center;border-radius:11px;font-family:var(--font-display);font-size:1.08rem;font-weight:700}
-.transport-icon{color:var(--coral);background:var(--mango-soft)}.wallet-icon{color:#7352C7;background:#F2EDFF}.recharge-icon{color:#087F8C;background:#E8F7F8}
+.transport-icon{color:var(--coral);background:var(--mango-soft)}.wallet-icon{color:#059669;background:#ECFDF5}.recharge-icon{color:#7c3aed;background:#F3E8FF}.streaming-icon{color:#2563eb;background:#EFF6FF}.games-icon{color:#e11d48;background:#FFE4E6}
 .preview-footer{justify-content:space-between;margin:17px 3px 0;padding-top:13px;border-top:1px solid #E8EAF0;color:var(--piedra-soft);font-size:.7rem}
 .preview-footer strong{color:var(--tinta)}
 .preview-orbit{position:absolute;z-index:1;display:block;border:1px solid rgba(251,133,0,.45);border-radius:50%;pointer-events:none}
@@ -805,6 +819,23 @@ img { max-width: 100%; display: block; }
 .landing-section-head-centered p{margin-right:auto;margin-left:auto}
 .services-section{background:#F7F8FB}
 .landing-service-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.landing-service-grid-five{grid-template-columns:repeat(6,minmax(0,1fr))}
+.landing-service-grid-five > .landing-service-card{grid-column:span 2}
+.landing-service-grid-five > .landing-service-card:nth-child(4),
+.landing-service-grid-five > .landing-service-card:nth-child(5){grid-column:span 3}
+@media (max-width: 960px){
+  .landing-service-grid-five{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .landing-service-grid-five > .landing-service-card,
+  .landing-service-grid-five > .landing-service-card:nth-child(4),
+  .landing-service-grid-five > .landing-service-card:nth-child(5){grid-column:auto}
+}
+@media (max-width: 640px){
+  .landing-service-grid-five{grid-template-columns:1fr}
+}
+.upcoming-icon svg{width:22px;height:22px;display:block}
+.upcoming-icon-sec{color:#ea580c;background:#fff7ed}
+.upcoming-icon-msg{color:#2563eb;background:#eff6ff}
+.upcoming-badge-active{color:#166534;background:#dcfce7}
 .landing-service-card{display:flex;min-height:300px;flex-direction:column;align-items:flex-start;padding:25px;border:1px solid var(--linea);border-top:4px solid var(--service-accent);border-radius:18px;background:#fff;box-shadow:0 12px 32px rgba(15,23,42,.045);transition:transform .2s ease,box-shadow .2s ease}
 .landing-service-grid > .landing-service-card:first-child{--service-accent:var(--coral)!important}
 .landing-service-card:hover{transform:translateY(-5px);box-shadow:0 20px 40px rgba(15,23,42,.1)}

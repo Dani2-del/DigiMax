@@ -791,6 +791,15 @@ body.login-page .services-page-shell { display: block; padding: 0; }
   background: rgba(255, 255, 255, .08);
 }
 
+.services-account-avatar {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex-shrink: 0;
+  border: 1px solid rgba(255, 255, 255, .45);
+}
+
 .services-theme-toggle {
   display: inline-grid;
   place-items: center;

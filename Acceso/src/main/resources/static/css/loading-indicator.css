@@ -30,42 +30,96 @@ body.global-loading-active {
 .global-loading-card {
     display: grid;
     justify-items: center;
-    gap: 10px;
-    min-width: 210px;
-    padding: 24px 30px;
+    gap: 8px;
+    min-width: 220px;
+    padding: 26px 32px;
     border: 1px solid rgba(15, 23, 42, 0.12);
-    border-radius: 18px;
-    background: #fff;
-    box-shadow: 0 18px 55px rgba(15, 23, 42, 0.16);
+    border-radius: 22px;
+    background: rgba(255, 255, 255, 0.96);
+    box-shadow: 0 22px 58px rgba(15, 23, 42, 0.22);
     color: #1E293B;
-    font-family: inherit;
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     text-align: center;
 }
 
-.global-loading-card strong {
-    color: #0F172A;
-    font-size: 17px;
-}
-
-.global-loading-card > span:last-child {
-    color: #718096;
+.global-loading-subtitle {
+    color: #64748b;
     font-size: 13px;
 }
 
-.global-loading-spinner {
-    width: 46px;
-    height: 46px;
-    border: 4px solid #E2E8F0;
-    border-top-color: #FB8500;
-    border-right-color: #334155;
-    border-radius: 50%;
-    animation: global-loading-spin 850ms linear infinite;
+.digitrans-loader {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    background: transparent;
 }
 
-@keyframes global-loading-spin {
-    to {
-        transform: rotate(360deg);
-    }
+.digitrans-loader .logo-mark {
+    position: relative;
+    width: 72px;
+    height: 72px;
+    background-color: #0B1221;
+    border-radius: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    box-shadow: 0 10px 24px rgba(11, 18, 33, 0.22);
+}
+
+.digitrans-loader .logo-letter {
+    color: #FFFFFF;
+    font-size: 42px;
+    font-weight: 800;
+    line-height: 1;
+    user-select: none;
+}
+
+.digitrans-loader .logo-mark::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 60%;
+    height: 100%;
+    background: linear-gradient(
+        115deg,
+        transparent 0%,
+        rgba(255, 255, 255, 0.08) 40%,
+        rgba(255, 255, 255, 0.38) 50%,
+        rgba(255, 255, 255, 0.08) 60%,
+        transparent 100%
+    );
+    animation: digitrans-shimmer 2.2s infinite ease-in-out;
+}
+
+@keyframes digitrans-shimmer {
+    0% { left: -100%; }
+    55%, 100% { left: 160%; }
+}
+
+.digitrans-loader .loader-text {
+    color: #0B1221;
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    display: flex;
+    align-items: center;
+}
+
+.digitrans-loader .dots span {
+    animation: digitrans-blink 1.4s infinite both;
+    font-weight: 800;
+}
+
+.digitrans-loader .dots span:nth-child(2) { animation-delay: 0.2s; }
+.digitrans-loader .dots span:nth-child(3) { animation-delay: 0.4s; }
+
+@keyframes digitrans-blink {
+    0%, 80%, 100% { opacity: 0.2; }
+    40% { opacity: 1; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -73,7 +127,8 @@ body.global-loading-active {
         transition: none;
     }
 
-    .global-loading-spinner {
-        animation-duration: 1800ms;
+    .digitrans-loader .logo-mark::after,
+    .digitrans-loader .dots span {
+        animation: none;
     }
 }

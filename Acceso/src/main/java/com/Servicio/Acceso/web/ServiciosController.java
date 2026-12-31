@@ -72,6 +72,7 @@ public class ServiciosController {
                 .filter(StringUtils::hasText)
                 .orElse(authentication.getName());
         model.addAttribute("nombreCuenta", nombreCuenta);
+        model.addAttribute("avatarData", usuario != null ? usuario.getAvatarData() : null);
         model.addAttribute("mostrarAvisoMfa", usuario != null && !usuario.isMfaEnabled()
                 && !Boolean.TRUE.equals(session.getAttribute(MFA_RECOMMENDATION_DISMISSED)));
         model.addAttribute("esAdministradorGlobal", authentication.getAuthorities().stream()

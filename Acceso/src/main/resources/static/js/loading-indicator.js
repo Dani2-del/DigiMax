@@ -75,12 +75,17 @@
         shownAt = Date.now();
     }
 
-    function beginLoading() {
+    function beginLoading(immediate) {
         activeActions += 1;
         clearTimeout(hideTimer);
 
         if (activeActions === 1) {
-            showTimer = setTimeout(showOverlay, SHOW_DELAY_MS);
+            if (immediate) {
+                clearTimeout(showTimer);
+                showOverlay();
+            } else {
+                showTimer = setTimeout(showOverlay, SHOW_DELAY_MS);
+            }
         }
 
         let completed = false;
@@ -115,8 +120,11 @@
         };
     }
 
-    function isInternalNavigation(link) {
-        if (!link || link.hasAttribute('download') || link.target && link.target !== '_self') {
+    function isInternalNavigation(link, event) {
+        if (!link || link.hasAttribute('download') || (link.target && link.target !== '_self')) {
+            return false;
+        }
+        if (event && (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0)) {
             return false;
         }
 
@@ -127,32 +135,33 @@
             return false;
         }
 
-        if (destination.origin !== window.location.origin) {
+        if (destination.protocol !== 'http:' && destination.protocol !== 'https:') {
             return false;
         }
 
-        return !(destination.pathname === window.location.pathname
+        return !(destination.origin === window.location.origin
+            && destination.pathname === window.location.pathname
             && destination.search === window.location.search
             && destination.hash);
     }
 
     document.addEventListener('click', function (event) {
         const link = event.target.closest('a[href]');
-        if (link && !event.defaultPrevented && isInternalNavigation(link)) {
-            beginLoading();
+        if (link && !event.defaultPrevented && isInternalNavigation(link, event)) {
+            beginLoading(true);
             return;
         }
 
         const button = event.target.closest('button[onclick], [role="button"][onclick]');
         if (button && !event.defaultPrevented
                 && /\b(?:window\.)?location(?:\.href)?\s*(?:=|\.assign\(|\.replace\()/i.test(button.getAttribute('onclick'))) {
-            beginLoading();
+            beginLoading(true);
         }
     });
 
     document.addEventListener('submit', function (event) {
         if (!event.defaultPrevented && event.target.method !== 'dialog') {
-            beginLoading();
+            beginLoading(true);
         }
     });
 
@@ -238,7 +247,7 @@
     }
 
     window.addEventListener('pageshow', function (event) {
-        if (event.persisted) {
+        if (event.persisted || activeActions > 0 || overlay.classList.contains('is-visible')) {
             activeActions = 0;
             clearTimeout(showTimer);
             clearTimeout(hideTimer);
@@ -246,7 +255,6 @@
             overlay.classList.remove('is-visible');
             overlay.setAttribute('aria-hidden', 'true');
             overlay.setAttribute('aria-busy', 'false');
-            activeActions = 0;
             scheduleUnblock(0);
         }
     });

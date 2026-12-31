@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Digitrans Loader</title>
+  <style>
+    /* Contenedor transparente centrado */
+    .digitrans-loader {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      background: transparent;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    /* Ícono de la D (si usas tu imagen, ponla dentro y quita el fondo/texto) */
+    .logo-mark {
+      position: relative;
+      width: 72px;
+      height: 72px;
+      background-color: #0B1221; /* Azul marino oscuro de tu logo */
+      border-radius: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden; /* Recorta el brillo a la forma redondeada */
+      box-shadow: 0 8px 20px rgba(11, 18, 33, 0.12);
+    }
+
+    .logo-letter {
+      color: #FFFFFF;
+      font-size: 42px;
+      font-weight: 800;
+      line-height: 1;
+      user-select: none;
+    }
+
+    /* Efecto Shimmer / Destello diagonal */
+    .logo-mark::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: -100%;
+      width: 60%;
+      height: 100%;
+      background: linear-gradient(
+        115deg,
+        transparent 0%,
+        rgba(255, 255, 255, 0.08) 40%,
+        rgba(255, 255, 255, 0.38) 50%,
+        rgba(255, 255, 255, 0.08) 60%,
+        transparent 100%
+      );
+      animation: shimmer 2.2s infinite ease-in-out;
+    }
+
+    @keyframes shimmer {
+      0% {
+        left: -100%;
+      }
+      55%, 100% {
+        left: 160%;
+      }
+    }
+
+    /* Texto "Cargando..." */
+    .loader-text {
+      color: #0B1221; /* Cámbialo a #FFFFFF si lo pondrás sobre fondo oscuro */
+      font-size: 15px;
+      font-weight: 500;
+      letter-spacing: 0.04em;
+      display: flex;
+      align-items: center;
+    }
+
+    /* Puntos animados */
+    .dots span {
+      animation: blink 1.4s infinite both;
+      font-weight: 700;
+    }
+
+    .dots span:nth-child(2) {
+      animation-delay: 0.2s;
+    }
+
+    .dots span:nth-child(3) {
+      animation-delay: 0.4s;
+    }
+
+    @keyframes blink {
+      0%, 80%, 100% { opacity: 0.2; }
+      40% { opacity: 1; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="digitrans-loader" role="status" aria-label="Cargando">
+    <div class="logo-mark">
+      <!-- Si prefieres usar tu SVG/PNG exacto, reemplaza este span por:
+           <img src="digitrans-mark.svg" alt="Digitrans" style="width:100%; height:100%; object-fit:contain;"> -->
+      <span class="logo-letter">D</span>
+    </div>
+    <div class="loader-text">
+      Cargando<span class="dots"><span>.</span><span>.</span><span>.</span></span>
+    </div>
+  </div>
+
+</body>
+</html>
