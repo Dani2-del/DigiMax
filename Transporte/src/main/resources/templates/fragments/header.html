@@ -1,17 +1,16 @@
 <header class="navbar">
     <div class="navbar-left">
-        <img src="/images/digitrans-mark.svg" alt="Digitrans Logo" class="logo" >
+        <a th:href="@{/menu}" class="navbar-brand-link" aria-label="Digitrans, ir al menú de Transporte">
+            <img src="/images/digitrans-mark.svg" alt="Digitrans Logo" class="logo">
             <h1>Digitrans</h1>
-
-        
+        </a>
+        <span class="navbar-divider" aria-hidden="true"></span>
         <div class="brand">
-            
-            <nav class="sub-links">
-                <a th:href="@{/recarga}">Recargas</a> •
-                <a th:href="@{/tarjetas}">Tarjetas</a> •
-                <a th:href="@{/historial}">Historial</a> •
+            <nav class="sub-links" aria-label="Navegación de Transporte">
+                <a th:href="@{/recarga}">Recargas</a>
+                <a th:href="@{/tarjetas}">Tarjetas</a>
+                <a th:href="@{/historial}">Historial</a>
                 <a th:href="${serviciosUrl}">Volver a servicios</a>
-
             </nav>
         </div>
     </div>

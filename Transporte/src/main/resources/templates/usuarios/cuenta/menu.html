@@ -6,7 +6,7 @@
   <meta name="theme-color"
         th:content="${esTransmilenio ? '#C8102E' : (esTransmetro ? '#12A842' : '#0F3948')}" />
   <title>Mi espacio - Digitrans</title>
-  <link rel="stylesheet" th:href="@{/css/usuario.css(v=20261219-navbar-fix)}" />
+  <link rel="stylesheet" th:href="@{/css/usuario.css(v=20261231-3)}" />
   <link rel="stylesheet" th:href="@{/css/avisos.css(v=20261015-2)}" />
     <th:block th:replace="~{fragments/loading-indicator :: styles}"></th:block>
 </head>
@@ -14,12 +14,30 @@
   <div class="page">
     <div th:replace="~{fragments/header :: header}"></div>
 
-    <main class="user-dashboard">
+    <main class="user-dashboard user-dashboard-bento">
+      <div class="dashboard-bento-top">
       <section class="dashboard-welcome">
         <div class="welcome-copy">
           <span class="dashboard-eyebrow">TU ESPACIO Digitrans</span>
           <h1>Hola, <span th:text="${usuario.nombre != null && !usuario.nombre.isBlank() ? usuario.nombre : 'viajero'}">viajero</span></h1>
           <p>Estás usando <strong th:text="${sistemaActual.nombre}">Transcaribe</strong>. Aquí tienes tus tarjetas y movimientos de ese sistema.</p>
+          <div class="sitm-inline-bar" th:attr="data-sistema=${sistemaActual}" aria-label="Sistema de transporte activo">
+            <span class="sitm-inline-pill"><i aria-hidden="true"></i> <strong th:text="${sistemaActual.nombre}">Transcaribe</strong></span>
+            <form th:if="${usuario.role == 'ROLE_ADMIN'}" th:action="@{/menu/sistema}" method="post" class="sitm-inline-form">
+              <label for="sistema" class="sr-only">Cambiar sistema</label>
+              <select id="sistema" name="sistema">
+                <option th:each="sistema : ${sistemasTransporte}"
+                        th:value="${sistema}"
+                        th:text="${sistema.nombre}"
+                        th:selected="${sistema == sistemaActual}"></option>
+              </select>
+              <input type="hidden" name="primeraConfirmacion" value="true">
+              <button type="submit">Cambiar</button>
+            </form>
+          </div>
+          <p th:if="${param.error}" class="choice-alert" role="alert">
+            No se pudo confirmar el cambio. Selecciona el sistema e inténtalo de nuevo.
+          </p>
         </div>
         <div class="welcome-mark" aria-hidden="true">
           <svg viewBox="0 0 120 120" fill="none">
@@ -30,38 +48,6 @@
             <path d="M60 12v12M108 60H96M60 108V96M12 60h12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
           </svg>
         </div>
-      </section>
-
-      <section th:attr="data-sistema=${sistemaActual}" aria-label="Sistema de transporte activo">
-        <p>Sistema seleccionado: <strong th:text="${sistemaActual.nombre}">Transcaribe</strong></p>
-        <p th:if="${param.error}" class="choice-alert" role="alert">
-          No se pudo confirmar el cambio. Selecciona el sistema e inténtalo de nuevo.
-        </p>
-        <form th:if="${usuario.role == 'ROLE_ADMIN'}" th:action="@{/menu/sistema}" method="post">
-          <label for="sistema">Cambiar sistema:</label>
-          <select id="sistema" name="sistema">
-            <option th:each="sistema : ${sistemasTransporte}"
-                    th:value="${sistema}"
-                    th:text="${sistema.nombre}"
-                    th:selected="${sistema == sistemaActual}"></option>
-          </select>
-          <input type="hidden" name="primeraConfirmacion" value="true">
-          <button type="submit">Cambiar sistema</button>
-        </form>
-        <section th:if="${confirmarCambioAdmin}" class="admin-sitm-confirmation" aria-live="polite">
-          <p class="choice-eyebrow">CONFIRMA EL CAMBIO</p>
-          <h2>¿Cambiar el sistema de administración?</h2>
-          <p>Vas a cambiar el contexto actual a <strong th:text="${sistemaPendienteAdmin.nombre}">Transcaribe</strong>.</p>
-          <div class="choice-actions confirmation-actions">
-            <a class="secondary-action" th:href="@{/menu}">Cancelar</a>
-            <form th:action="@{/menu/sistema/confirmar}" method="post">
-              <input type="hidden" th:if="${_csrf}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
-              <input type="hidden" name="sistema" th:value="${sistemaPendienteAdmin.name()}">
-              <input type="hidden" name="segundaConfirmacion" value="true">
-              <button class="primary-action" type="submit">Sí, cambiar sistema</button>
-            </form>
-          </div>
-        </section>
       </section>
 
       <section class="dashboard-summary" aria-label="Resumen de cuenta">
@@ -83,6 +69,22 @@
         </a>
         <span class="summary-orbit summary-orbit-one" aria-hidden="true"></span>
         <span class="summary-orbit summary-orbit-two" aria-hidden="true"></span>
+      </section>
+      </div>
+
+      <section th:if="${confirmarCambioAdmin}" class="admin-sitm-confirmation" aria-live="polite">
+        <p class="choice-eyebrow">CONFIRMA EL CAMBIO</p>
+        <h2>¿Cambiar el sistema de administración?</h2>
+        <p>Vas a cambiar el contexto actual a <strong th:text="${sistemaPendienteAdmin.nombre}">Transcaribe</strong>.</p>
+        <div class="choice-actions confirmation-actions">
+          <a class="secondary-action" th:href="@{/menu}">Cancelar</a>
+          <form th:action="@{/menu/sistema/confirmar}" method="post">
+            <input type="hidden" th:if="${_csrf}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+            <input type="hidden" name="sistema" th:value="${sistemaPendienteAdmin.name()}">
+            <input type="hidden" name="segundaConfirmacion" value="true">
+            <button class="primary-action" type="submit">Sí, cambiar sistema</button>
+          </form>
+        </div>
       </section>
 
       <section class="dashboard-section">
