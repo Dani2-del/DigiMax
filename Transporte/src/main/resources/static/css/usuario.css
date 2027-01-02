@@ -3344,6 +3344,8 @@ body[data-sistema="TRANSMETRO"] .page > .navbar {
 }
 
 .user-dashboard-bento .dashboard-action {
+  --sitm-icon-bg: linear-gradient(135deg, #fb8500, #ea580c);
+  --sitm-icon-accent: #ea580c;
   position: relative;
   display: grid;
   grid-template-columns: 48px minmax(0, 1fr) 28px;
@@ -3358,8 +3360,19 @@ body[data-sistema="TRANSMETRO"] .page > .navbar {
   transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.24s ease, border-color 0.24s ease;
 }
 
+body[data-sistema="TRANSMILENIO"] .user-dashboard-bento .dashboard-action {
+  --sitm-icon-bg: linear-gradient(135deg, #ef4444, #b91c1c);
+  --sitm-icon-accent: #dc2626;
+}
+
+body[data-sistema="TRANSMETRO"] .user-dashboard-bento .dashboard-action {
+  --sitm-icon-bg: linear-gradient(135deg, #16a34a, #047857);
+  --sitm-icon-accent: #16a34a;
+}
+
 .user-dashboard-bento .dashboard-action:not(.is-disabled):hover {
   transform: translateY(-4px) scale(1.028);
+  border-color: color-mix(in srgb, var(--sitm-icon-accent) 45%, white);
   box-shadow: 0 22px 44px rgba(15, 23, 42, 0.14);
 }
 
@@ -3367,20 +3380,19 @@ body[data-sistema="TRANSMETRO"] .page > .navbar {
   width: 48px;
   height: 48px;
   border-radius: 15px;
+  background: var(--sitm-icon-bg);
   color: #ffffff;
   box-shadow: 0 8px 18px rgba(15, 23, 42, 0.16);
   transition: transform 0.24s ease;
 }
 
+.user-dashboard-bento .dashboard-action .action-arrow {
+  color: var(--sitm-icon-accent);
+}
+
 .user-dashboard-bento .dashboard-action:not(.is-disabled):hover .action-icon {
   transform: scale(1.08) rotate(-4deg);
 }
-
-.user-dashboard-bento .action-recharge .action-icon { background: linear-gradient(135deg, #fb8500, #ea580c); }
-.user-dashboard-bento .action-cards .action-icon { background: linear-gradient(135deg, #0ea5e9, #0284c7); }
-.user-dashboard-bento .action-history .action-icon { background: linear-gradient(135deg, #8b5cf6, #6d28d9); }
-.user-dashboard-bento .action-routes .action-icon { background: linear-gradient(135deg, #10b981, #059669); }
-.user-dashboard-bento .action-alerts .action-icon { background: linear-gradient(135deg, #f43f5e, #e11d48); }
 
 .user-dashboard-bento .action-copy strong {
   font-size: 0.98rem;
@@ -3413,5 +3425,107 @@ body[data-sistema="TRANSMETRO"] .page > .navbar {
 @media (max-width: 620px) {
   .user-dashboard-bento .dashboard-actions {
     grid-template-columns: 1fr;
+  }
+}
+
+/* =============================================================
+   ANIMACIONES DE BUS Y TARJETA EN EL MENÚ DE TRANSPORTE
+   ============================================================= */
+.welcome-bus-scene {
+  width: 148px;
+  height: 106px;
+  flex: 0 0 148px;
+  display: grid;
+  place-items: center;
+  color: #ffffff;
+}
+
+.welcome-bus-scene svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.welcome-bus-group {
+  animation: tr-bus-cruise 2.8s ease-in-out infinite;
+}
+
+.welcome-road-line {
+  animation: tr-road-scroll 1.2s linear infinite;
+}
+
+.welcome-headlight {
+  animation: tr-headlight-pulse 1.6s ease-in-out infinite;
+}
+
+.user-dashboard-bento .dashboard-summary {
+  position: relative;
+  overflow: hidden;
+}
+
+.summary-floating-card {
+  position: absolute;
+  right: 18px;
+  bottom: 16px;
+  width: 96px;
+  height: 66px;
+  pointer-events: none;
+  animation: tr-card-float 3.4s ease-in-out infinite;
+}
+
+.summary-floating-card svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.card-wave-1 {
+  animation: tr-card-wave 1.8s ease-in-out infinite;
+}
+
+.card-wave-2 {
+  animation: tr-card-wave 1.8s ease-in-out 0.35s infinite;
+}
+
+.menu-page .ride-icon svg {
+  animation: tr-bus-cruise 2.6s ease-in-out infinite;
+}
+
+@keyframes tr-bus-cruise {
+  0%, 100% { transform: translateX(-4px) translateY(0); }
+  50% { transform: translateX(5px) translateY(-2.5px); }
+}
+
+@keyframes tr-road-scroll {
+  from { stroke-dashoffset: 0; }
+  to { stroke-dashoffset: -30; }
+}
+
+@keyframes tr-headlight-pulse {
+  0%, 100% { opacity: 0.55; }
+  50% { opacity: 1; }
+}
+
+@keyframes tr-card-float {
+  0%, 100% { transform: translateY(0) rotate(-4deg); }
+  50% { transform: translateY(-6px) rotate(3deg); }
+}
+
+@keyframes tr-card-wave {
+  0%, 100% { opacity: 0.35; }
+  50% { opacity: 1; }
+}
+
+@media (max-width: 560px) {
+  .welcome-bus-scene {
+    width: 108px;
+    height: 82px;
+    flex-basis: 108px;
+  }
+  .summary-floating-card {
+    width: 76px;
+    height: 52px;
+    right: 12px;
+    bottom: 12px;
   }
 }

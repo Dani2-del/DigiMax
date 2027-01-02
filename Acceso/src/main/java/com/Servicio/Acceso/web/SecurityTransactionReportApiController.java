@@ -105,6 +105,32 @@ public class SecurityTransactionReportApiController {
                 .map(SecurityTransactionReportApiController::toResponse).toList();
     }
 
+    @GetMapping("/billetera")
+    public List<ReportResponse> walletQueue(
+            @AuthenticationPrincipal AuthenticatedUserPrincipal principal,
+            @RequestHeader(name = AccountSecurityApiController.SERVICE_KEY_HEADER, required = false) String suppliedKey) {
+        requireServiceKey(suppliedKey);
+        requireWalletModeratorOrAdmin(principal);
+        return reports.findTop200ByServicioOrderByCreatedAtDesc("BILLETERA").stream()
+                .map(SecurityTransactionReportApiController::toResponse).toList();
+    }
+
+    @PatchMapping("/billetera")
+    @PostMapping("/billetera/actualizar")
+    public ReportResponse updateWalletReport(
+            @AuthenticationPrincipal AuthenticatedUserPrincipal principal,
+            @RequestHeader(name = AccountSecurityApiController.SERVICE_KEY_HEADER, required = false) String suppliedKey,
+            @Valid @RequestBody UpdateReportRequest request) {
+        requireServiceKey(suppliedKey);
+        requireWalletModeratorOrAdmin(principal);
+        SecurityTransactionReport report = reports.findById(request.id())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        if (!"BILLETERA".equalsIgnoreCase(report.getServicio())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Solo puedes gestionar reportes de Billetera.");
+        }
+        return applyReportUpdate(report, request);
+    }
+
     @PatchMapping("/admin")
     public ReportResponse update(
             @AuthenticationPrincipal AuthenticatedUserPrincipal principal,
@@ -114,6 +140,10 @@ public class SecurityTransactionReportApiController {
         requireAdministrator(principal);
         SecurityTransactionReport report = reports.findById(request.id())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        return applyReportUpdate(report, request);
+    }
+
+    private ReportResponse applyReportUpdate(SecurityTransactionReport report, UpdateReportRequest request) {
         if (!List.of(SecurityTransactionReport.IN_REVIEW, SecurityTransactionReport.RESOLVED,
                 SecurityTransactionReport.REJECTED).contains(request.estado())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Estado de reporte no válido.");
@@ -143,6 +173,19 @@ public class SecurityTransactionReportApiController {
     private static void requireAdministrator(AuthenticatedUserPrincipal principal) {
         if (principal == null || !"ROLE_ADMIN".equals(principal.role())) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+        }
+    }
+
+    private static void requireWalletModeratorOrAdmin(AuthenticatedUserPrincipal principal) {
+        if (principal == null) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+        }
+        boolean admin = "ROLE_ADMIN".equals(principal.role());
+        boolean walletModerator = "ROLE_MODERATOR".equals(principal.role())
+                && "BILLETERA".equalsIgnoreCase(principal.serviceAssignment());
+        if (!admin && !walletModerator) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                    "Solo moderadores de Billetera o administradores pueden gestionar estos reportes.");
         }
     }
 

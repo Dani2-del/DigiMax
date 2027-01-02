@@ -11,6 +11,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.stereotype.Controller;
@@ -60,11 +61,16 @@ public class ServiceLandingController {
     @GetMapping("/")
     public String index(
             @AuthenticationPrincipal AuthenticatedIdentity identity,
+            Authentication authentication,
             @RequestAttribute("_csrf") CsrfToken csrfToken,
             Model model) {
         csrfToken.getToken();
         model.addAttribute("_csrf", csrfToken);
         model.addAttribute("identity", identity);
+        boolean puedeAdministrar = authentication != null && authentication.getAuthorities().stream()
+                .anyMatch(authority -> "MODERATOR_RECARGAS_MOVIL".equals(authority.getAuthority())
+                        || "ROLE_ADMIN".equals(authority.getAuthority()));
+        model.addAttribute("puedeAdministrar", puedeAdministrar);
         var operators = recargasService.operadoresActivos();
         var packages = recargasService.paquetesActivos(operators);
         model.addAttribute("operadores", operators);

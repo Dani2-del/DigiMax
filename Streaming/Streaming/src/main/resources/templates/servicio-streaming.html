@@ -4,18 +4,56 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Streaming | Digitrans</title>
-    <link rel="stylesheet" th:href="@{/css/streaming.css}">
+    <link rel="stylesheet" th:href="@{/css/streaming.css(v=20270101-5)}">
 </head>
-<body>
+<body class="streaming-home">
+<div class="streaming-ambient-icons" aria-hidden="true">
+    <span class="streaming-ambient-item is-1">
+        <svg viewBox="0 0 24 24" fill="none">
+            <rect x="3" y="5" width="18" height="14" rx="3" stroke="currentColor" stroke-width="1.7"/>
+            <path d="M7 5v14M17 5v14M3 9.5h4M3 14.5h4M17 9.5h4M17 14.5h4" stroke="currentColor" stroke-width="1.6"/>
+            <path d="m10.5 9.5 4.2 2.5-4.2 2.5V9.5Z" fill="currentColor"/>
+        </svg>
+    </span>
+    <span class="streaming-ambient-item is-2">
+        <svg viewBox="0 0 24 24" fill="none">
+            <path d="M4 9h16v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V9Z" stroke="currentColor" stroke-width="1.7"/>
+            <path d="M4 9 19 4.5l1 3.5L5 12" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+        </svg>
+    </span>
+    <span class="streaming-ambient-item is-3">
+        <svg viewBox="0 0 24 24" fill="none">
+            <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.7"/>
+            <path d="m10 8.8 5.5 3.2-5.5 3.2V8.8Z" fill="currentColor"/>
+        </svg>
+    </span>
+    <span class="streaming-ambient-item is-4">
+        <svg viewBox="0 0 24 24" fill="none">
+            <path d="M9 18V6l10-2v12" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="6.5" cy="18" r="2.5" stroke="currentColor" stroke-width="1.7"/>
+            <circle cx="16.5" cy="16" r="2.5" stroke="currentColor" stroke-width="1.7"/>
+        </svg>
+    </span>
+</div>
 <nav th:replace="~{fragments/nav-usuario :: navUsuario}"></nav>
 
 <main>
-    <header class="hero" id="inicio">
-        <div>
-            <h1>Servicios de streaming</h1>
-            <p th:text="${'Hola, ' + (identity.name() != null ? identity.name() : identity.email()) + '.'}">Hola.</p>
-            <p>Al aprobarse el pago te enviamos el código de activación a
-                <strong th:text="${identity.email()}">tu correo</strong>.</p>
+    <header class="hero streaming-hero" id="inicio">
+        <div class="streaming-hero-copy">
+            <span class="streaming-hero-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none">
+                    <rect x="3" y="5" width="18" height="14" rx="3" stroke="currentColor" stroke-width="1.8"/>
+                    <path d="M7 5v14M17 5v14M3 9.5h4M3 14.5h4M17 9.5h4M17 14.5h4" stroke="currentColor" stroke-width="1.6"/>
+                    <path d="m10.5 9.5 4.2 2.5-4.2 2.5V9.5Z" fill="currentColor"/>
+                </svg>
+            </span>
+            <div>
+                <p class="eyebrow">DIGITRANS · ENTRETENIMIENTO</p>
+                <h1>Servicios de streaming</h1>
+                <p th:text="${'Hola, ' + (identity.name() != null ? identity.name() : identity.email()) + '.'}">Hola.</p>
+                <p>Al aprobarse el pago te enviamos el código de activación a
+                    <strong th:text="${identity.email()}">tu correo</strong>.</p>
+            </div>
         </div>
         <div class="service-header-actions">
             <a class="service-header-action" th:if="${puedeAdministrar}" th:href="@{/admin}"
@@ -28,11 +66,20 @@
 
     <section id="catalogo">
         <div class="section-heading">
-            <div>
-                <h2>Catálogo</h2>
-                <p>Elige una plataforma para ver sus planes o abre el catálogo completo.</p>
+            <div class="section-title-group">
+                <span class="section-badge-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none">
+                        <rect x="3" y="5" width="18" height="14" rx="3" stroke="currentColor" stroke-width="1.8"/>
+                        <path d="M7 5v14M17 5v14" stroke="currentColor" stroke-width="1.6"/>
+                        <path d="m10.5 9.5 4.2 2.5-4.2 2.5V9.5Z" fill="currentColor"/>
+                    </svg>
+                </span>
+                <div>
+                    <h2>Catálogo</h2>
+                    <p>Elige una plataforma para ver sus planes o abre el catálogo completo.</p>
+                </div>
             </div>
-            <a class="btn secondary small" th:href="@{/catalogo}">Ver catálogo completo</a>
+            <a class="btn secondary small" th:href="@{/catalogo}">Ver catálogo completo &#8594;</a>
         </div>
         <div th:replace="~{fragments/plataformas :: selector(${resumenes})}"></div>
         <p class="empty" th:if="${resumenes.isEmpty()}">Por ahora no hay planes disponibles.</p>
@@ -40,9 +87,18 @@
 
     <section id="activar">
         <div class="section-heading">
-            <div>
-                <h2>Activar un código</h2>
-                <p>Escribe el código que llegó a tu correo después de pagar.</p>
+            <div class="section-title-group">
+                <span class="section-badge-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none">
+                        <path d="M4 9a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v1.5a1.5 1.5 0 0 0 0 3V15a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-1.5a1.5 1.5 0 0 0 0-3V9Z"
+                              stroke="currentColor" stroke-width="1.8"/>
+                        <path d="M9.5 12h5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                    </svg>
+                </span>
+                <div>
+                    <h2>Activar un código</h2>
+                    <p>Escribe el código que llegó a tu correo después de pagar.</p>
+                </div>
             </div>
         </div>
         <form class="activate-form" method="post" th:action="@{/activar}">
@@ -58,13 +114,21 @@
 
     <section id="suscripciones">
         <div class="section-heading">
-            <div>
-                <h2>Mis suscripciones</h2>
-                <p>Servicios que ya activaste.</p>
+            <div class="section-title-group">
+                <span class="section-badge-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none">
+                        <path d="m12 4 2.4 4.9 5.4.8-3.9 3.8.9 5.4L12 16.3l-4.8 2.6.9-5.4-3.9-3.8 5.4-.8L12 4Z"
+                              stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+                    </svg>
+                </span>
+                <div>
+                    <h2>Mis suscripciones</h2>
+                    <p>Servicios que ya activaste.</p>
+                </div>
             </div>
         </div>
         <p class="empty" th:if="${suscripciones.isEmpty()}">Todavía no has activado ningún servicio.</p>
-        <div class="subs" th:unless="${suscripciones.isEmpty()}">
+        <div class="subs" th:unless="${suscripciones.isEmpty()}" data-subs-list>
             <div class="sub" th:each="s : ${suscripciones}" th:style="'--brand:' + ${s.plataforma.color}">
                 <strong th:text="${s.plataforma.nombre} + ' · ' + ${s.planNombre}">Netflix · Estándar</strong>
                 <span th:if="${s.venceEn != null}"
@@ -72,13 +136,26 @@
                       th:text="${s.estaVigente(ahora)} ? 'Vigente hasta ' + ${#temporals.format(s.venceEn,'dd/MM/yyyy')} : 'Venció el ' + ${#temporals.format(s.venceEn,'dd/MM/yyyy')}">Vigente</span>
             </div>
         </div>
+        <nav class="streaming-pagination" hidden data-subs-pagination aria-label="Paginación de suscripciones">
+            <button type="button" class="btn secondary small" data-page-prev>&#8592; Anterior</button>
+            <span class="streaming-page-indicator" data-page-indicator>Página 1 de 1</span>
+            <button type="button" class="btn secondary small" data-page-next>Siguiente &#8594;</button>
+        </nav>
     </section>
 
     <section id="compras">
         <div class="section-heading">
-            <div>
-                <h2>Mis compras</h2>
-                <p>Historial de pagos y envío del código.</p>
+            <div class="section-title-group">
+                <span class="section-badge-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none">
+                        <path d="M6 4h12v16l-3-2-3 2-3-2-3 2V4Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+                        <path d="M9 9h6M9 13h4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                    </svg>
+                </span>
+                <div>
+                    <h2>Mis compras</h2>
+                    <p>Historial de pagos y envío del código.</p>
+                </div>
             </div>
         </div>
         <p class="empty" th:if="${compras.isEmpty()}">Aún no tienes compras.</p>
@@ -87,7 +164,7 @@
                 <thead>
                 <tr><th>Fecha</th><th>Servicio</th><th>Monto</th><th>Estado</th><th>Correo</th><th></th></tr>
                 </thead>
-                <tbody>
+                <tbody data-purchases-list>
                 <tr th:each="c : ${compras}">
                     <td th:text="${#temporals.format(c.fecha,'dd/MM/yyyy HH:mm')}">01/01/2026</td>
                     <td><span th:text="${c.plataforma.nombre}">Netflix</span>
@@ -101,9 +178,60 @@
                 </tbody>
             </table>
         </div>
+        <nav class="streaming-pagination" hidden data-purchases-pagination aria-label="Paginación de compras">
+            <button type="button" class="btn secondary small" data-page-prev>&#8592; Anterior</button>
+            <span class="streaming-page-indicator" data-page-indicator>Página 1 de 1</span>
+            <button type="button" class="btn secondary small" data-page-next>Siguiente &#8594;</button>
+        </nav>
     </section>
 
     <p class="page-footer"><a th:href="${portalUrl}">← Volver a servicios de Digitrans</a></p>
 </main>
+<script>
+    function initStreamingPagination(listSelector, itemSelector, navSelector, pageSize) {
+        const list = document.querySelector(listSelector);
+        const nav = document.querySelector(navSelector);
+        if (!list || !nav) return;
+        const items = [...list.querySelectorAll(itemSelector)];
+        if (items.length <= pageSize) {
+            nav.hidden = true;
+            return;
+        }
+        const prevBtn = nav.querySelector("[data-page-prev]");
+        const nextBtn = nav.querySelector("[data-page-next]");
+        const indicator = nav.querySelector("[data-page-indicator]");
+        const totalPages = Math.ceil(items.length / pageSize);
+        let page = 0;
+
+        function render() {
+            const from = page * pageSize;
+            const to = from + pageSize;
+            items.forEach((item, index) => {
+                item.hidden = index < from || index >= to;
+            });
+            nav.hidden = false;
+            if (indicator) indicator.textContent = `Página ${page + 1} de ${totalPages}`;
+            if (prevBtn) prevBtn.disabled = page <= 0;
+            if (nextBtn) nextBtn.disabled = page + 1 >= totalPages;
+        }
+
+        prevBtn?.addEventListener("click", () => {
+            if (page > 0) {
+                page -= 1;
+                render();
+            }
+        });
+        nextBtn?.addEventListener("click", () => {
+            if (page + 1 < totalPages) {
+                page += 1;
+                render();
+            }
+        });
+        render();
+    }
+
+    initStreamingPagination("[data-subs-list]", ".sub", "[data-subs-pagination]", 10);
+    initStreamingPagination("[data-purchases-list]", "tr", "[data-purchases-pagination]", 10);
+</script>
 </body>
 </html>

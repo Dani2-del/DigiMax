@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Reportes de usuarios | Billetera Digitrans</title>
+    <link rel="stylesheet" th:href="@{/css/billetera.css(v=20270101-3)}">
+</head>
+<body>
+<main class="wallet-page admin-page wallet-admin-dashboard wallet-admin-nav-page">
+    <header class="page-header admin-header">
+        <div>
+            <p class="eyebrow">MODERACIÓN DE BILLETERA</p>
+            <h1>Reportes de usuarios</h1>
+            <p class="welcome">Selecciona un reporte de la lista para ver sus detalles, revisar las capturas y enviar una respuesta.</p>
+        </div>
+        <div class="wallet-reports-header-meta">
+            <span class="wallet-report-count-pill" th:text="|${totalReports} reporte(s)|">0 reportes</span>
+            <span class="wallet-report-open-pill" th:if="${openCount > 0}" th:text="|${openCount} por atender|">0 por atender</span>
+        </div>
+    </header>
+
+    <nav th:replace="~{fragments/admin-wallet-nav :: sectionNav}"></nav>
+
+    <div class="wallet-alert is-success" th:if="${message}" role="status" th:text="${message}"></div>
+    <div class="wallet-alert is-error" th:if="${error}" role="alert" th:text="${error}"></div>
+    <div class="wallet-alert is-error" th:if="${reportsUnavailable}" role="alert">
+        No se pudieron cargar los reportes de usuarios desde Acceso. Verifica la conexión e inténtalo nuevamente.
+    </div>
+
+    <section class="wallet-card wallet-reports-panel" aria-label="Listado de reportes">
+        <form class="wallet-reports-filter-grid" th:action="@{/admin/reportes-usuarios}" method="get">
+            <label class="wallet-filter-search">
+                <span>Buscar</span>
+                <input type="search" name="q" th:value="${searchQuery}" placeholder="Usuario, ID, correo, operación o detalle...">
+            </label>
+            <label>
+                <span>Estado</span>
+                <select name="estado">
+                    <option value="ALL" th:selected="${selectedStatus == 'ALL'}">Todos</option>
+                    <option value="ABIERTO" th:selected="${selectedStatus == 'ABIERTO'}">Abierto</option>
+                    <option value="EN_REVISION" th:selected="${selectedStatus == 'EN_REVISION'}">En revisión</option>
+                    <option value="RESUELTO" th:selected="${selectedStatus == 'RESUELTO'}">Resuelto</option>
+                    <option value="DESCARTADO" th:selected="${selectedStatus == 'DESCARTADO'}">Descartado</option>
+                </select>
+            </label>
+            <label>
+                <span>Categoría</span>
+                <select name="categoria">
+                    <option value="ALL" th:selected="${selectedCategory == 'ALL'}">Todas las categorías</option>
+                    <option value="RECARGAS_MOVILES" th:selected="${selectedCategory == 'RECARGAS_MOVILES'}">Recargas móviles</option>
+                    <option value="TRANSPORTE" th:selected="${selectedCategory == 'TRANSPORTE'}">Transporte</option>
+                    <option value="ERROR_RECARGA" th:selected="${selectedCategory == 'ERROR_RECARGA'}">Error de recarga</option>
+                    <option value="NO_RECONOZCO" th:selected="${selectedCategory == 'NO_RECONOZCO'}">Operación no reconocida</option>
+                    <option value="COBRO_DUPLICADO" th:selected="${selectedCategory == 'COBRO_DUPLICADO'}">Cobro duplicado</option>
+                    <option value="MONTO_INCORRECTO" th:selected="${selectedCategory == 'MONTO_INCORRECTO'}">Monto incorrecto</option>
+                    <option value="OTROS" th:selected="${selectedCategory == 'OTROS'}">Otros motivos</option>
+                </select>
+            </label>
+            <label>
+                <span>Prueba adjunta</span>
+                <select name="prueba">
+                    <option value="ALL" th:selected="${selectedProof == 'ALL'}">Todas</option>
+                    <option value="CON_PRUEBA" th:selected="${selectedProof == 'CON_PRUEBA'}">Con prueba adjunta</option>
+                    <option value="SIN_PRUEBA" th:selected="${selectedProof == 'SIN_PRUEBA'}">Sin prueba</option>
+                </select>
+            </label>
+            <label>
+                <span>Orden</span>
+                <select name="orden">
+                    <option value="RECIENTES" th:selected="${selectedOrder == 'RECIENTES'}">Más recientes</option>
+                    <option value="ANTIGUOS" th:selected="${selectedOrder == 'ANTIGUOS'}">Más antiguos</option>
+                </select>
+            </label>
+            <div class="wallet-filter-actions">
+                <button type="submit" class="wallet-btn-primary">Filtrar</button>
+                <a th:href="@{/admin/reportes-usuarios}" class="wallet-btn-secondary">Limpiar</a>
+            </div>
+        </form>
+
+        <div class="wallet-reports-empty" th:if="${!reportsUnavailable and #lists.isEmpty(reports)}">
+            <strong>No hay reportes que coincidan con los filtros</strong>
+            <p>Prueba cambiando la categoría, el estado o limpiando la búsqueda.</p>
+        </div>
+
+        <div class="wallet-reports-table-wrap" th:if="${!reportsUnavailable and !#lists.isEmpty(reports)}">
+            <div class="wallet-reports-list-header" aria-hidden="true">
+                <span>ID Persona</span>
+                <span>Nombre</span>
+                <span>Tipo de reporte</span>
+                <span>Fecha</span>
+                <span>Estado</span>
+                <span></span>
+            </div>
+
+            <div class="wallet-reports-compact-list">
+                <article class="wallet-report-row" th:each="report : ${reports}">
+                    <button type="button" class="wallet-report-summary" aria-expanded="false">
+                        <span class="wallet-report-cell wallet-report-id">
+                            <small class="wallet-mobile-label">ID Persona</small>
+                            <code th:text="${report.usuarioId()}">usuario-id</code>
+                        </span>
+                        <span class="wallet-report-cell wallet-report-user">
+                            <small class="wallet-mobile-label">Nombre</small>
+                            <strong th:text="${report.nombreUsuario()}">Nombre</strong>
+                        </span>
+                        <span class="wallet-report-cell wallet-report-type">
+                            <small class="wallet-mobile-label">Tipo de reporte</small>
+                            <span th:text="${report.motivo()}">Motivo</span>
+                        </span>
+                        <span class="wallet-report-cell wallet-report-date">
+                            <small class="wallet-mobile-label">Fecha</small>
+                            <span th:text="${report.createdAt() != null ? #temporals.format(report.createdAt(), 'dd/MM/yyyy HH:mm') : 'N/A'}">fecha</span>
+                        </span>
+                        <span class="wallet-report-cell wallet-report-status-cell">
+                            <span class="wallet-report-badge"
+                                  th:classappend="${' is-' + #strings.toLowerCase(report.estado())}"
+                                  th:text="${report.estado() == 'ABIERTO' ? 'Abierto' : (report.estado() == 'EN_REVISION' ? 'En revisión' : (report.estado() == 'RESUELTO' ? 'Resuelto' : 'Descartado'))}">
+                                Abierto
+                            </span>
+                        </span>
+                        <span class="wallet-report-chevron" aria-hidden="true">&#9662;</span>
+                    </button>
+
+                    <div class="wallet-report-details" hidden>
+                        <div class="wallet-report-details-inner">
+                            <dl class="wallet-report-meta">
+                                <div><dt>ID de usuario</dt><dd th:text="${report.usuarioId()}">usuario-id</dd></div>
+                                <div><dt>Correo</dt><dd th:text="${report.correo()}">correo</dd></div>
+                                <div><dt>Operación</dt><dd th:text="${report.operacionId()}">op-id</dd></div>
+                                <div><dt>Servicio</dt><dd th:text="${report.servicio()}">BILLETERA</dd></div>
+                            </dl>
+
+                            <p class="wallet-report-detail" th:if="${report.detalle() != null and !#strings.isEmpty(report.detalle())}" th:text="${report.detalle()}"></p>
+
+                            <figure class="wallet-report-proof" th:if="${report.imagenData() != null and !#strings.isEmpty(report.imagenData())}">
+                                <figcaption>Captura / prueba enviada por el usuario</figcaption>
+                                <img th:src="${report.imagenData()}" alt="Prueba adjunta del reporte" class="wallet-report-proof-img">
+                            </figure>
+
+                            <p class="wallet-report-current-note" th:if="${report.notaRevision() != null and !#strings.isEmpty(report.notaRevision())}">
+                                <strong>Respuesta actual:</strong> <span th:text="${report.notaRevision()}">Nota</span>
+                            </p>
+
+                            <form class="wallet-report-form" th:action="@{/admin/reportes-usuarios/actualizar}" method="post" enctype="multipart/form-data">
+                                <input type="hidden" th:if="${csrfToken != null}" th:name="${csrfToken.parameterName}" th:value="${csrfToken.token}">
+                                <input type="hidden" name="id" th:value="${report.id()}">
+                                <input type="hidden" name="filtroEstado" th:value="${selectedStatus}">
+                                <input type="hidden" name="filtroCategoria" th:value="${selectedCategory}">
+                                <input type="hidden" name="filtroPrueba" th:value="${selectedProof}">
+                                <input type="hidden" name="filtroOrden" th:value="${selectedOrder}">
+                                <input type="hidden" name="filtroQuery" th:value="${searchQuery}">
+                                <input type="hidden" name="page" th:value="${currentPage}">
+
+                                <div class="wallet-report-templates">
+                                    <span class="wallet-templates-label">Plantillas rápidas de respuesta:</span>
+                                    <div class="wallet-templates-chips">
+                                        <button type="button" class="wallet-template-chip"
+                                                data-status="EN_REVISION"
+                                                data-text="Hemos recibido tu reporte y nuestro equipo de Billetera ya está validando los registros de la operación. Te avisaremos por este medio en cuanto tengamos una resolución.">
+                                            En revisión
+                                        </button>
+                                        <button type="button" class="wallet-template-chip"
+                                                data-status="RESUELTO"
+                                                data-text="Tu reporte fue validado como procedente. Realizamos el ajuste/reembolso correspondiente en tu Billetera y adjuntamos el soporte de la revisión.">
+                                            Procedente · Reembolso
+                                        </button>
+                                        <button type="button" class="wallet-template-chip"
+                                                data-status="RESUELTO"
+                                                data-text="Confirmamos la incidencia en la recarga reportada y ya gestionamos la compensación en tu saldo de Billetera. Verifica tu historial actualizado.">
+                                            Error de recarga resuelto
+                                        </button>
+                                        <button type="button" class="wallet-template-chip"
+                                                data-status="DESCARTADO"
+                                                data-text="Revisamos los registros de seguridad y confirmamos que la operación fue autorizada normalmente desde tu cuenta verificada, por lo que el reporte se cierra como no procedente.">
+                                            No procede · Operación válida
+                                        </button>
+                                        <button type="button" class="wallet-template-chip"
+                                                data-status="EN_REVISION"
+                                                data-text="Para continuar con la validación necesitamos una imagen más clara del comprobante o detalles adicionales de la operación reportada.">
+                                            Solicitar más evidencia
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <div class="wallet-report-form-grid">
+                                    <label>
+                                        <span>Estado de revisión</span>
+                                        <select name="estado" required>
+                                            <option value="EN_REVISION" th:selected="${report.estado() == 'EN_REVISION'}">En revisión</option>
+                                            <option value="RESUELTO" th:selected="${report.estado() == 'RESUELTO'}">Resuelto (procede)</option>
+                                            <option value="DESCARTADO" th:selected="${report.estado() == 'DESCARTADO'}">Descartado (no procede)</option>
+                                        </select>
+                                    </label>
+                                    <label class="wallet-report-note-label">
+                                        <span>Respuesta para el usuario</span>
+                                        <textarea name="nota" rows="2" maxlength="1500" th:text="${report.notaRevision()}"
+                                                  placeholder="Escribe una respuesta o selecciona una plantilla arriba..."></textarea>
+                                    </label>
+                                </div>
+
+                                <div class="wallet-report-attachment-row">
+                                    <label class="wallet-report-file-label">
+                                        <span>Adjuntar prueba / comprobante para el usuario (PNG o JPG, máx. 2 MB)</span>
+                                        <input type="file" name="archivo" accept="image/png,image/jpeg" class="wallet-report-file-input">
+                                    </label>
+                                    <div class="wallet-report-file-preview" hidden>
+                                        <img alt="Vista previa del archivo adjunto" class="wallet-report-file-thumb">
+                                        <span class="wallet-report-file-name"></span>
+                                        <button type="button" class="wallet-btn-secondary wallet-report-file-clear">Quitar</button>
+                                    </div>
+                                </div>
+
+                                <div class="wallet-report-form-footer">
+                                    <label class="wallet-report-notify-check">
+                                        <input type="checkbox" name="enviarMensaje" value="true" checked>
+                                        <span>Enviar también esta respuesta y el archivo adjunto a su bandeja de Comunicaciones</span>
+                                    </label>
+                                    <button type="submit" class="wallet-btn-primary">Guardar y responder</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </article>
+            </div>
+        </div>
+
+        <nav class="wallet-reports-pagination" th:if="${totalPages > 1}" aria-label="Paginación de reportes">
+            <a th:if="${hasPrevious}" th:href="@{/admin/reportes-usuarios(estado=${selectedStatus}, categoria=${selectedCategory}, prueba=${selectedProof}, orden=${selectedOrder}, q=${searchQuery}, page=${currentPage - 1})}">&#8592; Anterior</a>
+            <span th:text="|Página ${currentPage + 1} de ${totalPages}|">Página 1 de 1</span>
+            <a th:if="${hasNext}" th:href="@{/admin/reportes-usuarios(estado=${selectedStatus}, categoria=${selectedCategory}, prueba=${selectedProof}, orden=${selectedOrder}, q=${searchQuery}, page=${currentPage + 1})}">Siguiente &#8594;</a>
+        </nav>
+    </section>
+
+    <div th:replace="~{fragments/admin-wallet-footer :: servicesFooter}"></div>
+</main>
+<script>
+    document.querySelectorAll('.wallet-report-row').forEach(function (row) {
+        const trigger = row.querySelector('.wallet-report-summary');
+        const details = row.querySelector('.wallet-report-details');
+        if (trigger && details) {
+            trigger.addEventListener('click', function () {
+                const willOpen = details.hidden;
+                document.querySelectorAll('.wallet-report-row.is-open').forEach(function (other) {
+                    if (other !== row) {
+                        other.classList.remove('is-open');
+                        const otherBtn = other.querySelector('.wallet-report-summary');
+                        const otherDetails = other.querySelector('.wallet-report-details');
+                        if (otherBtn) otherBtn.setAttribute('aria-expanded', 'false');
+                        if (otherDetails) otherDetails.hidden = true;
+                    }
+                });
+                row.classList.toggle('is-open', willOpen);
+                trigger.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+                details.hidden = !willOpen;
+            });
+        }
+    });
+
+    document.querySelectorAll('.wallet-report-form').forEach(function (form) {
+        const selectStatus = form.querySelector('select[name="estado"]');
+        const noteInput = form.querySelector('textarea[name="nota"]');
+        form.querySelectorAll('.wallet-template-chip').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                if (noteInput) {
+                    noteInput.value = btn.dataset.text || '';
+                    noteInput.focus();
+                }
+                if (selectStatus && btn.dataset.status) {
+                    selectStatus.value = btn.dataset.status;
+                }
+                form.querySelectorAll('.wallet-template-chip').forEach(function (b) {
+                    b.classList.remove('is-selected');
+                });
+                btn.classList.add('is-selected');
+            });
+        });
+
+        const fileInput = form.querySelector('.wallet-report-file-input');
+        const previewBox = form.querySelector('.wallet-report-file-preview');
+        const previewImg = form.querySelector('.wallet-report-file-thumb');
+        const previewName = form.querySelector('.wallet-report-file-name');
+        const clearBtn = form.querySelector('.wallet-report-file-clear');
+
+        if (fileInput && previewBox) {
+            fileInput.addEventListener('change', function () {
+                const file = fileInput.files && fileInput.files[0];
+                if (!file) {
+                    previewBox.hidden = true;
+                    return;
+                }
+                previewName.textContent = file.name + ' (' + Math.max(1, Math.round(file.size / 1024)) + ' KB)';
+                if (file.type && file.type.startsWith('image/')) {
+                    const reader = new FileReader();
+                    reader.onload = function (ev) {
+                        previewImg.src = ev.target.result;
+                        previewImg.hidden = false;
+                        previewBox.hidden = false;
+                    };
+                    reader.readAsDataURL(file);
+                } else {
+                    previewImg.hidden = true;
+                    previewBox.hidden = false;
+                }
+            });
+        }
+        if (clearBtn && fileInput && previewBox) {
+            clearBtn.addEventListener('click', function () {
+                fileInput.value = '';
+                previewBox.hidden = true;
+                if (previewImg) previewImg.removeAttribute('src');
+            });
+        }
+    });
+</script>
+</body>
+</html>

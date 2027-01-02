@@ -6,7 +6,7 @@
   <meta name="theme-color"
         th:content="${esTransmilenio ? '#C8102E' : (esTransmetro ? '#12A842' : '#0F3948')}" />
   <title>Mi espacio - Digitrans</title>
-  <link rel="stylesheet" th:href="@{/css/usuario.css(v=20261231-3)}" />
+  <link rel="stylesheet" th:href="@{/css/usuario.css(v=20270101-1)}" />
   <link rel="stylesheet" th:href="@{/css/avisos.css(v=20261015-2)}" />
     <th:block th:replace="~{fragments/loading-indicator :: styles}"></th:block>
 </head>
@@ -39,13 +39,21 @@
             No se pudo confirmar el cambio. Selecciona el sistema e inténtalo de nuevo.
           </p>
         </div>
-        <div class="welcome-mark" aria-hidden="true">
-          <svg viewBox="0 0 120 120" fill="none">
-            <circle cx="60" cy="60" r="50" stroke="currentColor" stroke-width="1.5" opacity=".3"/>
-            <circle cx="60" cy="60" r="37" stroke="currentColor" stroke-width="1.5" opacity=".5"/>
-            <path d="M26 68h68M35 52h50M45 36h30" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity=".7"/>
-            <circle cx="60" cy="60" r="7" fill="currentColor"/>
-            <path d="M60 12v12M108 60H96M60 108V96M12 60h12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+        <div class="welcome-mark welcome-bus-scene" aria-hidden="true">
+          <svg viewBox="0 0 140 100" fill="none">
+            <line class="welcome-road-line" x1="10" y1="80" x2="130" y2="80" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="8 7" opacity=".45"/>
+            <g class="welcome-bus-group">
+              <rect x="24" y="24" width="88" height="44" rx="11" fill="rgba(255,255,255,.18)" stroke="currentColor" stroke-width="2.4"/>
+              <rect x="33" y="32" width="19" height="15" rx="3.5" fill="rgba(255,255,255,.38)"/>
+              <rect x="57" y="32" width="19" height="15" rx="3.5" fill="rgba(255,255,255,.38)"/>
+              <rect x="81" y="32" width="21" height="15" rx="3.5" fill="rgba(255,255,255,.38)"/>
+              <path d="M25 54h86" stroke="currentColor" stroke-width="2" opacity=".65"/>
+              <circle class="welcome-headlight" cx="105" cy="61" r="3" fill="#fef08a"/>
+              <circle cx="43" cy="70" r="8" fill="#0f172a" stroke="currentColor" stroke-width="2.4"/>
+              <circle cx="43" cy="70" r="2.6" fill="currentColor"/>
+              <circle cx="93" cy="70" r="8" fill="#0f172a" stroke="currentColor" stroke-width="2.4"/>
+              <circle cx="93" cy="70" r="2.6" fill="currentColor"/>
+            </g>
           </svg>
         </div>
       </section>
@@ -67,6 +75,15 @@
             <path d="M4 10h11m-4-4 4 4-4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
           </svg>
         </a>
+        <div class="summary-floating-card" aria-hidden="true">
+          <svg viewBox="0 0 92 64" fill="none">
+            <rect x="6" y="10" width="76" height="46" rx="9" fill="rgba(255,255,255,.12)" stroke="rgba(255,255,255,.45)" stroke-width="1.8"/>
+            <rect x="6" y="20" width="76" height="8" fill="rgba(255,255,255,.22)"/>
+            <line x1="16" y1="40" x2="46" y2="40" stroke="rgba(255,255,255,.55)" stroke-width="2.4" stroke-linecap="round"/>
+            <path class="card-wave-1" d="M64 36a6 6 0 0 1 0 8" stroke="#fbbf24" stroke-width="2" stroke-linecap="round"/>
+            <path class="card-wave-2" d="M69 33a10 10 0 0 1 0 14" stroke="#fbbf24" stroke-width="2" stroke-linecap="round" opacity=".75"/>
+          </svg>
+        </div>
         <span class="summary-orbit summary-orbit-one" aria-hidden="true"></span>
         <span class="summary-orbit summary-orbit-two" aria-hidden="true"></span>
       </section>

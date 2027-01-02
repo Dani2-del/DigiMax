@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org">
 <head>
-  <link rel="stylesheet" th:href="@{/css/usuario.css(v=20261219-cards-grid-3)}" />
+  <link rel="stylesheet" th:href="@{/css/usuario.css(v=20261231-4)}" />
   <meta charset="UTF-8" />
   <title>Mis Tarjetas - Digitrans</title>
     <th:block th:replace="~{fragments/loading-indicator :: styles}"></th:block>
@@ -34,7 +34,6 @@
                         </div>
                         <span class="transit-card-contactless" aria-label="Pago sin contacto">)))</span>
                     </div>
-                    <div class="transit-card-chip" aria-hidden="true"><span></span><span></span><span></span></div>
                     <div class="transit-card-number-block">
                         <span>NÚMERO DE TARJETA</span>
                         <strong th:text="${tarjeta.numeroTarjeta}">0000000000</strong>
@@ -105,9 +104,23 @@
   </div>
 
   <script th:inline="javascript">
+    const nuevoNumeroInput = document.getElementById('nuevoNumero');
+    if (nuevoNumeroInput) {
+      nuevoNumeroInput.addEventListener('beforeinput', (event) => {
+        if (event.data && /\D/.test(event.data)) {
+          event.preventDefault();
+        }
+      });
+      nuevoNumeroInput.addEventListener('input', () => {
+        const soloNumeros = nuevoNumeroInput.value.replace(/\D+/g, '').slice(0, 10);
+        if (nuevoNumeroInput.value !== soloNumeros) {
+          nuevoNumeroInput.value = soloNumeros;
+        }
+      });
+    }
     function editarTarjeta(numeroActual) {
         const nuevoNumero = prompt("Nuevo número (10 dígitos) para reemplazar a " + numeroActual + ":", numeroActual);
-        if (nuevoNumero && nuevoNumero.length === 10 && nuevoNumero !== numeroActual) {
+        if (nuevoNumero && /^\d{10}$/.test(nuevoNumero.trim()) && nuevoNumero.trim() !== numeroActual) {
             const form = document.createElement('form');
             form.method = 'POST';
             form.action = /*[[@{/tarjetas/editar}]]*/ '/tarjetas/editar';

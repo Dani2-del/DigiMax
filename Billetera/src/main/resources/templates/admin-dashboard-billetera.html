@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Administración de Billetera | Digitrans</title>
-    <link rel="stylesheet" th:href="@{/css/billetera.css(v=20261025-16)}">
+    <link rel="stylesheet" th:href="@{/css/billetera.css(v=20270101-1)}">
 </head>
 <body>
 <main class="wallet-page admin-page wallet-admin-dashboard wallet-admin-nav-page">
@@ -94,6 +94,12 @@
                 <h3>Mensajes a usuarios</h3>
                 <p>Envía avisos a un usuario, un grupo o a todos los usuarios activos de Billetera.</p>
                 <a class="wallet-tool-action" th:href="@{/admin/mensajes}">Enviar mensajes <b aria-hidden="true">→</b></a>
+            </article>
+            <article class="wallet-tool-card">
+                <span class="wallet-tool-icon is-balance" aria-hidden="true">⚑</span>
+                <h3>Reportes de usuarios</h3>
+                <p>Revisa reportes de movimientos de Billetera, verifica pruebas y responde al usuario.</p>
+                <a class="wallet-tool-action" th:href="@{/admin/reportes-usuarios}">Revisar reportes <b aria-hidden="true">→</b></a>
             </article>
         </div>
     </section>

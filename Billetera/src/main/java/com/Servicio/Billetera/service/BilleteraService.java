@@ -812,7 +812,7 @@ public class BilleteraService {
         BilleteraUniversal wallet = mongoOperations.findOne(
                 Query.query(Criteria.where("llaveDigitrans").is(llave)), BilleteraUniversal.class);
         if (wallet == null || !wallet.isActivadaPorUsuario()
-                || wallet.getEstado() != EstadoTarjeta.ACTIVA) {
+                || wallet.getEstado() == EstadoTarjeta.DESACTIVADA) {
             throw new DestinatarioDigitransNoEncontradoException();
         }
         return new DestinatarioDigitrans(wallet.getUsuarioId(), llave);
@@ -1020,7 +1020,7 @@ public class BilleteraService {
             String usuarioId, BigDecimal monto, String operacionId,
             String tipo, String descripcion, String servicio, boolean debito) {
         BilleteraUniversal wallet = obtener(usuarioId);
-        if (wallet.getEstado() == EstadoTarjeta.CONGELADA) {
+        if (debito && wallet.getEstado() == EstadoTarjeta.CONGELADA) {
             throw new WalletFrozenException();
         }
         String safeDescription = descripcion == null || descripcion.isBlank()
@@ -1031,11 +1031,13 @@ public class BilleteraService {
         movement.setServicio(servicio);
 
         Criteria criteria = Criteria.where("_id").is(usuarioId)
-                .and("movimientos.operacionId").ne(movement.getOperacionId())
-                .and("estado").nin(
-                        EstadoTarjeta.CONGELADA.name(), EstadoTarjeta.DESACTIVADA.name());
+                .and("movimientos.operacionId").ne(movement.getOperacionId());
         if (debito) {
+            criteria.and("estado").nin(
+                    EstadoTarjeta.CONGELADA.name(), EstadoTarjeta.DESACTIVADA.name());
             criteria.and("saldo").gte(monto);
+        } else {
+            criteria.and("estado").ne(EstadoTarjeta.DESACTIVADA.name());
         }
         Update update = new Update()
                 .inc("saldo", debito ? monto.negate() : monto)
@@ -1050,7 +1052,7 @@ public class BilleteraService {
         }
 
         BilleteraUniversal current = billeteras.findById(usuarioId).orElse(wallet);
-        if (current.getEstado() == EstadoTarjeta.CONGELADA) {
+        if (debito && current.getEstado() == EstadoTarjeta.CONGELADA) {
             throw new WalletFrozenException();
         }
         if (current.getEstado() == EstadoTarjeta.DESACTIVADA) {
